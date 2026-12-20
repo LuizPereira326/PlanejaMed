@@ -1,0 +1,86 @@
+'use client'
+import {useEffect,useState,useRef} from 'react'
+import {ClipboardList,Check,ChevronRight} from 'lucide-react'
+import {datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
+
+const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
+const periods=['Manhã','Tarde','Noite','Livre']
+const days=['Seg','Ter','Qua','Qui','Sex','Sáb']
+const initial:StudyProfile={periods:[0,0,0,0,0,0],hours:[0,0,0,0,0,0],priorities:[],levels:{},routine:'Variável',rhythm:'50 + 10',writing:'Começar do zero',goal:'Medicina'}
+function Chips({items,value,choose}:{items:string[];value:string;choose:(v:string)=>void}){
+ return <div className="guide-chips">{items.map(item=><button key={item} type="button" aria-pressed={value===item} onClick={()=>choose(item)}>{item}</button>)}</div>
+}
+
+export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today:string;names:string[];disabled:boolean;submit:(text:string,p:InitialPreferences)=>void}){
+ const draftKey='planejamed:form:v2:'+id
+ const panel=useRef<HTMLElement>(null)
+ const [open,setOpen]=useState(true)
+ const [warning,warn]=useState('')
+ const [draft,set]=useState({stage:0,fast:false,profile:initial,startDate:datePlus(today,new Date(today+'T12:00Z').getUTCDay()===0?1:0),targetMonth:monthPlus(today.slice(0,7),9),startHour:8,level:'iniciante' as InitialPreferences['level']})
+ useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(draftKey)||'null')
+ if(saved&&stages[saved.stage]&&Array.isArray(saved.profile?.hours)&&saved.profile.hours.length===6&&Array.isArray(saved.profile.priorities)&&saved.profile.levels){set(saved);setOpen(saved.resume!==false)}
+ }catch{warn('Não foi possível recuperar o rascunho.')}},[])
+ const {profile:f,stage,fast}=draft
+
+ useEffect(()=>{if(open)panel.current?.closest('article')?.scrollIntoView({block:'start'})},[open,stage])
+ function update(patch:Partial<typeof draft>){
+   const next={...draft,...patch};set(next)
+   try{localStorage.setItem(draftKey,JSON.stringify({...next,resume:true}))}catch{warn('Rascunho disponível apenas nesta sessão.')}
+ }
+ function edit(patch:Partial<StudyProfile>){update({profile:{...f,...patch}})}
+ const hours=f.hours.reduce((n,h)=>n+h,0)
+
+ function toggle(day:number,bit:number){
+   const masks=[...f.periods!]
+   masks[day]=bit===8?(masks[day]===8?0:8):(masks[day]&7)^bit
+   edit({periods:masks,hours:masks.map(mask=>mask===8?4:2*[1,2,4].filter(b=>mask&b).length)})
+ }
+ const startDate=Array.from({length:7},(_,i)=>datePlus(today,i)).find(d=>f.hours[new Date(d+'T12:00Z').getUTCDay()-1])||today
+ const prefs=validateInitialRequest({...draft,startDate:stage<2?startDate:draft.startDate,dailyMinutes:Math.max(...f.hours)*60},today)
+ const last=stage===3
+ const valid=!!prefs
+ function close(){
+   setOpen(false)
+   try{localStorage.setItem(draftKey,JSON.stringify({...draft,resume:false}))}catch{warn('Rascunho disponível apenas nesta sessão.')}
+ }
+ function finish(){
+   if(!prefs)return
+
+   const text='Minha disponibilidade: '+f.periods!.map((mask,i)=>days[i]+' '+(periods.filter((_,j)=>mask&(1<<j)).join(' e ')||'folga')).join(', ')+'. '+hours+'h por semana. Nível: '+draft.level+'. Meta: '+f.goal+'. Prioridades: '+(f.priorities.join(', ')||'equilíbrio entre matérias')+'. Monte a proposta.'
+   submit(text,prefs)
+ }
+ if(!open)return <button type="button" className="lesson-secondary" onClick={()=>{update({});setOpen(true)}}>Retomar formulário</button>
+ return <section ref={panel} className="guide" aria-label="Planejamento guiado">
+ <header><ClipboardList size={20}/><strong>Vamos montar seu plano de estudo</strong><small>Etapa {stage+1} de 4</small></header>
+ <progress aria-label="Progresso do formulário" value={stage+1} max={4}/>
+ <div className="period-steps">{stages.map((label,i)=><span key={label} aria-current={stage===i?'step':undefined}>{label}</span>)}</div>
+ {stage===0&&<>
+ <div><h3>Em quais dias você pode estudar<br/>e em quais períodos?</h3><p>Marque os períodos disponíveis. Cada período reserva 2h. Livre reserva 4h em horário flexível.</p></div>
+ <div className="period-grid"><span/>{periods.map(v=><b key={v}>{v}</b>)}
+ {days.map((day,i)=><div className="period-row" key={day}><strong>{day}</strong>{periods.map((v,j)=>{
+   const selected=!!(f.periods![i]&(1<<j))
+   return <button key={v} aria-label={day+' · '+v} aria-pressed={selected} onClick={()=>toggle(i,1<<j)}>{selected&&<Check size={16} strokeWidth={3}/>}</button>
+ })}</div>)}
+ <strong>Dom</strong><span>–</span><span>–</span><span>–</span><small>Descanso</small></div>
+ <p aria-live="polite">{hours?hours+'h disponíveis por semana':'Selecione pelo menos um dia de segunda a sexta.'}</p>
+ </>}
+ {stage===1&&<> <h3>De onde você está partindo?</h3><Chips items={['iniciante','parcial','retomada']} value={draft.level} choose={level=>update({level:level as InitialPreferences['level']})}/>
+<h3>Quais matérias mais preocupam você?</h3><p>Escolha até três para aparecerem primeiro no ciclo de estudos.</p><div className="guide-chips">{names.filter(n=>n!=='Redação').map(n=>{const chosen=f.priorities.includes(n);return <button key={n} aria-pressed={chosen} disabled={!chosen&&f.priorities.length>=3} onClick={()=>edit({priorities:chosen?f.priorities.filter(x=>x!==n):[...f.priorities,n]})}>{n}</button>})}</div>
+ <details><summary>Indicar meu nível por matéria (opcional)</summary>{names.map(n=><label className="guide-level" key={n}>{n}<select value={f.levels[n]||0} onChange={e=>{const levels={...f.levels};if(+e.target.value)levels[n]=+e.target.value;else delete levels[n];edit({levels})}}>{['Sem avaliação','Perdi o contato','Sei pela metade','Razoável','Forte'].map((l,i)=><option key={l} value={i}>{l}</option>)}</select></label>)}</details></>}
+
+ {stage===2&&<>
+ <h3>Como é a sua rotina?</h3><Chips items={['Escola','Cursinho','Trabalho','Tempo integral','Variável']} value={f.routine} choose={routine=>edit({routine})}/>
+ <h3>Que ritmo ajuda você a manter o foco?</h3><p>Minutos de foco e pausa para orientar as sugestões do Mentor. O cronômetro mantém a duração da aula.</p><Chips items={['25 + 5','50 + 10','Sem preferência']} value={f.rhythm} choose={rhythm=>edit({rhythm})}/>
+ <div className="guide-row"><label>Começar em<input type="date" min={today} max={datePlus(today,30)} value={draft.startDate} onChange={e=>update({startDate:e.target.value})}/></label>
+ <label>Início em dia livre<select value={draft.startHour} onChange={e=>update({startHour:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i} value={6+i}>{6+i}h</option>)}</select></label>
+ <label>Estudar até<input type="month" min={draft.startDate.slice(0,7)} max={monthPlus(today.slice(0,7),23)} value={draft.targetMonth} onChange={e=>update({targetMonth:e.target.value})}/></label></div>
+
+ <p>Manhã às 8h, tarde às 14h e noite às 19h. Domingo é descanso.</p></>}
+ {stage===3&&<><h3>Como você se sente na redação?</h3><Chips items={['Começar do zero','Melhorar a estrutura','Treinar temas']} value={f.writing} choose={writing=>edit({writing})}/><label>Curso desejado<input maxLength={50} value={f.goal} onChange={e=>edit({goal:e.target.value})}/></label></>}
+
+ {last&&<p className="guide-summary">{hours}h por semana · {f.goal} · Início em {draft.startDate.split('-').reverse().join('/')}<br/>{!f.hours[5]?'A proposta inclui redação em dia útil. ':''}As preferências serão enviadas ao Mentor para preparar a semana.</p>}
+ {!valid&&stage>0&&<p role="alert">Confira a data de início em um dia disponível, o mês final e o curso.</p>}
+ {warning&&<p role="alert">{warning}</p>}
+ <footer><button className="lesson-secondary" onClick={()=>stage?update({stage:stage-1}):close()}>Voltar</button><small>O plano só muda com seu OK.</small><button className="lesson-primary" disabled={disabled||!valid} onClick={()=>last?finish():update({stage:stage+1,...(stage===0?{startDate}:{})})}>{last?'Enviar ao Mentor':'Continuar'}<ChevronRight size={14}/></button></footer>
+ </section>
+}
