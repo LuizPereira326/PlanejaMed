@@ -885,9 +885,10 @@ function buildDay(s, dateISO) {
     t += RETAKE_MINUTES;
   }
   const mask=s.meta.initialPlan?.profile?.periods?.[(d+6)%7];
-  const windows=mask&&mask!==8?[8,14,19].filter((_,index)=>mask&(1<<index)):[];
+  const starts=s.meta.initialPlan?.profile?.periodStarts||[480,840,1140,(s.settings.startHour||8)*60];
+  const windows=mask?starts.filter((_,index)=>mask&(1<<index)):[];
   codes.forEach((code, i) => {
-    if(i%2===0&&windows[i/2])t=windows[i/2]*60;
+    if(i%2===0&&windows[i/2])t=windows[i/2];
     const isRev = code === 'REVI', isRed = code === 'REDA';
     const minutes = isRev ? BLOCK_MIN.revisao : BLOCK_MIN.disciplina;
     const label = GRID_LABEL[code] || code;
@@ -1015,6 +1016,9 @@ function initialPlanPreferences(value,today) {
   if(p.profile!==undefined){
     const f=p.profile
     if(!f||!Array.isArray(f.hours)||
+      (f.periodStarts!==undefined&&(!Array.isArray(f.periodStarts)||f.periodStarts.length!==4||
+        ![[300,600],[720,960],[1080,1320],[360,1065]].every(([min,max],i)=>Number.isInteger(f.periodStarts[i])&&f.periodStarts[i]>=min&&f.periodStarts[i]<=max&&f.periodStarts[i]%15===0)||
+        Math.floor(f.periodStarts[3]/60)!==p.startHour))||
       (f.sundayRecovery!==undefined&&(typeof f.sundayRecovery!=='boolean'||!!f.hours[6]))||
       (f.periods!==undefined&&(!Array.isArray(f.periods)||f.periods.length!==f.hours.length||!f.periods.every((m,i)=>Number.isInteger(m)&&m>=0&&m<=8&&f.hours[i]===(m===8?4:2*[1,2,4].filter(bit=>bit&m).length))))||![6,7].includes(f.hours.length)||!f.hours.every(n=>[0,2,3,4,5,6].includes(n))||
       !(f.hours.slice(0,5).some(Boolean)||f.hours[6])||!f.hours[(new Date(p.startDate+'T12:00:00Z').getUTCDay()+6)%7]||

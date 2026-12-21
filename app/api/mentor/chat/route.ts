@@ -1,7 +1,7 @@
 import { convertToModelMessages, gateway, isStepCount, jsonSchema, streamText, tool, type UIMessage } from 'ai'
 import curriculum from '@/public/cronograma-planejativo.json'
 import { validateMentorContext, describeMentorContext } from '@/lib/mentor-context'
-import { planFromConversation, datePlus, monthPlus, monthlyRoadmap, readInitialPlanAction, requiresInitialPlan, validateInitialRequest, type InitialPreferences } from '@/lib/mentor-onboarding'
+import { periodStarts, formatPeriod, planFromConversation, datePlus, monthPlus, monthlyRoadmap, readInitialPlanAction, requiresInitialPlan, validateInitialRequest, type InitialPreferences } from '@/lib/mentor-onboarding'
 import { selectStudyCards, reportsLessonCompletion } from '@/lib/mentor-lessons'
 import { prepareScheduleProposal } from '@/lib/mentor-schedule'
 import { validatePracticeSpec, type Difficulty } from '@/lib/practice'
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
     const forceForm=needsInitial&&!submitted&&/^(como começamos hoje|quero montar meu primeiro cronograma|abrir formulário|mostrar formulário)[?!. ]*$/i.test(latestQuestion.trim())
     const formSummary=submitted?.profile?.periods?.map((mask,i)=>{
       const day=['segunda','terça','quarta','quinta','sexta','sábado','domingo'][i]
-      const times=mask===8?'flexível':[['manhã',1],['tarde',2],['noite',4]].filter(([,bit])=>mask&Number(bit)).map(([label])=>label).join(' e ')
+      const times=['manhã','tarde','noite','livre'].map((label,j)=>mask&(1<<j)?label+' às '+formatPeriod(periodStarts(submitted!)[j]):'').filter(Boolean).join(' e ')
       return day+' '+(times||'folga')
     }).join(', ')
     const firstTool=forceForm?'showPlanForm':submitted?'proposeInitialPlan':null

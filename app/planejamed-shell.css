@@ -652,3 +652,27 @@
   .focus-check { top:50%; right:12px; transform:translateY(-50%); }
   .rhythm-step .guide-row { grid-template-columns:1fr; grid-auto-flow:row; }
 }
+
+.period-grid { position:relative; }
+.period-heading { min-width:0; }
+.period-grid .period-heading button {
+  width:100%; height:auto; min-height:44px; gap:3px; padding:5px 0;
+  border:0; border-radius:9px; background:transparent; font:inherit;
+}
+.period-grid .period-heading button:is(:hover,[aria-expanded=true]) { background:var(--study-tint); }
+.period-time { font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; border-bottom:1px dotted currentColor; }
+.period-popover {
+  position:absolute; z-index:4; margin-top:6px; left:0; width:min(236px,100%);
+  background:var(--study-surface); border:1px solid var(--study-line); border-radius:14px;
+  box-shadow:0 5px 22px #142e3024; padding:14px; text-align:left;
+}
+.period-popover[data-column="1"] { left:45%; transform:translateX(-45%); }
+.period-popover[data-column="2"] { left:auto; right:12%; }
+.period-popover[data-column="3"] { left:auto; right:0; }
+.period-popover label span { display:flex; align-items:center; gap:7px; font-weight:650; color:var(--study-teal-deep); }
+.period-popover select { font-size:16px; font-variant-numeric:tabular-nums; cursor:pointer; }
+.guide .period-popover p { font-size:12px; line-height:1.4; margin-top:8px; }
+@media(max-width:480px) {
+  .period-popover[data-column="2"] { right:0; }
+  .period-label { font-size:11px; }
+}

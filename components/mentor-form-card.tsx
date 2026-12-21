@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
 import {GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
-import {datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
+import {periodBounds,periodStarts,formatPeriod,validPeriodStarts,datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
 const routines=[
@@ -50,6 +50,50 @@ function FlexibleTime({size, ...props}:LucideProps){
 const periodIcons=[Sun,Afternoon,Moon,FlexibleTime]
 const days=['Seg','Ter','Qua','Qui','Sex','Sáb']
 const initial:StudyProfile={sundayRecovery:false,periods:[0,0,0,0,0,0],hours:[0,0,0,0,0,0],priorities:[],levels:{},routine:'Variável',rhythm:'50 + 10',writing:'Começar do zero',goal:'Medicina'}
+function TimeOptions({index}:{index:number}){
+ const [min,max]=periodBounds[index]
+ return <>{Array.from({length:(max-min)/15+1},(_,i)=>{
+   const time=min+15*i
+   return <option key={time} value={time}>{formatPeriod(time)}</option>
+ })}</>
+}
+
+function PeriodHeading({index,time,change}:{index:number;time:number;change:(value:number)=>void}){
+ const [open,setOpen]=useState(false)
+ const box=useRef<HTMLDivElement>(null)
+ const trigger=useRef<HTMLButtonElement>(null)
+ const label=periods[index]
+ const Icon=periodIcons[index]
+ useEffect(()=>{
+   if(!open)return
+   function outside(e:PointerEvent){
+     if(!box.current?.contains(e.target as Node))setOpen(false)
+   }
+   function escape(e:KeyboardEvent){
+     if(e.key==='Escape'){setOpen(false);trigger.current?.focus()}
+   }
+   document.addEventListener('pointerdown',outside,true)
+   document.addEventListener('keydown',escape)
+   return ()=>{
+     document.removeEventListener('pointerdown',outside,true)
+     document.removeEventListener('keydown',escape)
+   }
+ },[open])
+ return <div ref={box} className="period-heading">
+   <button type="button" ref={trigger} aria-expanded={open} aria-label={label+' às '+formatPeriod(time)+', alterar horário'}
+     onClick={()=>setOpen(true)}>
+     <span className="period-label"><Icon size={17} strokeWidth={1.7} aria-hidden="true"/>{label}</span>
+     <span className="period-time">{formatPeriod(time)}</span>
+   </button>
+   {open&&<div className="period-popover" data-column={index}>
+     <label><span><Icon size={17} aria-hidden="true"/>Início · {label}</span>
+       <select value={time} onChange={e=>change(+e.currentTarget.value)}><TimeOptions index={index}/></select>
+     </label>
+     <p>Vale para todos os dias marcados nesta coluna.</p>
+   </div>}
+ </div>
+}
+
 function Snooze(){
  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
    <path d="M3 16h4l-4 5h4 M7 10h5l-5 6h5 M13 3h8l-8 9h8"/>
@@ -113,6 +157,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
    saved.profile.hours=saved.profile.hours.slice(0,6)
    saved.profile.periods=saved.profile.periods.slice(0,6)
    saved.profile.sundayRecovery=saved.profile.sundayRecovery===true
+   if(!validPeriodStarts(saved.profile.periodStarts))delete saved.profile.periodStarts
    set(saved);setOpen(saved.resume!==false)
  }
  }catch{warn('Não foi possível recuperar o rascunho.')}},[])
@@ -126,6 +171,12 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  function edit(patch:Partial<StudyProfile>){update({profile:{...f,...patch}})}
  const hours=f.hours.reduce((n,h)=>n+h,0)
 
+ const starts=periodStarts(draft)
+ function setPeriodTime(index:number,minutes:number){
+   const times=starts.slice()
+   times[index]=minutes
+   update({profile:{...f,periodStarts:times},startHour:Math.floor(times[3]/60)})
+ }
  function toggle(day:number,bit:number){
    const masks=[...f.periods!]
    masks[day]=bit===8?(masks[day]===8?0:8):(masks[day]&7)^bit
@@ -142,7 +193,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  function finish(){
    if(!prefs)return
 
-   const text='Minha disponibilidade: '+f.periods!.map((mask,i)=>days[i]+' '+(periods.filter((_,j)=>mask&(1<<j)).join(' e ')||'folga')).join(', ')+'. '+hours+'h por semana. Nível: '+draft.level+'. Domingo: '+(f.sundayRecovery?'recuperação com confirmação':'descanso')+'. Meta: '+f.goal+'. Prioridades: '+(f.priorities.join(', ')||'equilíbrio entre matérias')+'. Monte a proposta.'
+   const text='Minha disponibilidade: '+f.periods!.map((mask,i)=>days[i]+' '+(periods.map((label,j)=>mask&(1<<j)?label+' às '+formatPeriod(starts[j]):'').filter(Boolean).join(' e ')||'folga')).join(', ')+'. '+hours+'h por semana. Nível: '+draft.level+'. Domingo: '+(f.sundayRecovery?'recuperação com confirmação':'descanso')+'. Meta: '+f.goal+'. Prioridades: '+(f.priorities.join(', ')||'equilíbrio entre matérias')+'. Monte a proposta.'
    submit(text,prefs)
  }
  if(!open)return <button type="button" className="lesson-secondary" onClick={()=>{update({});setOpen(true)}}>Retomar formulário</button>
@@ -151,11 +202,10 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  <div className="guide-track"><progress aria-label="Progresso do formulário" value={stage+1} max={4}/><span style={{left:((stage+1)*25)+'%'}}/></div>
  <div className="period-steps">{stages.map((label,i)=><span key={label} aria-current={stage===i?'step':undefined}>{label}</span>)}</div>
  {stage===0&&<>
- <div><h3>Em quais dias você pode estudar<br/>e em quais períodos?</h3><p>Marque os períodos disponíveis. Cada período reserva 2h. Livre reserva 4h em horário flexível.</p></div>
- <div className="period-grid"><span/>{periods.map((label,i)=>{
-   const Icon=periodIcons[i]
-   return <b className="period-label" key={label}><Icon size={17} strokeWidth={1.7} aria-hidden="true"/>{label}</b>
- })}
+ <div><h3>Em quais dias você pode estudar<br/>e em quais períodos?</h3><p>Toque no período para ajustar o início. Cada período reserva 2h e Livre reserva 4h.</p></div>
+ <div className="period-grid"><span/>{periods.map((label,i)=>
+   <PeriodHeading key={label} index={i} time={starts[i]} change={minutes=>setPeriodTime(i,minutes)}/>
+ )}
  {days.map((day,i)=><div className="period-row" key={day}><strong>{day}</strong>{periods.map((v,j)=>{
    const selected=!!(f.periods![i]&(1<<j))
    return <button key={v} aria-label={day+' · '+v} aria-pressed={selected} onClick={()=>toggle(i,1<<j)}>{selected&&<Check size={16} strokeWidth={3}/>}</button>
@@ -244,10 +294,10 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
      </div>
    </fieldset>
    <div className="guide-row"><label>Começar em<input type="date" min={today} max={datePlus(today,30)} value={draft.startDate} onChange={e=>update({startDate:e.target.value})}/></label>
- <label>Início em dia livre<select value={draft.startHour} onChange={e=>update({startHour:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i} value={6+i}>{6+i}h</option>)}</select></label>
+ <label>Início em dia livre<select value={starts[3]} onChange={e=>setPeriodTime(3,+e.currentTarget.value)}><TimeOptions index={3}/></select></label>
  <label>Estudar até<input type="month" min={draft.startDate.slice(0,7)} max={monthPlus(today.slice(0,7),23)} value={draft.targetMonth} onChange={e=>update({targetMonth:e.target.value})}/></label></div>
 
- <p className="rhythm-note"><Sun size={16} aria-hidden="true"/><span>Manhã às 8h, tarde às 14h e noite às 19h. {f.sundayRecovery?'Domingo só para recuperar atrasos com sua confirmação.':'Domingo livre.'}</span></p></div>}
+ <p className="rhythm-note"><Sun size={16} aria-hidden="true"/><span>Manhã às {formatPeriod(starts[0])}, tarde às {formatPeriod(starts[1])} e noite às {formatPeriod(starts[2])}. {f.sundayRecovery?'Domingo só para recuperar atrasos com sua confirmação.':'Domingo livre.'}</span></p></div>}
  {stage===3&&<><h3>Como você se sente na redação?</h3><Chips items={['Começar do zero','Melhorar a estrutura','Treinar temas']} value={f.writing} choose={writing=>edit({writing})}/><label>Curso desejado<input maxLength={50} value={f.goal} onChange={e=>edit({goal:e.target.value})}/></label></>}
 
  {last&&<p className="guide-summary">{hours}h por semana · {f.goal} · Início em {draft.startDate.split('-').reverse().join('/')}<br/>{!f.hours[5]?'A proposta inclui redação no último dia disponível. ':''}As preferências serão enviadas ao Mentor para preparar a semana.</p>}

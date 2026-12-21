@@ -125,6 +125,17 @@ console.log('✓ Conversa livre, ajustes por texto e preservação das folgas')
 reset()
 const slots={...guided,profile:{...profile,hours:[4,0,2,2,2,0],periods:[5,0,2,4,1,0]}}
 assert.deepEqual(validateInitialRequest(slots,fixed),slots)
+const customTimes={...slots,startHour:9,profile:{...slots.profile,periodStarts:[435,795,1170,555],hours:[4,0,2,2,4,0],periods:[5,0,2,4,8,0]}}
+assert.deepEqual(validateInitialRequest(customTimes,fixed),customTimes)
+const timedDays=create(customTimes).days
+assert.deepEqual(timedDays[0].blocks.map(b=>b.start),[435,495,1170,1230])
+assert.equal(timedDays[2].blocks[0].start,795)
+assert.equal(timedDays[4].blocks[0].start,555)
+for(const periodStarts of [[435,795,1170],[435,795,1410,555],[431,795,1170,555]]){
+  const invalid={...customTimes,profile:{...customTimes.profile,periodStarts}}
+  assert.equal(validateInitialRequest(invalid,fixed),null)
+  assert.equal(create(invalid),undefined)
+}
 assert.deepEqual(create(slots).days[0].blocks.map(b=>b.start),[480,540,1140,1200])
 assert.equal(create(slots).days[2].blocks[0].start,840)
 assert.equal(create(slots).days[3].blocks[0].start,1140)

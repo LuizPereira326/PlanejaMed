@@ -1,6 +1,19 @@
+export const periodBounds=[[300,600],[720,960],[1080,1320],[360,1065]] as const
+export function periodStarts(plan:Pick<InitialPreferences,'startHour'|'profile'>){
+  return plan.profile?.periodStarts??[480,840,1140,plan.startHour*60]
+}
+export function formatPeriod(minutes:number){
+  return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0')
+}
+export function validPeriodStarts(values:unknown):values is number[]{
+  return Array.isArray(values)&&values.length===4&&periodBounds.every(([min,max],i)=>
+    Number.isInteger(values[i])&&values[i]>=min&&values[i]<=max&&values[i]%15===0)
+}
+
 export type StudyProfile = {
   sundayRecovery?:boolean
   periods?:number[]
+  periodStarts?:number[]
   hours:number[]
   priorities:string[]
   levels:Record<string,number>
@@ -38,6 +51,7 @@ export function validateInitialApproval(raw:unknown):InitialApproval|null {
   if(p.profile!==undefined){
     const f=p.profile as StudyProfile
     if(!f||!Array.isArray(f.hours)||
+      (f.periodStarts!==undefined&&(!validPeriodStarts(f.periodStarts)||Math.floor(f.periodStarts[3]/60)!==p.startHour))||
       (f.sundayRecovery!==undefined&&(typeof f.sundayRecovery!=='boolean'||!!f.hours[6]))||
       (f.periods!==undefined&&(!Array.isArray(f.periods)||f.periods.length!==f.hours.length||!f.periods.every((m,i)=>Number.isInteger(m)&&m>=0&&m<=8&&f.hours[i]===(m===8?4:2*[1,2,4].filter(bit=>bit&m).length))))||![6,7].includes(f.hours.length)||!f.hours.every(n=>[0,2,3,4,5,6].includes(n))||
       !(f.hours.slice(0,5).some(Boolean)||f.hours[6])||!f.hours[(new Date(p.startDate+'T12:00:00Z').getUTCDay()+6)%7]||
@@ -92,7 +106,9 @@ export function planFromConversation(input:ConversationPlan,previous:InitialPref
   const levels={...old?.levels,...Object.fromEntries((input.levels??[]).map(l=>[l.name,l.value]))}
   const clean=(v:string|undefined)=>v?.replace(/[^a-zA-ZÀ-ÿ0-9 +.,()-]/g,' ').trim().slice(0,50)
   const sundayRecovery=input.sundayRecovery??old?.sundayRecovery
-  const profile={...(sundayRecovery!==undefined?{sundayRecovery}:{}),...(old?.periods&&hours.every((h:number,i:number)=>h===(old.hours[i]??0))?{periods:hours.map((_,i)=>old.periods?.[i]??0)}:{}),hours,levels,priorities:input.priorities??old?.priorities??[],routine:clean(input.routine)||old?.routine||'Variável',
+  const starts=old?.periodStarts?.slice()
+  if(starts&&input.startHour!==previous?.startHour)starts[3]=input.startHour*60
+  const profile={...(starts?{periodStarts:starts}:{}),...(sundayRecovery!==undefined?{sundayRecovery}:{}),...(old?.periods&&hours.every((h:number,i:number)=>h===(old.hours[i]??0))?{periods:hours.map((_,i)=>old.periods?.[i]??0)}:{}),hours,levels,priorities:input.priorities??old?.priorities??[],routine:clean(input.routine)||old?.routine||'Variável',
     rhythm:clean(input.rhythm)||old?.rhythm||'Sem preferência',writing:clean(input.writing)||old?.writing||'Não informado',goal:clean(input.goal)||old?.goal||'Medicina'}
   return validateInitialRequest({...input,dailyMinutes:Math.max(...hours)*60,profile},today)
 }
