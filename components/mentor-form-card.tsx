@@ -34,7 +34,7 @@ const subjectColors:Record<string,string>={
  'História':'#f59e0b','Geografia':'#f97316','Filosofia':'#8b5cf6','Sociologia':'#a855f7',
  'Português':'#ec4899','Literatura':'#f43f5e','Língua estrangeira':'#06b6d4','Artes e Educação Física':'#84cc16'
 }
-const ratings=['Sem avaliação','Perdi o contato','Sei pela metade','Razoável','Forte']
+const ratings=['Sem avaliação','Muito baixo','Baixo','Médio','Alto']
 const periods=['Manhã','Tarde','Noite','Livre']
 function Afternoon({size, ...props}:LucideProps){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" {...props}>
