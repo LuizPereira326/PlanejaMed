@@ -760,3 +760,20 @@
   .form-receipt th { width:45%; }
   .form-receipt th svg { display:none; }
 }
+
+.from-assistant .message-text h3 {
+  color:var(--study-teal-deep); line-height:1.35; font-size:1.08em; letter-spacing:-.015em;
+}
+.from-assistant .message-text * + h3 { margin-top:1.2em; }
+.from-assistant .message-text h3 + * { margin-top:.4em; }
+.from-assistant .message-text li { padding-inline-start:.25em; }
+.from-assistant .message-text li + li { margin-top:.45em; }
+.from-assistant .message-text blockquote {
+  padding:10px 14px; border-left:3px solid var(--study-teal); border-radius:0 10px 10px 0;
+  background:var(--study-tint); font-size:.95em;
+}
+.from-assistant .message-text code {
+  padding:.1em .32em; background:var(--study-tint); border-radius:4px;
+  font: .92em ui-monospace,monospace; white-space:pre-wrap;
+}
+.from-assistant .message-text hr { border:0; border-top:1px solid var(--study-line); margin-block:1em; }

@@ -363,7 +363,13 @@ function ScheduleProposalCard({proposal,result,context,busy,onConfirm,onOpen}:{p
 }
 
 function FormattedMessage({text}:{text:string}) {
-  const inline=(line:string)=>line.split(/(\*\*[^*]+\*\*)/g).map((part,i)=>part.startsWith('**')&&part.endsWith('**')?<strong key={i}>{part.slice(2,-2)}</strong>:<span key={i}>{part}</span>)
+  // Keep markup as React text, including when a streamed delimiter is incomplete.
+  const inline=(line:string)=>line.split(/(\x60[^\x60\n]+\x60|\*\*[^*\n]+\*\*|__[^_\n]+__|(?<![\p{L}\p{N}_*])\*(?![\s*])[^*\n]*?(?<!\s)\*(?![\p{L}\p{N}_*]))/gu).map((part,i)=>{
+    if(i%2===0)return part
+    if(part.startsWith('`'))return <code key={i}>{part.slice(1,-1)}</code>
+    if(part.startsWith('**')||part.startsWith('__'))return <strong key={i}>{part.slice(2,-2)}</strong>
+    return <em key={i}>{part.slice(1,-1)}</em>
+  })
   const blocks = []
   const lines = text.trim().split(/\r?\n/)
   for(let i=0;i<lines.length;i++){
@@ -372,6 +378,14 @@ function FormattedMessage({text}:{text:string}) {
     const heading=/^#{1,4}\s+(.+)$/.exec(line)
     if(heading){
       blocks.push(<h3 key={i}>{inline(heading[1])}</h3>)
+      continue
+    }
+    if(/^>\s+/.test(line)){
+      blocks.push(<blockquote key={i}>{inline(line.replace(/^>\s+/,''))}</blockquote>)
+      continue
+    }
+    if(/^(-{3,}|\*{3,})$/.test(line)){
+      blocks.push(<hr key={i}/>)
       continue
     }
     const ordered=/^(\d+)[.)]\s+/.exec(line)
@@ -389,11 +403,11 @@ function FormattedMessage({text}:{text:string}) {
     }
     // Keep short answers intact and split longer prose only at sentence boundaries.
     let paragraph=''
-    const sentences=line.length>210 && typeof Intl.Segmenter==='function'
+    const sentences=line.length>210 && !/[*_`]/.test(line) && typeof Intl.Segmenter==='function'
       ? Array.from(new Intl.Segmenter('pt-BR',{granularity:'sentence'}).segment(line),s=>s.segment)
       : [line]
     for(const sentence of sentences){
-      if(paragraph.length>=80 && paragraph.length+sentence.length>180 && paragraph.split('**').length%2===1){
+      if(paragraph.length>=80 && paragraph.length+sentence.length>180){
         blocks.push(<p key={i+'-'+blocks.length}>{inline(paragraph.trim())}</p>)
         paragraph=''
       }
