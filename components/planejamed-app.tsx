@@ -484,7 +484,7 @@ function MentorConversation({initialBusy,previewInitial,approveInitial,updateSav
     clearReplan()
     void send(replanRequest.mode==='reviews'
       ? 'Organize minhas próximas revisões com base nos assuntos concluídos, prazos e desempenho. Mostre uma proposta de datas dentro dos blocos de revisão, sem aplicar ainda.'
-      : 'Analise meu cronograma real e as pendências. Proponha novas datas para retomar sem apagar o histórico nem sobrecarregar os dias. Sugira domingo apenas como alternativa opcional. Mostre a proposta antes de aplicar.')
+      : 'Analise meu cronograma real e as pendências. Proponha novas datas para retomar sem apagar o histórico nem sobrecarregar os dias. Use apenas as vagas autorizadas do meu plano, priorizando os dias regulares. Mostre a proposta antes de aplicar.')
   },[replanRequest,busy,input,clearReplan])
   const latest=messages.at(-1)
   const showForm=!!context&&requiresInitialPlan(context)&&status==='ready'&&latest?.role==='assistant'&&

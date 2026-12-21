@@ -54,6 +54,32 @@ function seed(){
     return {today,old,wed,geo:geo.id,math:math.id};
   `)
 }
+test('Domingo permanece livre até escolha explícita; proposta recusada não muda nada',()=>{
+  const {old,wed}=seed()
+  assert.ok(ctx().schedule.tasks.every(t=>t.options.every(o=>!o.sunday)))
+  const setRecovery=enabled=>run(`
+    const profile={hours:[2,0,0,0,0,0],periods:[1,0,0,0,0,0],sundayRecovery:${enabled},
+      priorities:['Matemática'],levels:{},routine:'Variável',rhythm:'50 + 10',writing:'Treinar temas',goal:'Medicina'};
+    const initialPlan={profile,startDate:'${old}',targetMonth:'${old.slice(0,7)}',dailyMinutes:120,startHour:8,level:'iniciante'};
+    const geography=Object.keys(GRID_LABEL).find(code=>GRID_LABEL[code]==='Geografia');
+    setState({meta:{...state.meta,initialPlan},plan:{...state.plan,['${wed}']:{...state.plan['${wed}'],codes:[geography],initialPlan:true}}});
+  `)
+  setRecovery(false)
+  assert.ok(ctx().schedule.tasks.every(t=>t.options.every(o=>!o.sunday)))
+  setRecovery(true)
+  const c=ctx().schedule, task=c.tasks.find(t=>t.kind==='study'), sunday=task.options.find(o=>o.sunday)
+  assert.ok(sunday)
+  assert.equal(run(`return buildDay(state,'${sunday.date}').items.length`),0)
+  assert.equal(prepareScheduleProposal(c,[{taskId:task.id,optionId:'invented'}],false,'schedule-invalid'),null)
+  const proposal=prepareScheduleProposal(c,[{taskId:task.id,optionId:sunday.id}],false,'schedule-sunday')
+  assert.ok(proposal.rows[0].sunday);assert.equal(run(`return buildDay(state,'${sunday.date}').items.length`),0)
+  setRecovery(false)
+  assert.equal(apply(proposal).ok,false)
+  assert.equal(apply({...proposal,token:ctx().schedule.token}).ok,false)
+  setRecovery(true)
+  assert.equal(apply(proposal).ok,true)
+  assert.equal(run(`return buildDay(state,'${sunday.date}').items[0].subjectId`),task.subjectId)
+})
 test('Pausa longa conta apenas assuntos conhecidos; o mesmo assunto em dias antigos não vira duplicatas',()=>{
   const seeded=seed()
   const out=run(`
@@ -81,16 +107,6 @@ test('Proposta da IA tem dados reais, não salva antes da confirmação e preser
   assert.equal(result.review.scheduled,rev.date);assert.equal(result.review.due,review.from);assert.equal(result.review.status,'pendente')
   assert.ok(result.max<=300);assert.equal(result.session.id,'old');assert.ok(result.stored.includes(proposal.actionId))
   assert.equal(apply(proposal).ok,true);assert.equal(run('return state.meta.scheduleReceipts.length'),1)
-})
-test('Domingo permanece livre até escolha explícita; proposta recusada não muda nada',()=>{
-  seed();const c=ctx().schedule, task=c.tasks.find(t=>t.kind==='study'), sunday=task.options.find(o=>o.sunday)
-  assert.ok(sunday)
-  assert.equal(run(`return buildDay(state,'${sunday.date}').items.length`),0)
-  assert.equal(prepareScheduleProposal(c,[{taskId:task.id,optionId:'invented'}],false,'schedule-invalid'),null)
-  const proposal=prepareScheduleProposal(c,[{taskId:task.id,optionId:sunday.id}],false,'schedule-sunday')
-  assert.ok(proposal.rows[0].sunday);assert.equal(run(`return buildDay(state,'${sunday.date}').items.length`),0)
-  assert.equal(apply(proposal).ok,true)
-  assert.equal(run(`return buildDay(state,'${sunday.date}').items[0].subjectId`),task.subjectId)
 })
 test('Revisões têm capacidade de 2 por dia, não são marcadas concluídas e não recebem domingo',()=>{
   seed();run(`

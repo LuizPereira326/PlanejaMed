@@ -58,6 +58,10 @@ export function prepareScheduleProposal(context:ScheduleContext|null,choices:unk
     selected.push({taskId:task.id,optionId:option.id})
     rows.push({taskId:task.id,kind:task.kind,subject:task.subject,discipline:task.discipline,from:task.from,date:option.date,minutes:task.minutes,sunday:option.sunday,accuracy:task.accuracy})
   }
+  // Keep Sunday free when the same lesson still fits an unused regular slot.
+  for(const row of rows){
+    if(row.sunday && context.tasks.find(task=>task.id===row.taskId)?.options.some(o=>!o.sunday&&!counts.has(o.id)))return null
+  }
   return {actionId,token:context.token,archive,choices:selected,missedDays:context.missedDays,pendingCount:context.pendingCount,rows}
 }
 

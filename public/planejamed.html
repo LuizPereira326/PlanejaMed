@@ -1015,6 +1015,7 @@ function initialPlanPreferences(value,today) {
   if(p.profile!==undefined){
     const f=p.profile
     if(!f||!Array.isArray(f.hours)||
+      (f.sundayRecovery!==undefined&&(typeof f.sundayRecovery!=='boolean'||!!f.hours[6]))||
       (f.periods!==undefined&&(!Array.isArray(f.periods)||f.periods.length!==f.hours.length||!f.periods.every((m,i)=>Number.isInteger(m)&&m>=0&&m<=8&&f.hours[i]===(m===8?4:2*[1,2,4].filter(bit=>bit&m).length))))||![6,7].includes(f.hours.length)||!f.hours.every(n=>[0,2,3,4,5,6].includes(n))||
       !(f.hours.slice(0,5).some(Boolean)||f.hours[6])||!f.hours[(new Date(p.startDate+'T12:00:00Z').getUTCDay()+6)%7]||
       !Array.isArray(f.priorities)||f.priorities.length>3||!f.levels||typeof f.levels!=='object'||Array.isArray(f.levels)||
@@ -1176,6 +1177,7 @@ function recoveryContext(s,today=todayISO()) {
   const pending=pendingStudyBlocks(s,today);
   const tasks=[];
   const goal=Number(s.settings.dailyGoalMin)||300;
+  const allowSunday=s.meta.initialPlan?.profile?.sundayRecovery===true;
   const end=addDays(today,RECOVERY_HORIZON);
   const exam=s.settings.examDate;
   const inRange=d=>d<=end && (!exam || d<exam);
@@ -1192,7 +1194,7 @@ function recoveryContext(s,today=todayISO()) {
         const p=s.plan[d]||{}, day=buildDay(s,d), total=day.items.filter(b=>!b.skip).reduce((n,b)=>n+b.minutes,0);
         if (p.paused) continue;
         if (dow(d)===0) {
-          if (!reserved.length && !day.items.length && goal>=task.minutes && !options.some(o=>o.sunday)) options.push(option(d,0,1,0,true));
+          if (allowSunday && !reserved.length && !day.items.length && goal>=task.minutes && !options.some(o=>o.sunday)) options.push(option(d,0,1,0,true));
           continue;
         }
         if (total>goal) continue;
@@ -1203,7 +1205,7 @@ function recoveryContext(s,today=todayISO()) {
           if (reserved.length && !reserved.some(r=>r.date===d && r.idx===b.idx)) continue;
           options.push(option(d,b.idx));
         }
-        if (options.filter(o=>!o.sunday).length>=3 && options.some(o=>o.sunday)) break;
+        if (options.filter(o=>!o.sunday).length>=3 && (!allowSunday || options.some(o=>o.sunday))) break;
       }
       if (options.length) tasks.push({...task,subject:x.name,discipline:x.discipline,accuracy:accuracy(subjState(s,x.id).questions,subjState(s,x.id).hits),options:[...options.filter(o=>!o.sunday).slice(0,3),...options.filter(o=>o.sunday).slice(0,1)]});
     }
@@ -1247,6 +1249,7 @@ function chooseScheduleOptions(context,choices,archive=false) {
     if (count+option.used>option.capacity) return null;
     counts.set(key,count); ids.add(task.id); selected.push({task,option});
   }
+  if (selected.some(({task,option})=>option.sunday && task.options.some(o=>!o.sunday && !counts.has(o.id)))) return null;
   return selected;
 }
 // Persist a complete change or restore the previous storage on failure.

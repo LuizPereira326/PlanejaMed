@@ -5,8 +5,8 @@ import {datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type S
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
 const periods=['Manhã','Tarde','Noite','Livre']
-const days=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom']
-const initial:StudyProfile={periods:[0,0,0,0,0,0,0],hours:[0,0,0,0,0,0,0],priorities:[],levels:{},routine:'Variável',rhythm:'50 + 10',writing:'Começar do zero',goal:'Medicina'}
+const days=['Seg','Ter','Qua','Qui','Sex','Sáb']
+const initial:StudyProfile={sundayRecovery:false,periods:[0,0,0,0,0,0],hours:[0,0,0,0,0,0],priorities:[],levels:{},routine:'Variável',rhythm:'50 + 10',writing:'Começar do zero',goal:'Medicina'}
 function Chips({items,value,choose}:{items:string[];value:string;choose:(v:string)=>void}){
  return <div className="guide-chips">{items.map(item=><button key={item} type="button" aria-pressed={value===item} onClick={()=>choose(item)}>{item}</button>)}</div>
 }
@@ -19,10 +19,11 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  const [draft,set]=useState({stage:0,fast:false,profile:initial,startDate:today,targetMonth:monthPlus(today.slice(0,7),9),startHour:8,level:'iniciante' as InitialPreferences['level']})
  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(draftKey)||'null')
  if(saved&&stages[saved.stage]&&Array.isArray(saved.profile?.hours)&&[6,7].includes(saved.profile.hours.length)&&Array.isArray(saved.profile.periods)&&saved.profile.periods.length===saved.profile.hours.length&&Array.isArray(saved.profile.priorities)&&saved.profile.levels){
-   if(saved.profile.hours.length===6){
-     saved.profile.hours.push(0)
-     saved.profile.periods.push(0)
-   }
+   // Old Sunday study hours do not imply permission to schedule recovery.
+   if(saved.profile.hours[6])saved.stage=0
+   saved.profile.hours=saved.profile.hours.slice(0,6)
+   saved.profile.periods=saved.profile.periods.slice(0,6)
+   saved.profile.sundayRecovery=saved.profile.sundayRecovery===true
    set(saved);setOpen(saved.resume!==false)
  }
  }catch{warn('Não foi possível recuperar o rascunho.')}},[])
@@ -52,7 +53,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  function finish(){
    if(!prefs)return
 
-   const text='Minha disponibilidade: '+f.periods!.map((mask,i)=>days[i]+' '+(periods.filter((_,j)=>mask&(1<<j)).join(' e ')||'folga')).join(', ')+'. '+hours+'h por semana. Nível: '+draft.level+'. Meta: '+f.goal+'. Prioridades: '+(f.priorities.join(', ')||'equilíbrio entre matérias')+'. Monte a proposta.'
+   const text='Minha disponibilidade: '+f.periods!.map((mask,i)=>days[i]+' '+(periods.filter((_,j)=>mask&(1<<j)).join(' e ')||'folga')).join(', ')+'. '+hours+'h por semana. Nível: '+draft.level+'. Domingo: '+(f.sundayRecovery?'recuperação com confirmação':'descanso')+'. Meta: '+f.goal+'. Prioridades: '+(f.priorities.join(', ')||'equilíbrio entre matérias')+'. Monte a proposta.'
    submit(text,prefs)
  }
  if(!open)return <button type="button" className="lesson-secondary" onClick={()=>{update({});setOpen(true)}}>Retomar formulário</button>
@@ -67,6 +68,13 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
    const selected=!!(f.periods![i]&(1<<j))
    return <button key={v} aria-label={day+' · '+v} aria-pressed={selected} onClick={()=>toggle(i,1<<j)}>{selected&&<Check size={16} strokeWidth={3}/>}</button>
  })}</div>)}
+ <strong>Dom</strong>
+ <button type="button" className="sunday-switch" role="switch" aria-label="Permitir recuperação no domingo"
+   aria-checked={!!f.sundayRecovery} aria-describedby="sunday-help" disabled={disabled}
+   onClick={()=>edit({sundayRecovery:!f.sundayRecovery})}>
+   <span id="sunday-help">{f.sundayRecovery?'Só com atraso e seu OK':'Permitir recuperação'}</span>
+   <span className="sunday-track" aria-hidden="true"/>
+ </button>
  </div>
  <p aria-live="polite">{!hours?'Selecione pelo menos um dia.':!valid?'Sábado é reservado para redação. Selecione também outro dia.':hours+'h disponíveis por semana'}</p>
  </>}
@@ -81,7 +89,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  <label>Início em dia livre<select value={draft.startHour} onChange={e=>update({startHour:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i} value={6+i}>{6+i}h</option>)}</select></label>
  <label>Estudar até<input type="month" min={draft.startDate.slice(0,7)} max={monthPlus(today.slice(0,7),23)} value={draft.targetMonth} onChange={e=>update({targetMonth:e.target.value})}/></label></div>
 
- <p>Manhã às 8h, tarde às 14h e noite às 19h. {!f.hours[6]?'Domingo livre.':'Domingo incluído no plano.'}</p></>}
+ <p>Manhã às 8h, tarde às 14h e noite às 19h. {f.sundayRecovery?'Domingo só para recuperar atrasos com sua confirmação.':'Domingo livre.'}</p></>}
  {stage===3&&<><h3>Como você se sente na redação?</h3><Chips items={['Começar do zero','Melhorar a estrutura','Treinar temas']} value={f.writing} choose={writing=>edit({writing})}/><label>Curso desejado<input maxLength={50} value={f.goal} onChange={e=>edit({goal:e.target.value})}/></label></>}
 
  {last&&<p className="guide-summary">{hours}h por semana · {f.goal} · Início em {draft.startDate.split('-').reverse().join('/')}<br/>{!f.hours[5]?'A proposta inclui redação no último dia disponível. ':''}As preferências serão enviadas ao Mentor para preparar a semana.</p>}
