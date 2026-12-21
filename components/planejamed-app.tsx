@@ -296,7 +296,7 @@ export default function PlanejaMedApp() {
   return (
     <main className="study-shell" data-theme={theme}>
       {activeView === 'planner' && <header className="study-header">
-        <button className="study-brand" type="button" aria-label="PlanejaMed, abrir cronograma" onClick={() => openPlanner()}><span><strong>PlanejaMed</strong><small>ENEM 2026 · Medicina</small></span></button>
+        <button className="study-brand" type="button" aria-label="PlanejaMed, abrir visão geral" onClick={() => openPlanner('planejamed:open-overview')}><span><strong>PlanejaMed</strong><small>ENEM 2026 · Medicina</small></span></button>
         <nav className="study-tabs" aria-label="Áreas do PlanejaMed">
           <button type="button" className={activeView === 'planner' ? 'study-tab is-active' : 'study-tab'} aria-pressed={activeView === 'planner'} onClick={() => openPlanner()}>Cronograma</button>
           <button type="button" className="study-tab" onClick={() => setActiveView('mentor')}>Mentor IA</button>
@@ -306,7 +306,7 @@ export default function PlanejaMedApp() {
         <div className="workspace-view planner-frame-wrap" hidden={activeView !== 'planner'}><iframe ref={plannerRef} onLoad={syncPlannerTheme} className="planner-frame" src="/planejamed.html" title="Sistema de planejamento de estudos PlanejaMed 2026" /></div>
         <section className="workspace-view mentor-area mentor-workspace" aria-label="Mentor IA" hidden={activeView !== 'mentor'}>
           <nav className="mentor-rail" aria-label="Navegação do Mentor">
-            <button type="button" title="PlanejaMed" aria-label="Voltar ao PlanejaMed" onClick={()=>openPlanner()}><BookOpen/></button>
+            <button type="button" title="PlanejaMed" aria-label="Voltar ao PlanejaMed" onClick={()=>openPlanner('planejamed:open-overview')}><BookOpen/></button>
             <button type="button" title="Conversas" aria-label="Abrir histórico" aria-haspopup="dialog" onClick={()=>historyDialog.current?.showModal()}><PanelLeft/></button>
             <button type="button" title="Iniciar conversa" aria-label="Iniciar conversa" disabled={busy||lessonBusy||initialBusy||!hydrated} onClick={()=>selectConversation(newId())}><SquarePen/></button>
             <button type="button" title="Cronograma" aria-label="Cronograma" onClick={()=>openPlanner('planejamed:open-schedule')}><CalendarDays/></button>
@@ -325,7 +325,7 @@ export default function PlanejaMedApp() {
           <div className="mentor-main">
             <div className="mentor-top">
               <button type="button" className="rail-toggle" aria-label="Conversas" onClick={()=>historyDialog.current?.showModal()}><PanelLeft size={19}/></button>
-              <button type="button" className="mentor-title" popoverTarget="mentor-today">PlanejaMed <strong>Mentor IA</strong><ChevronDown size={15}/></button>
+              <button type="button" className="mentor-title" title="Voltar à visão geral" onClick={()=>openPlanner('planejamed:open-overview')}>PlanejaMed</button>
               <button type="button" className="rail-toggle" aria-label="Nova conversa" disabled={busy||lessonBusy||initialBusy||!hydrated} onClick={()=>selectConversation(newId())}><SquarePen size={18}/></button>
             </div>
             <div id="mentor-today" popover="auto" className="mentor-context-bar">
@@ -569,6 +569,7 @@ function MentorConversation({initialBusy,previewInitial,approveInitial,updateSav
       <div className="mentor-form-footer">
         <button className="mentor-more" type="button" popoverTarget="mentor-tools" title="Atalhos de estudo" aria-label="Atalhos de estudo"><Plus size={19}/></button>
         <div id="mentor-tools" popover="auto">
+          <button type="button" popoverTarget="mentor-today" onClick={event=>event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()}><BookOpen/>Seu estudo de hoje</button>
           <button type="button" popoverTarget="mentor-tools" popoverTargetAction="hide" onClick={openSchedule}><CalendarDays/>Abrir cronograma</button>
           <button type="button" popoverTarget="mentor-tools" popoverTargetAction="hide" onClick={openPerformance}><ChartNoAxesColumn/>Ver desempenho</button>
           <button type="button" popoverTarget="mentor-tools" popoverTargetAction="hide" disabled={busy||!!input.trim()} onClick={()=>draftPrompt('Quero praticar questões sobre ')}><Target/>Praticar questões</button>

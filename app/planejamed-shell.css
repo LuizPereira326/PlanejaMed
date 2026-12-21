@@ -418,8 +418,8 @@
 .mentor-history::backdrop { background:color-mix(in srgb,var(--study-ink) 18%,transparent); }
 .mentor-top { display:flex; min-height:54px; padding:6px 12px; align-items:center; }
 .mentor-top .mentor-title { padding:8px 10px; font-size:16px; font-weight:650; letter-spacing:-.03em; }
-.mentor-title strong,.mentor-intro span { color:var(--study-teal); }
-.mentor-title svg { color:var(--study-muted); }
+.mentor-intro span { color:var(--study-teal); }
+.mentor-top .mentor-title:hover { color:var(--study-teal-deep); }
 .mentor-workspace .mentor-top button.rail-toggle { display:none; }
 #mentor-today,#mentor-tools {
   position:fixed; border:1px solid var(--study-line); background:var(--study-surface);
