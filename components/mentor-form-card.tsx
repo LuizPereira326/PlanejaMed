@@ -1,9 +1,29 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import {ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
+import {GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
 import {datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
+const routines=[
+ ['Escola',GraduationCap],['Cursinho',BookOpen],['Trabalho',BriefcaseBusiness],
+ ['Tempo integral',Clock],['Variável',Shuffle],
+] as const
+const rhythms=[
+ {value:'25 + 5',focus:25,detail:'25 min de foco e 5 de pausa'},
+ {value:'50 + 10',focus:50,detail:'50 min de foco e 10 de pausa'},
+ {value:'Sem preferência',focus:0,detail:'O Mentor sugere o ritmo'},
+] as const
+
+function FocusDial({minutes}:{minutes:number}){
+ if(!minutes)return <SlidersHorizontal size={23} strokeWidth={1.8} aria-hidden="true"/>
+ return <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+   <circle cx="16" cy="16" r="13" stroke="currentColor" strokeOpacity=".18" strokeWidth="3"/>
+   <circle cx="16" cy="16" r="13" pathLength="60" strokeDasharray={minutes+' 60'} transform="rotate(-90 16 16)" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
+   <path d="M16 16V8" transform={'rotate('+minutes*6+' 16 16)'} stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+   <circle cx="16" cy="16" r="2" fill="currentColor"/>
+ </svg>
+}
+
 const startingPoints=[
  {value:'iniciante',title:'Iniciante',description:'Vou começar do zero.'},
  {value:'parcial',title:'Tenho uma base',description:'Já estudei o básico.'},
@@ -201,14 +221,33 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
    </details>
  </>}
 
- {stage===2&&<>
- <h3>Como é a sua rotina?</h3><Chips items={['Escola','Cursinho','Trabalho','Tempo integral','Variável']} value={f.routine} choose={routine=>edit({routine})}/>
- <h3>Que ritmo ajuda você a manter o foco?</h3><p>Minutos de foco e pausa para orientar as sugestões do Mentor. O cronômetro mantém a duração da aula.</p><Chips items={['25 + 5','50 + 10','Sem preferência']} value={f.rhythm} choose={rhythm=>edit({rhythm})}/>
- <div className="guide-row"><label>Começar em<input type="date" min={today} max={datePlus(today,30)} value={draft.startDate} onChange={e=>update({startDate:e.target.value})}/></label>
+ {stage===2&&<div className="rhythm-step">
+   <fieldset>
+     <legend>Como é a sua rotina?</legend>
+     <div className="routine-options">
+       {routines.map(([name,Icon])=><label key={name}>
+         <input type="radio" name={'routine-'+id} value={name} checked={f.routine===name} onChange={()=>edit({routine:name})}/>
+         <Icon size={18} aria-hidden="true"/>{name}
+       </label>)}
+     </div>
+   </fieldset>
+   <fieldset>
+     <legend>Que ritmo ajuda você a manter o foco?</legend>
+     <p>O Mentor usa esse ritmo nas sugestões. O cronômetro mantém a duração da aula.</p>
+     <div className="focus-options">
+       {rhythms.map(({value,focus,detail})=><label key={value}>
+         <input type="radio" name={'rhythm-'+id} value={value} checked={f.rhythm===value} onChange={()=>edit({rhythm:value})}/>
+         <span className="focus-dial"><FocusDial minutes={focus}/></span>
+         <strong>{value}</strong><small>{detail}</small>
+         {f.rhythm===value&&<Check className="focus-check" size={16} strokeWidth={3} aria-hidden="true"/>}
+       </label>)}
+     </div>
+   </fieldset>
+   <div className="guide-row"><label>Começar em<input type="date" min={today} max={datePlus(today,30)} value={draft.startDate} onChange={e=>update({startDate:e.target.value})}/></label>
  <label>Início em dia livre<select value={draft.startHour} onChange={e=>update({startHour:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i} value={6+i}>{6+i}h</option>)}</select></label>
  <label>Estudar até<input type="month" min={draft.startDate.slice(0,7)} max={monthPlus(today.slice(0,7),23)} value={draft.targetMonth} onChange={e=>update({targetMonth:e.target.value})}/></label></div>
 
- <p>Manhã às 8h, tarde às 14h e noite às 19h. {f.sundayRecovery?'Domingo só para recuperar atrasos com sua confirmação.':'Domingo livre.'}</p></>}
+ <p className="rhythm-note"><Sun size={16} aria-hidden="true"/><span>Manhã às 8h, tarde às 14h e noite às 19h. {f.sundayRecovery?'Domingo só para recuperar atrasos com sua confirmação.':'Domingo livre.'}</span></p></div>}
  {stage===3&&<><h3>Como você se sente na redação?</h3><Chips items={['Começar do zero','Melhorar a estrutura','Treinar temas']} value={f.writing} choose={writing=>edit({writing})}/><label>Curso desejado<input maxLength={50} value={f.goal} onChange={e=>edit({goal:e.target.value})}/></label></>}
 
  {last&&<p className="guide-summary">{hours}h por semana · {f.goal} · Início em {draft.startDate.split('-').reverse().join('/')}<br/>{!f.hours[5]?'A proposta inclui redação no último dia disponível. ':''}As preferências serão enviadas ao Mentor para preparar a semana.</p>}
