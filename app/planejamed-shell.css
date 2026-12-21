@@ -676,3 +676,26 @@
   .period-popover[data-column="2"] { right:0; }
   .period-label { font-size:11px; }
 }
+
+.plan-dates .start-date-field,.plan-dates label { position:relative; min-width:0; }
+.plan-caption { display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600; }
+.plan-caption svg,.plan-dates label > svg { width:16px; height:16px; color:var(--study-muted); }
+.plan-dates label > svg { position:absolute; right:12px; bottom:13px; pointer-events:none; }
+.guide .plan-dates label :is(input,select) {
+  appearance:none; padding:9px 36px 9px 12px; height:42px;
+  border-color:color-mix(in srgb,var(--study-muted) 24%,var(--study-line));
+  box-shadow:0 1px 2px #102c2608;
+}
+.plan-dates select { cursor:pointer; }
+.plan-dates .start-date-field button {
+  position:absolute; bottom:1px; right:1px; border:none; border-radius:8px;
+  width:38px; height:40px; background:transparent; color:var(--study-muted);
+  display:grid; place-items:center; cursor:pointer;
+}
+.plan-dates .start-date-field button:hover { background:var(--study-tint); color:var(--study-teal-deep); }
+.guide .plan-dates .start-date-field .date-picker {
+  position:absolute; bottom:0; left:0; height:1px; min-height:0; padding:0; opacity:0; pointer-events:none;
+}
+@container (max-width:610px) {
+  .guide .plan-dates label :is(input,select) { font-size:16px; }
+}

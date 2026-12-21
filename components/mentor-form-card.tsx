@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import {GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
+import {Calendar,Target,ChevronDown,GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
 import {periodBounds,periodStarts,formatPeriod,validPeriodStarts,datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
@@ -50,6 +50,41 @@ function FlexibleTime({size, ...props}:LucideProps){
 const periodIcons=[Sun,Afternoon,Moon,FlexibleTime]
 const days=['Seg','Ter','Qua','Qui','Sex','Sáb']
 const initial:StudyProfile={sundayRecovery:false,periods:[0,0,0,0,0,0],hours:[0,0,0,0,0,0],priorities:[],levels:{},routine:'Variável',rhythm:'50 + 10',writing:'Começar do zero',goal:'Medicina'}
+const monthName=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})
+function monthLabel(month:string){
+ const text=monthName.format(new Date(month+'-01T00:00:00Z'))
+ return text.charAt(0).toUpperCase()+text.slice(1)
+}
+
+function StartDateField({today,value,change}:{today:string;value:string;change:(iso:string)=>void}){
+ const picker=useRef<HTMLInputElement>(null)
+ const [text,setText]=useState(()=>value.split('-').reverse().join('/'))
+ const last=datePlus(today,30)
+ function typeDate(raw:string){
+   const digits=raw.replace(/[^0-9]/g,'').slice(0,8)
+   const day=digits.slice(0,2),month=digits.slice(2,4),year=digits.slice(4)
+   setText([day,month,year].filter(Boolean).join('/'))
+   const iso=year+'-'+month+'-'+day
+   change(digits.length===8&&+month>=1&&+month<=12&&+day>=1&&+day<=31&&iso>=today&&iso<=last&&datePlus(iso,0)===iso?iso:'')
+ }
+ return <div className="start-date-field">
+   <label><span className="plan-caption"><Calendar/>Começar em</span>
+     <input type="text" inputMode="numeric" placeholder="dd/mm/aaaa" value={text} aria-invalid={!value}
+       onChange={e=>typeDate(e.currentTarget.value)}/>
+   </label>
+   <input className="date-picker" type="date" ref={picker} min={today} max={last} value={value}
+     tabIndex={-1} aria-hidden="true" onChange={e=>{
+       setText(e.currentTarget.value.split('-').reverse().join('/'))
+       change(e.currentTarget.value)
+     }}/>
+   <button type="button" aria-label="Abrir calendário de início" onClick={()=>{
+     const input=picker.current
+     if(input?.showPicker)input.showPicker()
+     else input?.click()
+   }}><Calendar size={17} aria-hidden="true"/></button>
+ </div>
+}
+
 function TimeOptions({index}:{index:number}){
  const [min,max]=periodBounds[index]
  return <>{Array.from({length:(max-min)/15+1},(_,i)=>{
@@ -293,11 +328,21 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
        </label>)}
      </div>
    </fieldset>
-   <div className="guide-row"><label>Começar em<input type="date" min={today} max={datePlus(today,30)} value={draft.startDate} onChange={e=>update({startDate:e.target.value})}/></label>
- <label>Início em dia livre<select value={starts[3]} onChange={e=>setPeriodTime(3,+e.currentTarget.value)}><TimeOptions index={3}/></select></label>
- <label>Estudar até<input type="month" min={draft.startDate.slice(0,7)} max={monthPlus(today.slice(0,7),23)} value={draft.targetMonth} onChange={e=>update({targetMonth:e.target.value})}/></label></div>
-
- <p className="rhythm-note"><Sun size={16} aria-hidden="true"/><span>Manhã às {formatPeriod(starts[0])}, tarde às {formatPeriod(starts[1])} e noite às {formatPeriod(starts[2])}. {f.sundayRecovery?'Domingo só para recuperar atrasos com sua confirmação.':'Domingo livre.'}</span></p></div>}
+   <div className="guide-row plan-dates" lang="pt-BR">
+     <StartDateField today={today} value={draft.startDate} change={startDate=>update({startDate})}/>
+     <label><span className="plan-caption"><Clock/>Início em dia livre</span>
+       <select value={starts[3]} onChange={e=>setPeriodTime(3,+e.currentTarget.value)}><TimeOptions index={3}/></select>
+       <ChevronDown aria-hidden="true"/>
+     </label>
+     <label><span className="plan-caption"><Target/>Estudar até</span>
+       <select value={draft.targetMonth} onChange={e=>update({targetMonth:e.target.value})}>
+         {Array.from({length:24},(_,i)=>monthPlus(today.slice(0,7),i)).map(month=>
+           <option key={month} value={month} disabled={month<draft.startDate.slice(0,7)}>{monthLabel(month)}</option>)}
+       </select>
+       <Calendar aria-hidden="true"/>
+     </label>
+   </div>
+   <p className="rhythm-note"><Sun size={16} aria-hidden="true"/><span>Manhã às {formatPeriod(starts[0])}, tarde às {formatPeriod(starts[1])} e noite às {formatPeriod(starts[2])}. {f.sundayRecovery?'Domingo só para recuperar atrasos com sua confirmação.':'Domingo livre.'}</span></p></div>}
  {stage===3&&<><h3>Como você se sente na redação?</h3><Chips items={['Começar do zero','Melhorar a estrutura','Treinar temas']} value={f.writing} choose={writing=>edit({writing})}/><label>Curso desejado<input maxLength={50} value={f.goal} onChange={e=>edit({goal:e.target.value})}/></label></>}
 
  {last&&<p className="guide-summary">{hours}h por semana · {f.goal} · Início em {draft.startDate.split('-').reverse().join('/')}<br/>{!f.hours[5]?'A proposta inclui redação no último dia disponível. ':''}As preferências serão enviadas ao Mentor para preparar a semana.</p>}
