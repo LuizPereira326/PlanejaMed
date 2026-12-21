@@ -1,12 +1,59 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import {ClipboardList,Check,ChevronRight} from 'lucide-react'
+import {ClipboardList,Check,ChevronRight,Sun,Sunset,Moon,MoonStar,Pencil,Info} from 'lucide-react'
 import {datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
 const periods=['Manhã','Tarde','Noite','Livre']
+const periodIcons=[Sun,Sunset,Moon,MoonStar]
 const days=['Seg','Ter','Qua','Qui','Sex','Sáb']
 const initial:StudyProfile={sundayRecovery:false,periods:[0,0,0,0,0,0],hours:[0,0,0,0,0,0],priorities:[],levels:{},routine:'Variável',rhythm:'50 + 10',writing:'Começar do zero',goal:'Medicina'}
+function Snooze(){
+ return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+   <path d="M3 16h4l-4 5h4 M7 10h5l-5 6h5 M13 3h8l-8 9h8"/>
+ </svg>
+}
+
+function SundayChoice({enabled,disabled,onToggle}:{enabled:boolean;disabled:boolean;onToggle:()=>void}){
+ const [help,setHelp]=useState(false)
+ const box=useRef<HTMLDivElement>(null)
+ useEffect(()=>{
+   if(!help)return
+   function dismiss(event:PointerEvent){
+     if(!box.current?.contains(event.target as Node))setHelp(false)
+   }
+   function escape(event:KeyboardEvent){if(event.key==='Escape')setHelp(false)}
+   document.addEventListener('pointerdown',dismiss)
+   document.addEventListener('keydown',escape)
+   return ()=>{
+     document.removeEventListener('pointerdown',dismiss)
+     document.removeEventListener('keydown',escape)
+   }
+ },[help])
+ return <div className="sunday-choice">
+   <button type="button" className="sunday-switch" role="switch" aria-label="Permitir recuperação no domingo"
+     aria-checked={enabled} aria-describedby="sunday-help" disabled={disabled} onClick={onToggle}>
+     {enabled?<Pencil size={17} aria-hidden="true"/>:<Snooze/>}
+     {enabled?'Estudar se precisar':'Descansar'}
+   </button>
+   <div className="sunday-info" ref={box}
+     onPointerEnter={e=>{if(e.pointerType==='mouse')setHelp(true)}}
+     onPointerLeave={e=>{if(e.pointerType==='mouse')setHelp(false)}}>
+     <button type="button" className="sunday-info-button" aria-label="Como funciona o domingo?"
+       aria-expanded={help} aria-controls="sunday-help" aria-describedby="sunday-help"
+       onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))setHelp(true)}}
+       onBlur={()=>setHelp(false)}
+       onClick={e=>{if(e.detail===0 || e.currentTarget.matches(':hover')&&window.matchMedia('(hover: hover)').matches)setHelp(true);else setHelp(v=>!v)}}>
+       <Info size={15} aria-hidden="true"/>
+     </button>
+     <div id="sunday-help" role="tooltip" hidden={!help}>
+       <p><Snooze/><span><b>Descansar</b> mantém o domingo livre.</span></p>
+       <p><Pencil size={16} aria-hidden="true"/><span><b>Estudar se precisar</b> permite ao Mentor sugerir uma aula atrasada se não houver outra vaga. Você confirma antes de agendar.</span></p>
+     </div>
+   </div>
+ </div>
+}
+
 function Chips({items,value,choose}:{items:string[];value:string;choose:(v:string)=>void}){
  return <div className="guide-chips">{items.map(item=><button key={item} type="button" aria-pressed={value===item} onClick={()=>choose(item)}>{item}</button>)}</div>
 }
@@ -63,18 +110,16 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  <div className="period-steps">{stages.map((label,i)=><span key={label} aria-current={stage===i?'step':undefined}>{label}</span>)}</div>
  {stage===0&&<>
  <div><h3>Em quais dias você pode estudar<br/>e em quais períodos?</h3><p>Marque os períodos disponíveis. Cada período reserva 2h. Livre reserva 4h em horário flexível.</p></div>
- <div className="period-grid"><span/>{periods.map(v=><b key={v}>{v}</b>)}
+ <div className="period-grid"><span/>{periods.map((label,i)=>{
+   const Icon=periodIcons[i]
+   return <b className="period-label" key={label}><Icon size={17} strokeWidth={1.7} aria-hidden="true"/>{label}</b>
+ })}
  {days.map((day,i)=><div className="period-row" key={day}><strong>{day}</strong>{periods.map((v,j)=>{
    const selected=!!(f.periods![i]&(1<<j))
    return <button key={v} aria-label={day+' · '+v} aria-pressed={selected} onClick={()=>toggle(i,1<<j)}>{selected&&<Check size={16} strokeWidth={3}/>}</button>
  })}</div>)}
  <strong>Dom</strong>
- <button type="button" className="sunday-switch" role="switch" aria-label="Permitir recuperação no domingo"
-   aria-checked={!!f.sundayRecovery} aria-describedby="sunday-help" disabled={disabled}
-   onClick={()=>edit({sundayRecovery:!f.sundayRecovery})}>
-   <span id="sunday-help">{f.sundayRecovery?'Só com atraso e seu OK':'Permitir recuperação'}</span>
-   <span className="sunday-track" aria-hidden="true"/>
- </button>
+ <SundayChoice enabled={!!f.sundayRecovery} disabled={disabled} onToggle={()=>edit({sundayRecovery:!f.sundayRecovery})}/>
  </div>
  <p aria-live="polite">{!hours?'Selecione pelo menos um dia.':!valid?'Sábado é reservado para redação. Selecione também outro dia.':hours+'h disponíveis por semana'}</p>
  </>}
