@@ -364,7 +364,44 @@ function ScheduleProposalCard({proposal,result,context,busy,onConfirm,onOpen}:{p
 
 function FormattedMessage({text}:{text:string}) {
   const inline=(line:string)=>line.split(/(\*\*[^*]+\*\*)/g).map((part,i)=>part.startsWith('**')&&part.endsWith('**')?<strong key={i}>{part.slice(2,-2)}</strong>:<span key={i}>{part}</span>)
-  return <>{text.split('\n').map((line,i)=>{const heading=/^#{1,4}\s+(.+)$/.exec(line);const bullet=/^[-*]\s+(.+)$/.exec(line);return heading?<div key={i} className="message-heading">{inline(heading[1])}</div>:bullet?<div key={i} className="message-bullet"><span aria-hidden="true">•</span><span>{inline(bullet[1])}</span></div>:<div key={i} className="message-line">{line?inline(line):'\u00a0'}</div>})}</>
+  const blocks = []
+  const lines = text.trim().split(/\r?\n/)
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i].trim()
+    if(!line) continue
+    const heading=/^#{1,4}\s+(.+)$/.exec(line)
+    if(heading){
+      blocks.push(<h3 key={i}>{inline(heading[1])}</h3>)
+      continue
+    }
+    const ordered=/^(\d+)[.)]\s+/.exec(line)
+    const marker=ordered ? /^(\d+)[.)]\s+/ : /^[-*•]\s+/
+    if(marker.test(line)){
+      const items=[]
+      do {
+        const item=lines[i].trim()
+        items.push(<li key={i} value={ordered?parseInt(item,10):undefined}>{inline(item.replace(marker,''))}</li>)
+        i++
+      } while(i<lines.length && marker.test(lines[i].trim()))
+      i--
+      blocks.push(ordered?<ol key={i}>{items}</ol>:<ul key={i}>{items}</ul>)
+      continue
+    }
+    // Keep short answers intact and split longer prose only at sentence boundaries.
+    let paragraph=''
+    const sentences=line.length>210 && typeof Intl.Segmenter==='function'
+      ? Array.from(new Intl.Segmenter('pt-BR',{granularity:'sentence'}).segment(line),s=>s.segment)
+      : [line]
+    for(const sentence of sentences){
+      if(paragraph.length>=80 && paragraph.length+sentence.length>180 && paragraph.split('**').length%2===1){
+        blocks.push(<p key={i+'-'+blocks.length}>{inline(paragraph.trim())}</p>)
+        paragraph=''
+      }
+      paragraph+=sentence
+    }
+    blocks.push(<p key={i}>{inline(paragraph.trim())}</p>)
+  }
+  return <>{blocks}</>
 }
 
 function MentorConversation({initialBusy,previewInitial,approveInitial,updateSaveResult,replanRequest,clearReplan,saveSchedule,openSchedule,deferTest,id,initial,context,lesson,lessonBusy,lessonFeedback,onLessonCommand:runCommand,saveFinish:confirmFinish,requestContext,onMessages,onBusy,saveResults,saveQuestions,openPerformance}: ConversationProps) {
@@ -479,8 +516,20 @@ function MentorConversation({initialBusy,previewInitial,approveInitial,updateSav
       </div>}
       {reminderResult?.state==='success' && <small className="overdue-feedback" role="status">{reminderResult.message}</small>}
     </section> : reminderResult?.state==='success' && <div className="overdue-resolved" role="status"><CheckCircle2 size={16} aria-hidden="true"/>{reminderResult.message}<button type="button" className="overdue-toggle" onClick={openSchedule}>Ver cronograma</button></div>}
-    <div hidden={welcome} ref={messagesRef} className="mentor-messages" role="log" aria-label="Conversa com o mentor" aria-live={busy ? 'off':'polite'}>
-      {messages.map(message => <article key={message.id} className={`chat-message ${message.role==='user'?'from-user':'from-assistant'}`}><span className="message-author">{message.role==='user'?'Você':'Mentor IA'}</span><div className="message-text">{message.parts.map((part,index)=>part.type==='text'?(message.role==='assistant'?<FormattedMessage key={index} text={part.text}/>:<span key={index}>{part.text}</span>):null)}</div>
+    <div hidden={welcome} tabIndex={0} ref={messagesRef} className="mentor-messages" role="log" aria-label="Conversa com o mentor" aria-live={busy ? 'off':'polite'}>
+      {messages.map(message => <article key={message.id} className={`chat-message ${message.role==='user'?'from-user':'from-assistant'}`}>
+        {message.parts.some(part=>part.type==='text'&&part.text.trim()) && (
+          <div className="message-bubble">
+            <span className="message-author">
+              {message.role==='user'?'Você':<><Sparkles size={15} aria-hidden="true"/>Mentor IA</>}
+            </span>
+            <div className="message-text">
+              {message.parts.map((part,index)=>part.type==='text' ? (
+                message.role==='assistant'?<FormattedMessage key={index} text={part.text}/>:<span key={index}>{part.text}</span>
+              ):null)}
+            </div>
+          </div>
+        )}
         {message===latest&&showForm&&context&&<MentorFormCard id={id} today={context.date} names={context.disciplines.map(d=>d.name)} disabled={busy||!!input.trim()} submit={(text,p)=>void send(text,p)}/>}
         {message.parts.map((part,index)=>{const action=readInitialPlanAction(part);return action&&status!=='streaming'&&status!=='submitted'?<InitialPlanCard remaining={context?.disciplines.filter(d=>d.name!=='Redação').reduce((n,d)=>n+d.total-d.done,0)??0} key={action.actionId+'-'+index} action={action} active={message===messages.at(-1)&&requiresInitialPlan(context)} busy={busy||!!input.trim()} result={saveResults[action.actionId]} preview={previewInitial} onReady={scrollToLatest} onAccept={proposal=>void acceptInitial(action,proposal)} onAdjust={adjustInitial} onOpen={openSchedule}/>:null})}{message.parts.map((part,index)=>{const cards=readStudyCards(part);return !requiresInitialPlan(context)&&cards.length>0?<div key={`cards-${index}`} className="mentor-study-cards">{cards.map(card=><StudyBlockCard key={`${card.date}-${card.index}`} card={card} context={context} lesson={lesson} disabled={lessonBusy||busy} onCommand={onLessonCommand}/>)}</div>:null})}{message.parts.map((part,index)=>{const selection=readStudyResources(part);return selection?<StudyResourcesCard key={`resources-${index}`} selection={selection}/>:null})}{message.parts.map((part,index)=>{const spec=readPracticeAction(part);return spec?<PracticeInvitation key={`practice-${index}`} spec={spec}/>:null})}{message.parts.map((part,index)=>{const proposal=readScheduleAction(part);return proposal?<ScheduleProposalCard key={`schedule-${index}`} proposal={proposal} result={saveResults[proposal.actionId]} context={context} busy={busy} onConfirm={()=>void saveSchedule(proposal)} onOpen={openSchedule}/>:null})}{message.parts.map((part,index)=>{const finish=readFinishAction(part);if(!finish)return null;const result=saveResults[finish.actionId];return <div key={`finish-${index}`} className={`mentor-save-result ${result?.state||'pending'}`} role="status"><span>{result?.message || (busy?'Preparando a conclusão…':'Conclusão preparada.')}</span>{(!result&&!busy||result?.state==='error')&&<button type="button" disabled={busy} onClick={()=>void saveFinish(finish)}>Confirmar conclusão</button>}</div>})}{message.parts.map((part,index)=>{const action=readQuestionAction(part);if(!action)return null;const result=saveResults[action.actionId];return <div key={index} className={`mentor-save-result ${result?.state || 'pending'}`} role="status"><span>{result?.message || (busy ? 'Preparando o registro…' : 'Registro preparado.')}</span>{result?.state==='success' && <button type="button" onClick={openPerformance}>Ver desempenho</button>}{(!result && !busy || result?.state==='error') && <button type="button" onClick={()=>saveQuestions(action)}>Salvar registro</button>}</div>})}
         {message.role==='assistant' && pendingTestFrom(message) && <div className="lesson-choices">
@@ -502,7 +551,7 @@ function MentorConversation({initialBusy,previewInitial,approveInitial,updateSav
     </div>}
     <form className="mentor-form" onSubmit={submit}>
       <label className="sr-only" htmlFor="mentor-question">Escreva sua pergunta para o mentor</label>
-      <textarea ref={inputRef} id="mentor-question" value={input} onChange={event=>setInput(event.target.value)} placeholder="O que você quer estudar hoje?" rows={2} maxLength={1200} disabled={busy} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing&&event.keyCode!==229){event.preventDefault();event.currentTarget.form?.requestSubmit()}}}/>
+      <textarea ref={inputRef} id="mentor-question" value={input} onChange={event=>setInput(event.target.value)} placeholder={welcome?'O que você quer estudar hoje?':'Pergunte ao Mentor…'} rows={welcome?2:1} maxLength={1200} disabled={busy} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing&&event.keyCode!==229){event.preventDefault();event.currentTarget.form?.requestSubmit()}}}/>
       <div className="mentor-form-footer">
         <button className="mentor-more" type="button" popoverTarget="mentor-tools" title="Atalhos de estudo" aria-label="Atalhos de estudo"><Plus size={19}/></button>
         <div id="mentor-tools" popover="auto">
