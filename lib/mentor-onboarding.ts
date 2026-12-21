@@ -37,8 +37,8 @@ export function validateInitialApproval(raw:unknown):InitialApproval|null {
   if(p.profile!==undefined){
     const f=p.profile as StudyProfile
     if(!f||!Array.isArray(f.hours)||
-      (f.periods!==undefined&&(!Array.isArray(f.periods)||f.periods.length!==6||!f.periods.every((m,i)=>Number.isInteger(m)&&m>=0&&m<=8&&f.hours[i]===(m===8?4:2*[1,2,4].filter(bit=>bit&m).length))))||f.hours.length!==6||!f.hours.every(n=>[0,2,3,4,5,6].includes(n))||
-      !f.hours.slice(0,5).some(Boolean)||!f.hours[new Date(p.startDate+'T12:00:00Z').getUTCDay()-1]||
+      (f.periods!==undefined&&(!Array.isArray(f.periods)||f.periods.length!==f.hours.length||!f.periods.every((m,i)=>Number.isInteger(m)&&m>=0&&m<=8&&f.hours[i]===(m===8?4:2*[1,2,4].filter(bit=>bit&m).length))))||![6,7].includes(f.hours.length)||!f.hours.every(n=>[0,2,3,4,5,6].includes(n))||
+      !(f.hours.slice(0,5).some(Boolean)||f.hours[6])||!f.hours[(new Date(p.startDate+'T12:00:00Z').getUTCDay()+6)%7]||
       !Array.isArray(f.priorities)||f.priorities.length>3||!f.levels||typeof f.levels!=='object'||Array.isArray(f.levels)||
       Object.keys(f.levels).length>20||!Object.values(f.levels).every(n=>[1,2,3,4].includes(n))||
       ![...f.priorities,...Object.keys(f.levels),f.routine,f.rhythm,f.writing,f.goal].every(v=>typeof v==='string'&&/^[a-zA-ZÀ-ÿ0-9 +.,()-]{1,50}$/.test(v)))throw Error('Perfil inválido')
@@ -64,7 +64,7 @@ export function validateInitialRequest(raw:unknown,today:string):InitialPreferen
     if(!validDate(today))return null
     const prefs=validateInitialApproval(raw)
     if(!prefs||prefs.startDate<today||prefs.startDate>datePlus(today,30)||
-      new Date(prefs.startDate+'T00:00:00Z').getUTCDay()===0||
+      (!prefs.profile && new Date(prefs.startDate+'T00:00:00Z').getUTCDay()===0)||
       prefs.targetMonth+'-01'>datePlus(today,740))return null
     return prefs
   }catch{return null}
@@ -89,7 +89,7 @@ export function planFromConversation(input:ConversationPlan,previous:InitialPref
   const hours=input.hours??old?.hours.map(h=>h&&input.dailyMinutes!==previous?.dailyMinutes?input.dailyMinutes/60:h)??Array(6).fill(input.dailyMinutes/60)
   const levels={...old?.levels,...Object.fromEntries((input.levels??[]).map(l=>[l.name,l.value]))}
   const clean=(v:string|undefined)=>v?.replace(/[^a-zA-ZÀ-ÿ0-9 +.,()-]/g,' ').trim().slice(0,50)
-  const profile={...(old?.periods&&hours.every((h:number,i:number)=>h===old.hours[i])?{periods:old.periods}:{}),hours,levels,priorities:input.priorities??old?.priorities??[],routine:clean(input.routine)||old?.routine||'Variável',
+  const profile={...(old?.periods&&hours.every((h:number,i:number)=>h===(old.hours[i]??0))?{periods:hours.map((_,i)=>old.periods?.[i]??0)}:{}),hours,levels,priorities:input.priorities??old?.priorities??[],routine:clean(input.routine)||old?.routine||'Variável',
     rhythm:clean(input.rhythm)||old?.rhythm||'Sem preferência',writing:clean(input.writing)||old?.writing||'Não informado',goal:clean(input.goal)||old?.goal||'Medicina'}
   return validateInitialRequest({...input,dailyMinutes:Math.max(...hours)*60,profile},today)
 }

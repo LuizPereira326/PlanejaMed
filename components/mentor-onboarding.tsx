@@ -30,13 +30,13 @@ export function InitialPlanCard({remaining,action,active,busy,result,preview,onA
   },[active,confirmed,action.actionId,preview,attempt])
   useEffect(()=>{if(proposal||error)onReady()},[proposal,error,onReady])
   const availability=proposal?.preferences.profile?.hours
-  const weekly=availability?availability.slice(0,5).reduce((n,h)=>n+Math.max(0,h-1),0)-(availability[5]?0:availability.filter(Boolean).at(-1)===2?0.5:1):0
+  const weekly=availability?availability.filter((_,index)=>index!==5).reduce((n,h)=>n+Math.max(0,h-1),0)-(availability[5]?0:availability.filter(Boolean).at(-1)===2?0.5:1):0
   const end=weekly>0&&remaining>0?datePlus(action.preferences.startDate,Math.ceil(remaining/weekly)*7-1):null
   const locked=busy||loading||!proposal||!active||result?.state==='pending'
   return <section className="mentor-schedule-proposal onboarding-week" aria-label="Primeira semana proposta">
     <header><CalendarDays size={20} aria-hidden="true"/><div><strong>{confirmed?'Cronograma inicial confirmado':'Proposta da primeira semana'}</strong><small>Início: {shortDate(action.preferences.startDate)} · até {hours(action.preferences.dailyMinutes)} por dia</small></div>{confirmed?<CheckCircle2 size={20} className="onboarding-confirmed" aria-label="Confirmado"/>:<span className="onboarding-draft">Proposta</span>}</header>
     {proposal&&<p className="guide-summary"><strong>{hours(proposal.days.flatMap(d=>d.blocks).reduce((n,b)=>n+b.minutes,0))} na primeira semana</strong> · {proposal.days.filter(d=>d.blocks.length).length} dias de estudo · sem contar pausas{proposal.preferences.profile?.priorities.length?' · Foco em '+proposal.preferences.profile.priorities.join(', '):''}</p>}
-    {proposal?.preferences.profile&&!proposal.preferences.profile.hours[5]&&<p className="proposal-note">Sábado livre. Redação passa para o último dia útil disponível, em semanas alternadas se houver só 2h nesse dia.</p>}
+    {proposal?.preferences.profile&&!proposal.preferences.profile.hours[5]&&<p className="proposal-note">Sábado livre. Redação passa para o último dia disponível, em semanas alternadas se houver só 2h nesse dia.</p>}
     {end&&<details className="guide-estimate"><summary>Estimativa de conteúdo até {shortDate(end)}{end.slice(0,7)>action.preferences.targetMonth?' · além da meta':''}</summary><p>Referência de {weekly.toLocaleString('pt-BR')} aulas por semana para {remaining} assuntos, considerando um assunto por aula e frequência integral. Redação e revisões ficam à parte. O prazo varia com o seu ritmo.</p></details>}
     {proposal&&<div className="onboarding-day-list">{proposal.days.map(day=><details className="onboarding-day" key={day.date}>
       <summary><span className="onboarding-day-label">{dayLabel(day.date)}<small>{day.blocks.length?day.blocks.map(b=>b.discipline).join(' · '):'Descanso'}</small></span><span className="onboarding-day-time">{day.blocks.length?hours(day.blocks.reduce((sum,b)=>sum+b.minutes,0)):''}<ChevronDown size={14} aria-hidden="true"/></span></summary>

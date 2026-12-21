@@ -133,3 +133,27 @@ assert.match(shell,/message===latest&&showForm&&context&&<MentorFormCard/)
 assert.ok(shell.indexOf('<MentorFormCard')<shell.indexOf('</article>',shell.indexOf('className="message-text"')))
 assert.ok(route.includes('showPlanForm: tool('))
 console.log('✓ Card no balão, horários separados e períodos inválidos')
+
+reset()
+const sundayOnly={...guided,startDate:'2026-12-20',profile:{...profile,hours:[0,0,0,0,0,0,4],periods:[0,0,0,0,0,0,5]}}
+assert.deepEqual(validateInitialRequest(sundayOnly,fixed),sundayOnly)
+const sundayPlan=create(sundayOnly)
+assert.deepEqual(sundayPlan.days.map(d=>d.blocks.length),[4,0,0,0,0,0,0])
+assert.deepEqual(sundayPlan.days[0].blocks.map(b=>b.start),[480,540,1140,1200])
+assert.equal(approve(sundayPlan).ok,true)
+assert.deepEqual(context().onboarding.profile,sundayOnly.profile)
+assert.equal(run('return buildDay(state,"2026-12-27").items[2].start'),1140)
+reset()
+const mixed={...guided,profile:{...profile,hours:[2,0,0,0,0,2,2],periods:[1,0,0,0,0,1,2]}}
+assert.equal(create(mixed).days[6].blocks[0].start,840)
+assert.equal(create(mixed).days[6].blocks.length,2)
+for(const mask of [1,2,4,8]){
+ const hours=mask===8?4:2
+ const sunday={...sundayOnly,startHour:9,dailyMinutes:hours*60,profile:{...profile,hours:[0,0,0,0,0,0,hours],periods:[0,0,0,0,0,0,mask]}}
+ assert.equal(create(sunday).days[0].blocks[0].start,({1:8,2:14,4:19,8:9})[mask]*60)
+}
+const rest={...mixed,profile:{...mixed.profile,hours:[2,0,0,0,0,2,0],periods:[1,0,0,0,0,1,0]}}
+assert.equal(create(rest).days[6].blocks.length,0)
+assert.equal(validateInitialRequest({...rest,startDate:'2026-12-20'},fixed),null)
+assert.equal(validateInitialRequest({...mixed,profile:{...mixed.profile,periods:[1,0,0,0,0,1]}},fixed),null)
+console.log('✓ Domingo opcional, horários, início, repetição, descanso e persistência')

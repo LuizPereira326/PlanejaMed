@@ -884,7 +884,7 @@ function buildDay(s, dateISO) {
       kind: 'retake', subjectId: null, done: !!p.done && !!p.done[7], skip: (!!p.skip && !!p.skip[7]) || paused, revised: !!p.revised && !!p.revised[7] });
     t += RETAKE_MINUTES;
   }
-  const mask=s.meta.initialPlan?.profile?.periods?.[d-1];
+  const mask=s.meta.initialPlan?.profile?.periods?.[(d+6)%7];
   const windows=mask&&mask!==8?[8,14,19].filter((_,index)=>mask&(1<<index)):[];
   codes.forEach((code, i) => {
     if(i%2===0&&windows[i/2])t=windows[i/2]*60;
@@ -966,23 +966,24 @@ function timerOccupied(s) { return !!(s.timer.lesson || s.timer.running || s.tim
 
 // Snapshot only the actual active week, never fabricate entire weeks while the learner is absent.
 function initialDayCodes(prefs,date,goal=prefs.dailyMinutes) {
-  if (date<prefs.startDate || dow(date)===0) return [];
+  if (date<prefs.startDate || (dow(date)===0&&!prefs.profile?.hours[6])) return [];
   if(prefs.profile){
-    const profile=prefs.profile, hours=profile.hours[dow(date)-1];
+    const profile=prefs.profile, dayIndex=(dow(date)+6)%7, hours=profile.hours[dayIndex];
     if(!hours)return [];
     if(dow(date)===6)return Array(hours).fill('REDA');
     const review=date!==prefs.startDate;
     const slots=hours-(review?1:0);
-    const active=profile.hours.slice(0,5);
+    // Saturday is reserved for writing and does not advance the subject rotation.
+    const active=profile.hours.map((h,i)=>i===5?0:h);
     const last=active.findLastIndex(Boolean);
-    const essay=!profile.hours[5]&&dow(date)-1===last&&(hours>2||Math.floor(diffDays(weekStart(prefs.startDate),weekStart(date))/7)%2===1);
+    const essay=!profile.hours[5]&&dayIndex===last&&(hours>2||Math.floor(diffDays(weekStart(prefs.startDate),weekStart(date))/7)%2===1);
     const pool=Object.keys(GRID_LABEL).filter(c=>c!=='REVI'&&c!=='REDA'&&DISC.includes(GRID_LABEL[c]));
     const weight=c=>(profile.priorities.includes(GRID_LABEL[c])?5:0)+(3-(profile.levels[GRID_LABEL[c]]||3));
     pool.sort((a,b)=>weight(b)-weight(a)||profile.priorities.indexOf(GRID_LABEL[a])-profile.priorities.indexOf(GRID_LABEL[b]));
     const week=Math.floor(diffDays(weekStart(prefs.startDate),weekStart(date))/7);
     const perWeek=active.reduce((n,h)=>n+Math.max(0,h-1),0);
-    const skip=active.slice(0,dow(prefs.startDate)-1).reduce((n,h)=>n+Math.max(0,h-1),0);
-    const elapsed=active.slice(0,dow(date)-1).reduce((n,h)=>n+Math.max(0,h-1),0);
+    const skip=active.slice(0,(dow(prefs.startDate)+6)%7).reduce((n,h)=>n+Math.max(0,h-1),0);
+    const elapsed=active.slice(0,dayIndex).reduce((n,h)=>n+Math.max(0,h-1),0);
     const priorEssays=profile.hours[5]?0:active[last]>2?week:Math.floor(week/2);
     const offset=week*perWeek+elapsed-skip-priorEssays+Number(review&&dow(prefs.startDate)!==6);
     const result=Array.from({length:slots-Number(essay)},(_,i)=>pool[(offset+i)%pool.length]);
@@ -1004,7 +1005,7 @@ function initialDayCodes(prefs,date,goal=prefs.dailyMinutes) {
   return codes;
 }
 function initialPlanPreferences(value,today) {
-  if(!value||typeof value!=='object'||!validStudyDate(value.startDate,addDays(today,30))||value.startDate<today||dow(value.startDate)===0||
+  if(!value||typeof value!=='object'||!validStudyDate(value.startDate,addDays(today,30))||value.startDate<today||(!value.profile&&dow(value.startDate)===0)||
     ![120,180,240,300,360].includes(value.dailyMinutes)||!Number.isInteger(value.startHour)||value.startHour<6||value.startHour>17||
     !['iniciante','parcial','retomada'].includes(value.level)||typeof value.targetMonth!=='string'||!/^\d{4}-\d{2}$/.test(value.targetMonth)||
     !validStudyDate(value.targetMonth+'-01',addDays(today,740))||value.targetMonth<value.startDate.slice(0,7))return null;
@@ -1014,8 +1015,8 @@ function initialPlanPreferences(value,today) {
   if(p.profile!==undefined){
     const f=p.profile
     if(!f||!Array.isArray(f.hours)||
-      (f.periods!==undefined&&(!Array.isArray(f.periods)||f.periods.length!==6||!f.periods.every((m,i)=>Number.isInteger(m)&&m>=0&&m<=8&&f.hours[i]===(m===8?4:2*[1,2,4].filter(bit=>bit&m).length))))||f.hours.length!==6||!f.hours.every(n=>[0,2,3,4,5,6].includes(n))||
-      !f.hours.slice(0,5).some(Boolean)||!f.hours[new Date(p.startDate+'T12:00:00Z').getUTCDay()-1]||
+      (f.periods!==undefined&&(!Array.isArray(f.periods)||f.periods.length!==f.hours.length||!f.periods.every((m,i)=>Number.isInteger(m)&&m>=0&&m<=8&&f.hours[i]===(m===8?4:2*[1,2,4].filter(bit=>bit&m).length))))||![6,7].includes(f.hours.length)||!f.hours.every(n=>[0,2,3,4,5,6].includes(n))||
+      !(f.hours.slice(0,5).some(Boolean)||f.hours[6])||!f.hours[(new Date(p.startDate+'T12:00:00Z').getUTCDay()+6)%7]||
       !Array.isArray(f.priorities)||f.priorities.length>3||!f.levels||typeof f.levels!=='object'||Array.isArray(f.levels)||
       Object.keys(f.levels).length>20||!Object.values(f.levels).every(n=>[1,2,3,4].includes(n))||
       ![...f.priorities,...Object.keys(f.levels),f.routine,f.rhythm,f.writing,f.goal].every(v=>typeof v==='string'&&/^[a-zA-ZÀ-ÿ0-9 +.,()-]{1,50}$/.test(v)))return null
@@ -1147,7 +1148,8 @@ function inactivityReport(s,today=todayISO()) {
   if (validStudyDate(s.meta.lastStudyStartedOn,today)) studied.add(s.meta.lastStudyStartedOn);
   let missedDays=0,unrecordedDays=0;
   for (let d=from; d<today; d=addDays(d,1)) {
-    if (dow(d)===0 || studied.has(d) || s.plan[d]?.paused) continue;
+    const hours=s.meta.initialPlan?.profile?.hours;
+    if ((hours ? !hours[(dow(d)+6)%7] : dow(d)===0) || studied.has(d) || s.plan[d]?.paused) continue;
     missedDays++;
     // Without pinned lessons, a recently missed day is not evidence of specific unfinished subjects.
     if (d>last && !Object.values(s.plan[d]?.subj||{}).some(id=>SUBJECT_BY_ID[id])) unrecordedDays++;
