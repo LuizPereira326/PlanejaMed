@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import {CalendarDays,Calendar,Target,GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
+import {FilePenLine,ListTree,MessagesSquare,CalendarDays,Calendar,Target,GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
 import {periodBounds,periodStarts,formatPeriod,validPeriodStarts,datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
@@ -175,9 +175,11 @@ function SundayChoice({enabled,disabled,onToggle}:{enabled:boolean;disabled:bool
  </div>
 }
 
-function Chips({items,value,choose}:{items:string[];value:string;choose:(v:string)=>void}){
- return <div className="guide-chips">{items.map(item=><button key={item} type="button" aria-pressed={value===item} onClick={()=>choose(item)}>{item}</button>)}</div>
-}
+const writingOptions=[
+ {title:'Começar do zero',description:'Aprender a escrever minha primeira redação.',Icon:FilePenLine},
+ {title:'Melhorar a estrutura',description:'Organizar as ideias e ligar os argumentos.',Icon:ListTree},
+ {title:'Treinar temas',description:'Praticar com propostas no estilo do ENEM.',Icon:MessagesSquare},
+] as const
 
 export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today:string;names:string[];disabled:boolean;submit:(text:string,p:InitialPreferences)=>void}){
  const draftKey='planejamed:form:v2:'+id
@@ -306,7 +308,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
    </details>
  </>}
 
- {stage===2&&<div className="rhythm-step">
+ {stage===2&&<div className="guide-step rhythm-step">
    <fieldset>
      <legend>Como é a sua rotina?</legend>
      <div className="routine-options">
@@ -339,9 +341,33 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
      </label>
    </div>
    <p className="rhythm-note"><Sun size={16} aria-hidden="true"/><span>Manhã às {formatPeriod(starts[0])}, tarde às {formatPeriod(starts[1])} e noite às {formatPeriod(starts[2])}. {f.sundayRecovery?'Domingo só para recuperar atrasos com sua confirmação.':'Domingo livre.'}</span></p></div>}
- {stage===3&&<><h3>Como você se sente na redação?</h3><Chips items={['Começar do zero','Melhorar a estrutura','Treinar temas']} value={f.writing} choose={writing=>edit({writing})}/><label>Curso desejado<input maxLength={50} value={f.goal} onChange={e=>edit({goal:e.target.value})}/></label></>}
-
- {last&&<p className="guide-summary">{hours}h por semana · {f.goal} · Início em {draft.startDate.split('-').reverse().join('/')}<br/>{!f.hours[5]?'A proposta inclui redação no último dia disponível. ':''}As preferências serão enviadas ao Mentor para preparar a semana.</p>}
+ {last&&<div className="guide-step writing-step">
+   <fieldset>
+     <legend>O que você quer trabalhar na redação?</legend>
+     <div className="writing-options">
+       {writingOptions.map(({title,description,Icon})=>
+         <label key={title}>
+           <input type="radio" name={'writing-'+id} value={title} checked={f.writing===title} onChange={()=>edit({writing:title})}/>
+           <Icon size={21} strokeWidth={1.8} aria-hidden="true"/>
+           <strong>{title}</strong>
+           <span>{description}</span>
+           {f.writing===title&&<Check className="writing-check" size={16} strokeWidth={3} aria-hidden="true"/>}
+         </label>)}
+     </div>
+   </fieldset>
+   <label className="course-field">
+     <span className="plan-caption"><GraduationCap aria-hidden="true"/>Curso desejado</span>
+     <input value={f.goal} maxLength={50} placeholder="Ex. Medicina" onChange={e=>edit({goal:e.target.value})}/>
+   </label>
+   <div className="plan-recap">
+     <dl>
+       <div><dt><Clock/>Por semana</dt><dd>{hours} h</dd></div>
+       <div><dt><Calendar/>Início</dt><dd>{draft.startDate.split('-').reverse().join('/')}</dd></div>
+       <div><dt><Target/>Estudar até</dt><dd>{draft.targetMonth&&monthLabel(draft.targetMonth)}</dd></div>
+     </dl>
+     <p>O Mentor vai preparar sua primeira semana.{!f.hours[5]&&' A redação fica no último dia disponível.'}</p>
+   </div>
+ </div>}
  {!valid&&stage>0&&<p role="alert">Confira a data de início em um dia disponível, o mês final e o curso.</p>}
  {warning&&<p role="alert">{warning}</p>}
  <footer><button className="lesson-secondary" onClick={()=>stage?update({stage:stage-1}):close()}><ChevronLeft size={14} aria-hidden="true"/>Voltar</button><small>O plano só muda com seu OK.</small><button className="lesson-primary" disabled={disabled||!valid} onClick={()=>last?finish():update({stage:stage+1,...(stage===0?{startDate}:{})})}>{last?'Enviar ao Mentor':'Continuar'}<ChevronRight size={14}/></button></footer>
