@@ -14,6 +14,7 @@ const subjectColors:Record<string,string>={
  'História':'#f59e0b','Geografia':'#f97316','Filosofia':'#8b5cf6','Sociologia':'#a855f7',
  'Português':'#ec4899','Literatura':'#f43f5e','Língua estrangeira':'#06b6d4','Artes e Educação Física':'#84cc16'
 }
+const ratings=['Sem avaliação','Perdi o contato','Sei pela metade','Razoável','Forte']
 const periods=['Manhã','Tarde','Noite','Livre']
 function Afternoon({size, ...props}:LucideProps){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" {...props}>
@@ -174,7 +175,29 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
    </div>
    <details className="guide-assessment">
      <summary><ChevronRight size={16} aria-hidden="true"/>Indicar meu nível por matéria <span>(opcional)</span></summary>
-     {names.map(n=><label className="guide-level" key={n}>{n}<select value={f.levels[n]||0} onChange={e=>{const levels={...f.levels};if(+e.target.value)levels[n]=+e.target.value;else delete levels[n];edit({levels})}}>{['Sem avaliação','Perdi o contato','Sei pela metade','Razoável','Forte'].map((l,i)=><option key={l} value={i}>{l}</option>)}</select></label>)}
+     <p className="rating-help">Arraste ou toque na barra. Volte ao início para remover a avaliação.</p>
+     {names.map(name=>{
+       const level=f.levels[name]||0
+       return <label className="guide-level" key={name} data-rated={level>0}>
+         <span className="rating-name">{name}</span>
+         <span className="rating-control">
+           <span className="rating-track" aria-hidden="true">
+             <span style={{width:(level/(ratings.length-1)*100)+'%'}}/>
+             {ratings.map((text,i)=><i key={text} data-filled={i<=level}/>)}
+           </span>
+           <input type="range" min={0} max={ratings.length-1} step={1} value={level}
+             aria-label={name} aria-valuetext={ratings[level]}
+             onChange={e=>{
+               const levels={...f.levels}
+               const value=e.currentTarget.valueAsNumber
+               if(value)levels[name]=value
+               else delete levels[name]
+               edit({levels})
+             }}/>
+         </span>
+         <span className="rating-value" aria-hidden="true">{ratings[level]}</span>
+       </label>
+     })}
    </details>
  </>}
 
