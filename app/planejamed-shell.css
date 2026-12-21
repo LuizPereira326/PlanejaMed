@@ -338,8 +338,13 @@
 .sunday-choice { grid-column:2 / -1; display:flex; align-items:center; gap:4px; min-width:0; }
 .period-grid .sunday-switch {
   display:flex; align-items:center; justify-content:center; flex:1; gap:8px;
-  font:inherit; font-weight:600; color:var(--study-muted);
-  background:var(--study-paper); border-color:var(--study-line);
+  font:inherit; font-weight:600;
+}
+.period-grid .sunday-switch[aria-checked=false] {
+  background:#e6edff; color:#253f83; border-color:#829ddd;
+}
+.study-shell[data-theme="dark"] .sunday-switch[aria-checked=false] {
+  background:#20345f; color:#d3e1ff; border-color:#7292d4;
 }
 .period-grid .sunday-switch[aria-checked=true] {
   background:var(--study-tint); color:var(--study-teal-deep); border-color:var(--study-teal);

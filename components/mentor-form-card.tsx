@@ -1,11 +1,22 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import {ClipboardList,Check,ChevronRight,Sun,Sunset,Moon,MoonStar,Pencil,Info} from 'lucide-react'
+import {ClipboardList,Check,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
 import {datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
 const periods=['Manhã','Tarde','Noite','Livre']
-const periodIcons=[Sun,Sunset,Moon,MoonStar]
+function Afternoon({size, ...props}:LucideProps){
+ return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" {...props}>
+   <path d="M2 16h20M6 20h12M6 16a6 6 0 0 1 12 0M12 3v3M4 7l2 2M20 7l-2 2M2 12h1M21 12h1"/>
+ </svg>
+}
+function FlexibleTime({size, ...props}:LucideProps){
+ return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" {...props}>
+   <path d="M12 3a9 9 0 1 0 9 9M12 8v4l3 2"/>
+   <path d="M18.5 1q.5 4 4.5 4.5-4 .5-4.5 4.5Q18 6 14 5.5 18 5 18.5 1Z" fill="currentColor" strokeWidth="1"/>
+ </svg>
+}
+const periodIcons=[Sun,Afternoon,Moon,FlexibleTime]
 const days=['Seg','Ter','Qua','Qui','Sex','Sáb']
 const initial:StudyProfile={sundayRecovery:false,periods:[0,0,0,0,0,0],hours:[0,0,0,0,0,0],priorities:[],levels:{},routine:'Variável',rhythm:'50 + 10',writing:'Começar do zero',goal:'Medicina'}
 function Snooze(){
