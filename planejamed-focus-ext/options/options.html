@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PlanejaMed — Acompanhamento de foco · Opções</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="page">
+    <header>
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>Acompanhamento de foco</h1>
+        <p>Extensão do PlanejaMed · Firefox</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Onde o PlanejaMed está instalado</h2>
+      <p class="hint">Um padrão de endereço por linha. A ponte de comunicação é injetada <strong>somente</strong> nesses endereços.</p>
+      <textarea id="origins" rows="6" spellcheck="false" aria-label="Endereços do PlanejaMed"></textarea>
+      <div class="row">
+        <button id="save" class="primary" type="button">Salvar endereços</button>
+        <span id="saveMsg" class="msg" role="status"></span>
+      </div>
+      <p class="hint">Exemplos: <code>https://seu-planejamed.vercel.app/*</code>, <code>http://localhost:3000/*</code>, <code>https://planejamed.com.br/*</code>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Como funciona</h2>
+      <ul>
+        <li>O acompanhamento só existe <strong>durante aulas autorizadas por você</strong>, iniciadas no PlanejaMed e na mesma janela.</li>
+        <li>Durante a aula, a extensão analisa localmente o endereço e o título da aba ativa e informa apenas a categoria de estudo, pesquisa, exercícios, ferramentas de apoio ou possível distração.</li>
+        <li>Ao pausar a aula, o acompanhamento é suspenso; ao encerrar, tudo é apagado da memória.</li>
+        <li>Você pode estudar em outras abas sem que o cronômetro pause.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Permissões e privacidade</h2>
+      <ul>
+        <li><strong>Tabs (abas):</strong> necessária para ler o endereço e o título da aba ativa durante a sessão autorizada.</li>
+        <li><strong>Idle (inatividade):</strong> usada para perceber longos períodos sem interação (ex.: perguntar se você quer pausar). Abas com áudio, como videoaulas, não são consideradas inativas.</li>
+        <li><strong>Storage (armazenamento):</strong> guarda apenas a sua lista de endereços do PlanejaMed. Nenhum evento de navegação é salvo.</li>
+      </ul>
+      <p class="hint">A extensão <strong>não</strong> faz controle remoto do navegador, coleta oculta, captura de credenciais, leitura de mensagens privadas ou armazenamento do histórico de navegação. Os resumos ficam no PlanejaMed local. Se você ativar os avisos da IA, o Mentor recebe a categoria e a duração aproximada.</p>
+    </section>
+
+    <section class="card">
+      <h2>Status atual</h2>
+      <p id="status" class="status">Consultando…</p>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

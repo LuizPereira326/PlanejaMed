@@ -831,3 +831,12 @@
   .mentor-side-panel { width:min(390px,94vw); }
 }
 .preview-body .week-reviews { margin-top:22px; }
+
+.focus-strip {position:relative;z-index:15;height:42px;display:flex;align-items:center;justify-content:center;background:var(--study-tint);gap:8px}
+.focus-strip button {background:transparent;color:var(--study-teal-deep);font-size:13px;font-weight:600;padding:7px;border-radius:8px;cursor:pointer}
+.focus-strip button:hover {background:var(--study-surface)}
+.focus-menu {position:absolute;top:100%;width:min(92vw,480px);padding:14px;background:var(--study-surface);color:var(--study-ink);font-size:14px;border:1px solid var(--study-line);border-radius:14px;box-shadow:0 6px 20px #1232}
+.focus-menu p {margin:0 0 8px}
+.focus-menu button {background:var(--study-tint);margin:2px}
+.focus-strip ~ .study-workspace .planner-frame-wrap {height:calc(100dvh - var(--header-height) - 42px)}
+.focus-strip ~ .study-workspace[data-view="mentor"] .mentor-workspace {height:calc(100dvh - 42px)}

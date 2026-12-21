@@ -1,0 +1,208 @@
+'use strict'
+const focusMonitor = (() => {
+  const labels = {study:'Foco ativo', research:'Pesquisa complementar', practice:'Questões', tool:'Ferramenta de apoio', other:'Outra disciplina', unknown:'Indeterminado', possible:'A confirmar', idle:'Possível inatividade'}
+  const key = 'pm-focus-v1'
+  const read = (name, fallback) => {
+    try { return JSON.parse(localStorage.getItem(key+name)) ?? fallback } catch { return fallback }
+  }
+  const write = (name,data) => {
+    try {localStorage.setItem(key+name,JSON.stringify(data))} catch {toast('Não foi possível salvar as preferências de foco.')}
+  }
+  let prefs = {...{enabled:false,ai:false,delay:5,interval:15},...read('prefs',{})}
+  let reports = read('reports',[])
+  let correctionTarget=null, current, active=false, connected=false, lastPing=0, lastStatus=0, category='unknown', lastTime=0, since=0, streak=0, alert='', previous='', pending, lastAlert=0, allowedAfter=0
+  const send = (type,props={})=>window.postMessage({source:'planejamed-page',type:'focus:'+type,...props},location.origin)
+  function cancel() { pending?.abort(); pending=null; alert='' }
+  function save() {
+    if(!current) return
+    reports=[current,...reports.filter(r=>r.id!==current.id)].slice(0,365)
+    write('reports',reports)
+  }
+  function publish() {
+    const running = !!(active && getState().timer.running)
+    const value = current ? {running,changes:current.changes,alert,label:!getState().timer.running?'Foco pausado':!connected?'Extensão desconectada':!active?'Aguardando autorização':labels[category]} : null
+    const serialized=JSON.stringify(value)
+    if(previous===serialized) return
+    previous=serialized
+    if(parent!==window) parent.postMessage({type:'planejamed:focus',value},location.origin)
+    window.dispatchEvent(new Event('pm-focus-change'))
+  }
+  function tick() {
+    if(!current || !lastTime) return
+    const now=Date.now(), delta=now-lastTime
+    lastTime=now
+    if(delta<=0 || delta>10000) {streak=0;since=now;return}
+    const name=active?category:'unknown'
+    current.times[name]=(current.times[name]||0)+delta
+    if(['study','practice','research','tool'].includes(name)) streak+=delta
+    else streak=0
+    current.best=Math.max(streak,current.best)
+  }
+  function start() {
+    if (!current || !getState().timer.running) return
+    lastPing=Date.now()
+    send('start-session',{session:{lessonId:current.id,discipline:current.discipline,subject:getState().timer.label,keywords:{topic:[],discipline:[],general:[]},materialDomains:[]}})
+  }
+  function sync() {
+    const t=getState().timer
+    const id=prefs.enabled && (t.running||t.lesson||t.accMs>0) && (t.lesson?.id || t.startedAtWall)
+    if(current && id!==current.id) {
+      tick();save();send('end-session');cancel();current=null;active=false;lastTime=0;streak=0
+    }
+    if(id && !current && t.running) {
+      const subj=SUBJECT_BY_ID[t.subjectId]
+      current=reports.find(r=>r.id===id)||{id,date:todayISO(),discipline:t.lesson?.discipline||subj?.discipline||'Geral',times:{},changes:0,best:0}
+      lastAlert=current.lastAlert||0
+      allowedAfter=0
+    }
+    if(current && t.running && !lastTime) {
+      correctionTarget=null;category='unknown';since=lastTime=Date.now();start()
+    } else if(current && !t.running && lastTime) {
+      tick();save();lastTime=0;streak=0;active=false;cancel();send('suspend-session')
+    }
+    publish()
+  }
+  function configure(patch) {
+    prefs={...prefs,...patch}
+    if(!prefs.enabled)prefs.ai=false
+    if(!prefs.ai || !prefs.enabled) cancel()
+    write('prefs',prefs);sync()
+    window.dispatchEvent(new Event('pm-focus-change'))
+  }
+  async function intervene(now) {
+    if(!current || !active || !prefs.ai || pending || alert || !['possible','idle'].includes(category)) return
+    if(now-since<prefs.delay*60000 || now-lastAlert<prefs.interval*60000 || now<allowedAfter)return
+    current.lastAlert=lastAlert=now
+    save()
+    const controller=pending=new AbortController()
+    const timeout=setTimeout(()=>controller.abort(),15000)
+    let text='Você continua estudando ou prefere fazer uma pausa?'
+    try {
+      const res=await fetch('/api/mentor/focus',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category,minutes:Math.floor((now-since)/60000)}),signal:controller.signal})
+      if(res.ok) text=(await res.json()).text?.trim()||text
+    } catch {} finally { clearTimeout(timeout) }
+    if(controller!==pending)return
+    pending=null;alert=text;publish()
+  }
+  window.addEventListener('message',e=>{
+    if(e.origin!==location.origin)return
+    const m=e.data
+    if(e.source===parent && m?.type==='planejamed:focus-action' && current){
+      if(m.action==='off') return configure({enabled:false})
+      if(m.action==='pause') return pauseTimer()
+      if(['study','research','practice'].includes(m.action) && active) {
+        tick()
+        send('correction',{domain:'',category:m.action})
+        if(correctionTarget) {
+          const {name,amount}=correctionTarget
+          const duration=Math.min(amount,current.times[name]||0)
+          current.times[name]-=duration
+          current.times[m.action]=(current.times[m.action]||0)+duration
+          correctionTarget=null
+          save()
+        }
+        since=Date.now()
+      }
+      cancel();publish();return
+    }
+    if(e.source!==window || m?.source!=='planejamed-extension' || !m.status)return
+    if(m.status.stopped)return configure({enabled:false})
+    lastStatus=Date.now()
+    connected=!!m.status.connected
+    if(!current) {publish();window.dispatchEvent(new Event('pm-focus-change'));return}
+    const wasActive=active
+    tick()
+    active=!!(getState().timer.running && m.status.tracking && m.status.lessonId===current.id)
+    if(!active) {cancel();category='unknown'}
+    if(!wasActive && active) {since=Date.now();correctionTarget=null}
+    if(active && m.type==='focus:events' && !m.replay && Array.isArray(m.events)) {
+      for(const event of m.events) {
+        if(!Object.hasOwn(labels,event.category)) continue
+        if(event.type==='tab') current.changes++
+        if(event.category==='research') allowedAfter=Date.now()+120000
+        if(event.category!==category) {
+          if(['possible','unknown','other','research'].includes(category)) {
+            correctionTarget={name:category,amount:Date.now()-since}
+          }
+          category=event.category;since=Date.now()
+          if(!alert) cancel()
+        }
+      }
+    }
+    publish()
+  })
+  window.addEventListener('storage',event=>{
+    if(event.key===key+'prefs') {
+      const updated=read('prefs',{})
+      if(!updated.enabled || !updated.ai) cancel()
+      prefs={...prefs,...updated}
+      sync()
+      window.dispatchEvent(new Event('pm-focus-change'))
+    }
+  })
+  store.subscribe(sync)
+  window.addEventListener('pagehide',()=>{tick();save();send('end-session');cancel();active=false;lastTime=0})
+  window.addEventListener('pageshow',sync)
+  setInterval(()=>{
+    if(!current)return
+    const now=Date.now()
+    if(now-lastStatus>25000){connected=active=false;cancel()}
+    if(now-lastPing>=10000) {
+      lastPing=now;save()
+      if(!active && getState().timer.running) start()
+      else send('ping')
+    }
+    tick();publish();void intervene(now)
+  },1000)
+  send('hello');sync()
+  return {
+    get prefs(){return prefs},get reports(){return reports},get connected(){return connected},
+    configure,clear(){
+      if(!confirm('Excluir os relatórios de foco deste navegador e desligar o acompanhamento?'))return
+      configure({enabled:false});reports=[];write('reports',reports)
+      window.dispatchEvent(new Event('pm-focus-change'))
+    },check(){send('hello')}
+  }
+})()
+function useFocusView(){
+  const [,refresh]=useState(0)
+  useEffect(()=>{
+    const update=()=>refresh(n=>n+1)
+    window.addEventListener('pm-focus-change',update)
+    focusMonitor.check()
+    return ()=>window.removeEventListener('pm-focus-change',update)
+  },[])
+  return focusMonitor
+}
+function FocusSettings(){
+  const f=useFocusView()
+  return html`<section class="card card-pad" style=${{marginBottom:16,display:'grid',gap:12}}>
+    <strong>Acompanhamento de foco · ${f.connected?'Extensão conectada':'Extensão desconectada'}</strong>
+    <div class="sub">O Firefox analisa o endereço e o título da aba ativa na janela da aula. Só as categorias e os tempos ficam no PlanejaMed deste navegador. Ao pausar ou encerrar, a análise para.</div>
+    <label><input type="checkbox" checked=${f.prefs.enabled} onChange=${e=>f.configure({enabled:e.target.checked})}/> Ativar durante as aulas</label>
+    <label><input type="checkbox" disabled=${!f.prefs.enabled} checked=${f.prefs.ai} onChange=${e=>f.configure({ai:e.target.checked})}/> Permitir avisos do Mentor IA com a categoria e a duração estimada (usa créditos de texto)</label>
+    <div class="row wrap">${[['delay','Perguntar após',[2,5,10]],['interval','Intervalo entre avisos',[10,15,30]]].map(([k,label,opts])=>html`<label key=${k}>${label} <select class="input" value=${f.prefs[k]} onChange=${e=>f.configure({[k]:Number(e.target.value)})}>${opts.map(n=>html`<option key=${n} value=${n}>${n} min</option>`)}</select></label>`)}</div>
+    <div class="row wrap"><button class="btn" onClick=${f.check}>Verificar extensão</button><button class="btn" onClick=${f.clear}>Excluir dados de foco</button></div>
+    <small>Preferências salvas automaticamente. Para consultar permissões, abra as opções da extensão no Firefox.</small>
+  </section>`
+}
+function FocusReport(){
+  const {reports}=useFocusView()
+  if(!reports.length)return null
+  const mins=ms=>Math.round(ms/6000)/10+' min'
+  const sum=r=>Object.values(r.times).reduce((a,b)=>a+b,0)
+  const focus=r=>['study','research','practice','tool'].reduce((a,k)=>a+(r.times[k]||0),0)
+  const days=[...new Set(reports.map(r=>r.date))].sort().reverse().slice(0,7)
+  return html`<details class="card card-pad"><summary>Foco estimado · ${mins(focus(reports[0]))} na última sessão</summary>
+    <p>Últimos dias registrados · estimativas de navegação, sem medir aprendizado. Uma troca de aba pode ser parte do estudo.</p>
+    ${days.map(day=>{
+      const list=reports.filter(r=>r.date===day)
+      const tracked=list.reduce((a,r)=>a+sum(r),0), focused=list.reduce((a,r)=>a+focus(r),0)
+      return html`<div key=${day}>${day.split('-').reverse().join('/')} · ${mins(focused)} de ${mins(tracked)}
+        <progress style=${{width:'100%',accentColor:'var(--primary)'}} value=${focused} max=${tracked||1}></progress>
+        ${list.map(r=>html`<details key=${r.id}><summary>${r.discipline} · ${mins(sum(r))} · ${r.changes} trocas</summary>
+        <p>Foco contínuo máximo de ${mins(r.best)}. Estudo ${mins(r.times.study||0)} · Pesquisa ${mins(r.times.research||0)} · Questões ${mins(r.times.practice||0)} · Apoio ${mins(r.times.tool||0)} · Outra disciplina ${mins(r.times.other||0)} · Possível distração ${mins(r.times.possible||0)} · Indeterminado ${mins(r.times.unknown||0)} · Inatividade ${mins(r.times.idle||0)}</p></details>`)}
+      </div>`
+    })}
+  </details>`
+}

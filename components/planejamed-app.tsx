@@ -1,5 +1,6 @@
 'use client'
 
+import { StudyFocus } from './study-focus'
 import { MentorSidePanel,shortcuts,type Shortcut,type ReviewPreview } from './mentor-side-panel'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
@@ -300,6 +301,7 @@ export default function PlanejaMedApp() {
 
   return (
     <main className="study-shell" data-theme={theme}>
+      <StudyFocus frame={plannerRef}/>
       {activeView === 'planner' && <header className="study-header">
         <button className="study-brand" type="button" aria-label="PlanejaMed, abrir visão geral" onClick={() => openPlanner('planejamed:open-overview')}><span><strong>PlanejaMed</strong><small>ENEM 2026 · Medicina</small></span></button>
         <nav className="study-tabs" aria-label="Áreas do PlanejaMed">

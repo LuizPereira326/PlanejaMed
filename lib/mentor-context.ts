@@ -1,7 +1,7 @@
 import { validateInitialApproval } from './mentor-onboarding.ts'
 import { validateScheduleContext } from './mentor-schedule.ts'
 /** A leitura do navegador é validada e limitada antes de entrar no contexto do modelo. */
-type Subject = { id: number; discipline: string; name: string; unit: string }
+type Subject = { id: number; discipline: string; name: string; unit: string | null }
 type RecordValue = Record<string, unknown>
 const obj = (value: unknown): RecordValue => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Contexto inválido')

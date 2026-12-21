@@ -3006,6 +3006,7 @@ function renderQuestions(s) {
   const formatCount = n => n.toLocaleString('pt-BR');
   return html`
     <div class="questions-page">
+      <${FocusReport}/>
       <header class="page-h questions-header">
         <div>
           <h1>Questões e Desempenho</h1>
@@ -3488,6 +3489,7 @@ function Relatorios({ navigate }) {
       <div><h1>Relatórios</h1><div class="sub">Estatísticas geradas a partir do que foi efetivamente realizado</div></div>
       <span class="badge accent">${Icon('clock', 13)} ${fmtMin(g.minutesTotal)} estudados</span>
     </div>
+    <${FocusReport}/>
 
     <div class="kpis" style=${{ marginBottom: '16px' }}>
       <${Kpi} icon="grad" label="Assuntos concluídos" value=${`${g.done}/${g.total}`} extra=${`${Math.round((g.done / g.total) * 100)}% do cronograma`}/>
@@ -3595,6 +3597,7 @@ function Configuracoes() {
   return html`
     <div class="page-h"><div><h1>Configurações</h1><div class="sub">Personalize metas, tema, notificações e gerencie seus dados</div></div>
       <${Btn} variant="primary" icon="check" onClick=${saveSettings}>Salvar configurações<//></div>
+    <${FocusSettings}/>
 
     <div class="grid fluid-grid" style=${{ gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))' }}>
       <div class="card card-pad">
@@ -3864,7 +3867,6 @@ store.subscribe(() => {
   if (next !== lastLessonState) { lastLessonState = next; publishLessonState(); }
 });
 setInterval(() => { if (getState().timer.lesson?.id && getState().timer.running) advanceMentorLesson(); }, 1000);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pauseMentorLesson(); });
 window.addEventListener('pagehide', () => pauseMentorLesson());
 window.addEventListener('storage',event=>{
   if(!event.key?.startsWith(PRACTICE_RESULT_PREFIX))return;
@@ -3902,6 +3904,9 @@ window.addEventListener('message', event => {
 });
 applyTheme(getState().settings.theme);
 const root = ReactDOM.createRoot(document.getElementById('root'));
+</script>
+<script src="/study-focus.js"></script>
+<script>
 root.render(html`<${App}/>`);
 
 </script>

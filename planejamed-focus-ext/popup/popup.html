@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>PlanejaMed — Acompanhamento de foco</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <strong>Acompanhamento de foco</strong>
+        <small id="version">PlanejaMed</small>
+      </div>
+    </header>
+    <p id="status" class="status"><span class="dot"></span>Consultando…</p>
+    <div class="actions">
+      <button id="end" class="danger" type="button" hidden>Encerrar acompanhamento</button>
+      <button id="options" type="button">Opções e privacidade</button>
+    </div>
+    <p class="hint">O acompanhamento acontece somente durante aulas autorizadas e não guarda histórico de navegação.</p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+:root {
+  --bg: #f3f6f6; --surface: #fff; --line: #dbe5e3; --text: #182e30; --muted: #526b6e;
+  --teal: #087865; --bad: #b3413c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111b20; --surface: #18252a; --line: #304248; --text: #e8f1f0; --muted: #b1c4c6; --teal: #63d6b7; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 "Inter", "Segoe UI", system-ui, sans-serif; width: 288px; }
+main { padding: 16px; display: grid; gap: 12px; }
+header { display: flex; align-items: center; gap: 11px; }
+.mark { width: 34px; height: 34px; border-radius: 11px; background: var(--teal); box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--teal) 55%, #fff); flex: 0 0 auto; }
+header strong { display: block; font-size: 13.5px; }
+header small { color: var(--muted); font-size: 11px; }
+.status { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; margin-top: 4px; }
+.dot.on { background: var(--teal); }
+.actions { display: grid; gap: 8px; }
+button { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--text); font-weight: 650; font-size: 12.5px; cursor: pointer; }
+button.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+button:hover { border-color: var(--teal); }
+.hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
