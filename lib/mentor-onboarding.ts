@@ -112,3 +112,49 @@ export function planFromConversation(input:ConversationPlan,previous:InitialPref
     rhythm:clean(input.rhythm)||old?.rhythm||'Sem preferência',writing:clean(input.writing)||old?.writing||'Não informado',goal:clean(input.goal)||old?.goal||'Medicina'}
   return validateInitialRequest({...input,dailyMinutes:Math.max(...hours)*60,profile},today)
 }
+
+export const ratings=['Sem avaliação','Muito baixo','Baixo','Médio','Alto']
+
+const monthName=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})
+export function monthLabel(month:string){
+ const text=monthName.format(new Date(month+'-01T00:00:00Z'))
+ return text.charAt(0).toUpperCase()+text.slice(1)
+}
+
+
+type FormRow=[string,string]
+type FormSection={title:string;summary:string;details:FormRow[]}
+
+export function formSections(plan:InitialPreferences):FormSection[]{
+  const profile=plan.profile
+  if(!profile?.periods)return []
+  const {hours,periods,priorities,levels,routine,rhythm,writing,goal,sundayRecovery}=profile
+  const days=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom']
+  const starts=periodStarts(plan)
+  const labels=['Manhã','Tarde','Noite','Livre']
+  const groups=new Map<number,string[]>()
+  periods.slice(0,6).forEach((mask,i)=>{
+    if(!groups.has(mask))groups.set(mask,[])
+    groups.get(mask)!.push(days[i])
+  })
+  const schedule:FormRow[]=Array.from(groups,([mask,names])=>[
+    names.join(', '),labels.filter((_,i)=>mask&(1<<i)).join(' · ')||'Folga'
+  ])
+  const level={iniciante:'Iniciante',parcial:'Tenho uma base',retomada:'Retomada'}[plan.level]
+  const assessed=Object.entries(levels)
+  const rhythmLabel=rhythm==='Sem preferência'?rhythm:rhythm.replace(' + ',' min de foco + ')+' min de pausa'
+  return [
+    {title:'Disponibilidade',summary:hours.reduce((sum,h)=>sum+h,0)+' h por semana',details:[
+      ...schedule,['Domingo',sundayRecovery?'Recuperação com confirmação':'Descanso'],
+      ['Horários',labels.map((label,i)=>label+' '+formatPeriod(starts[i])).join(' · ')]
+    ]},
+    {title:'Matérias e nível',summary:level,details:[
+      ['Prioridades',priorities.join(', ')||'Sem prioridades'],
+      ...(assessed.length?assessed.map(([subject,n]):FormRow=>[subject,ratings[n]]):[['Nível por matéria','Sem avaliação'] as FormRow])
+    ]},
+    {title:'Ritmo',summary:rhythmLabel,details:[
+      ['Rotina',routine],['Início',plan.startDate.split('-').reverse().join('/')],['Estudar até',monthLabel(plan.targetMonth)]
+    ]},
+    {title:'Redação e meta',summary:goal,details:[['Redação',writing]]}
+  ]
+}

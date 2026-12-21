@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
 import {FilePenLine,ListTree,MessagesSquare,CalendarDays,Calendar,Target,GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
-import {periodBounds,periodStarts,formatPeriod,validPeriodStarts,datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
+import {formSections,validateInitialApproval,ratings,monthLabel,periodBounds,periodStarts,formatPeriod,validPeriodStarts,datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
 const routines=[
@@ -34,7 +34,6 @@ const subjectColors:Record<string,string>={
  'História':'#f59e0b','Geografia':'#f97316','Filosofia':'#8b5cf6','Sociologia':'#a855f7',
  'Português':'#ec4899','Literatura':'#f43f5e','Língua estrangeira':'#06b6d4','Artes e Educação Física':'#84cc16'
 }
-const ratings=['Sem avaliação','Muito baixo','Baixo','Médio','Alto']
 const periods=['Manhã','Tarde','Noite','Livre']
 function Afternoon({size, ...props}:LucideProps){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" {...props}>
@@ -50,12 +49,6 @@ function FlexibleTime({size, ...props}:LucideProps){
 const periodIcons=[Sun,Afternoon,Moon,FlexibleTime]
 const days=['Seg','Ter','Qua','Qui','Sex','Sáb']
 const initial:StudyProfile={sundayRecovery:false,periods:[0,0,0,0,0,0],hours:[0,0,0,0,0,0],priorities:[],levels:{},routine:'Variável',rhythm:'50 + 10',writing:'Começar do zero',goal:'Medicina'}
-const monthName=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})
-function monthLabel(month:string){
- const text=monthName.format(new Date(month+'-01T00:00:00Z'))
- return text.charAt(0).toUpperCase()+text.slice(1)
-}
-
 function StartDateField({today,value,change}:{today:string;value:string;change:(iso:string)=>void}){
  const picker=useRef<HTMLInputElement>(null)
  const [text,setText]=useState(()=>value.split('-').reverse().join('/'))
@@ -230,7 +223,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  function finish(){
    if(!prefs)return
 
-   const text='Minha disponibilidade: '+f.periods!.map((mask,i)=>days[i]+' '+(periods.map((label,j)=>mask&(1<<j)?label+' às '+formatPeriod(starts[j]):'').filter(Boolean).join(' e ')||'folga')).join(', ')+'. '+hours+'h por semana. Rotina: '+f.routine+'. Nível: '+draft.level+'. Domingo: '+(f.sundayRecovery?'recuperação com confirmação':'descanso')+'. Meta: '+f.goal+'. Prioridades: '+(f.priorities.join(', ')||'equilíbrio entre matérias')+'. Monte a proposta.'
+   const text='Monte minha proposta de estudos com as respostas do formulário.'
    submit(text,prefs)
  }
  if(!open)return <button type="button" className="lesson-secondary" onClick={()=>{update({});setOpen(true)}}>Retomar formulário</button>
@@ -372,4 +365,30 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  {warning&&<p role="alert">{warning}</p>}
  <footer><button className="lesson-secondary" onClick={()=>stage?update({stage:stage-1}):close()}><ChevronLeft size={14} aria-hidden="true"/>Voltar</button><small>O plano só muda com seu OK.</small><button className="lesson-primary" disabled={disabled||!valid} onClick={()=>last?finish():update({stage:stage+1,...(stage===0?{startDate}:{})})}>{last?'Enviar ao Mentor':'Continuar'}<ChevronRight size={14}/></button></footer>
  </section>
+}
+
+export function FormReceipt({metadata,fallback}:{metadata:unknown;fallback:string}){
+ const [expanded,setExpanded]=useState(false)
+ const raw=(metadata as {formPlan?:unknown}|undefined)?.formPlan
+ if(!raw)return <span>{fallback}</span>
+ let plan
+ try{plan=validateInitialApproval(raw)}catch{return <span>{fallback}</span>}
+ if(!plan?.profile?.periods)return <span>{fallback}</span>
+ const icons=[CalendarDays,BookOpen,Clock,Target]
+ return <div className="form-receipt">
+   <table>
+     <caption>Meu plano de estudos</caption>
+     {formSections(plan).map(({title,summary,details},index)=>{
+       const Icon=icons[index]
+       return <tbody key={title}>
+         <tr><th scope="row"><span><Icon size={16} aria-hidden="true"/>{title}</span></th><td>{summary}</td></tr>
+         {expanded&&details.map(([key,value],i)=>
+           <tr key={i} className="receipt-detail"><th scope="row">{key}</th><td>{value}</td></tr>)}
+       </tbody>
+     })}
+   </table>
+   <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
+     {expanded?'Recolher detalhes':'Ver todas as respostas'}<ChevronRight size={16} aria-hidden="true"/>
+   </button>
+ </div>
 }

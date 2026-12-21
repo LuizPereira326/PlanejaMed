@@ -8,7 +8,7 @@ import { pendingTestFrom, type PendingTest, appendLessonFollowUp, emptyHistory, 
 import { hasOverdueReminder, suggestOverdueRecovery, type ScheduleProposal } from '@/lib/mentor-schedule'
 import type { MentorContext, MentorLesson } from '@/lib/mentor-context'
 import { followUpChoices, type LessonCommand, type LessonResult, type StudyCardData } from '@/lib/mentor-lessons'
-import { MentorFormCard } from '@/components/mentor-form-card'
+import { FormReceipt, MentorFormCard } from '@/components/mentor-form-card'
 import { InitialPlanCard } from '@/components/mentor-onboarding'
 import { readInitialPlanAction, requiresInitialPlan, type InitialPlanAction, type InitialPreferences, type InitialProposal, type InitialPlanResponse } from '@/lib/mentor-onboarding'
 import { ActiveLessonCard, StudyBlockCard } from '@/components/mentor-study-cards'
@@ -453,7 +453,7 @@ function MentorConversation({initialBusy,previewInitial,approveInitial,updateSav
       if(!snapshot) {setContextError('Não consegui acessar seu cronograma agora. Abra o planejamento e tente novamente.');return}
       freshTurn.current=true
       setInput('')
-      await sendMessage({text:text.trim()},{body:{studyContext:snapshot,formPlan}})
+      await sendMessage({text:text.trim(),...(formPlan?{metadata:{formPlan}}:{})},{body:{studyContext:snapshot,formPlan}})
     } catch { setContextError('Não consegui enviar a mensagem. Tente novamente.') }
     finally {requestInProgress.current=false;setPreparing(false);onBusy(false)}
   }
@@ -525,7 +525,7 @@ function MentorConversation({initialBusy,previewInitial,approveInitial,updateSav
             </span>
             <div className="message-text">
               {message.parts.map((part,index)=>part.type==='text' ? (
-                message.role==='assistant'?<FormattedMessage key={index} text={part.text}/>:<span key={index}>{part.text}</span>
+                message.role==='assistant'?<FormattedMessage key={index} text={part.text}/>:<FormReceipt key={index} metadata={message.metadata} fallback={part.text}/>
               ):null)}
             </div>
           </div>

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
 import {validateMentorContext} from '../lib/mentor-context.ts'
 import {selectStudyCards} from '../lib/mentor-lessons.ts'
-import {planFromConversation,requiresInitialPlan,monthlyRoadmap,validateInitialApproval,validateInitialRequest,readInitialPlanAction} from '../lib/mentor-onboarding.ts'
+import {formSections,planFromConversation,requiresInitialPlan,monthlyRoadmap,validateInitialApproval,validateInitialRequest,readInitialPlanAction} from '../lib/mentor-onboarding.ts'
 const html=readFileSync(new URL('../public/planejamed.html',import.meta.url),'utf8')
 const curriculum=JSON.parse(readFileSync(new URL('../public/cronograma-planejativo.json',import.meta.url),'utf8'))
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1])
@@ -41,7 +41,7 @@ const component=readFileSync(new URL('../components/mentor-onboarding.tsx',impor
 const shell=readFileSync(new URL('../components/planejamed-app.tsx',import.meta.url),'utf8')
 const route=readFileSync(new URL('../app/api/mentor/chat/route.ts',import.meta.url),'utf8')
 assert.ok(!component.includes('<form')&&!component.includes('Boas-vindas ao PlanejaMed!'))
-assert.ok(shell.includes('tool')&&shell.includes('readInitialPlanAction(part)')&&shell.includes('sendMessage({text:text.trim()}'))
+assert.ok(shell.includes('tool')&&shell.includes('readInitialPlanAction(part)')&&shell.includes('sendMessage({text:text.trim(),...(formPlan?{metadata:{formPlan}}:{})}'))
 assert.ok(route.includes("activeTools: needsInitial ? ['showPlanForm','proposeInitialPlan']"))
 assert.ok(route.includes('model: gateway(')&&route.includes('initialInstructions'))
 assert.match(route,/system: needsInitial\s*\? initialInstructions[\s\S]*?: `./)
@@ -127,6 +127,19 @@ const slots={...guided,profile:{...profile,hours:[4,0,2,2,2,0],periods:[5,0,2,4,
 assert.deepEqual(validateInitialRequest(slots,fixed),slots)
 const customTimes={...slots,startHour:9,profile:{...slots.profile,periodStarts:[435,795,1170,555],hours:[4,0,2,2,4,0],periods:[5,0,2,4,8,0]}}
 assert.deepEqual(validateInitialRequest(customTimes,fixed),customTimes)
+const receipt=formSections(customTimes)
+assert.equal(receipt.length,4)
+const receiptRows=Object.fromEntries(receipt.flatMap(section=>section.details))
+assert.match(receiptRows['Horários'],/07:15.*13:15.*19:30.*09:15/)
+assert.equal(receiptRows['Rotina'],profile.routine)
+assert.equal(receiptRows['Redação'],profile.writing)
+assert.equal(receiptRows['Biologia'],'Muito baixo')
+assert.equal(receiptRows['Início'],'21/12/2026')
+assert.equal(receipt[2].summary,'25 min de foco + 5 min de pausa')
+const allRated=Object.fromEntries(curriculum.disciplines.map(d=>[d.name,4]))
+const allRows=formSections({...customTimes,profile:{...customTimes.profile,levels:allRated}})[1].details
+assert.equal(allRows.filter(([,v])=>v==='Alto').length,curriculum.disciplines.length)
+assert.ok(!allRows.some(([,v])=>v==='Sem avaliação'))
 const timedDays=create(customTimes).days
 assert.deepEqual(timedDays[0].blocks.map(b=>b.start),[435,495,1170,1230])
 assert.equal(timedDays[2].blocks[0].start,795)
