@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import {Calendar,Target,ChevronDown,GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
+import {Calendar,Target,GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
 import {periodBounds,periodStarts,formatPeriod,validPeriodStarts,datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
@@ -330,10 +330,6 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
    </fieldset>
    <div className="guide-row plan-dates" lang="pt-BR">
      <StartDateField today={today} value={draft.startDate} change={startDate=>update({startDate})}/>
-     <label><span className="plan-caption"><Clock/>Início em dia livre</span>
-       <select value={starts[3]} onChange={e=>setPeriodTime(3,+e.currentTarget.value)}><TimeOptions index={3}/></select>
-       <ChevronDown aria-hidden="true"/>
-     </label>
      <label><span className="plan-caption"><Target/>Estudar até</span>
        <select value={draft.targetMonth} onChange={e=>update({targetMonth:e.target.value})}>
          {Array.from({length:24},(_,i)=>monthPlus(today.slice(0,7),i)).map(month=>
