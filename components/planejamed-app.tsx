@@ -3,7 +3,7 @@
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowUp, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, X } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, RotateCcw, Sparkles, LayoutDashboard, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, X } from 'lucide-react'
 import { pendingTestFrom, type PendingTest, appendLessonFollowUp, emptyHistory, parseHistory, upsertConversation, HISTORY_KEY, type Conversation, type MentorHistory, type SaveResult } from '@/lib/mentor-history'
 import { hasOverdueReminder, suggestOverdueRecovery, type ScheduleProposal } from '@/lib/mentor-schedule'
 import type { MentorContext, MentorLesson } from '@/lib/mentor-context'
@@ -79,7 +79,7 @@ export default function PlanejaMedApp() {
   const lessonInFlight = useRef(false)
   const initialRequests=useRef(new Map<string,{resolve:(r:InitialPlanResponse)=>void;timer:ReturnType<typeof setTimeout>}>())
   const [initialBusy,setInitialBusy]=useState(false)
-  const [historyOpen, setHistoryOpen] = useState(false)
+  const historyDialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [replanRequest,setReplanRequest]=useState<ReplanRequest|null>(null)
   const plannerRef = useRef<HTMLIFrameElement>(null)
@@ -267,7 +267,7 @@ export default function PlanejaMedApp() {
   const persistConversation = useCallback((id:string,messages:UIMessage[]) => setHistory(previous => upsertConversation(previous,id,messages)), [])
   function selectConversation(id: string) {
     if (busy || lessonBusy || initialBusy) return
-    setHistory(previous => ({...previous,activeId:id}));setHistoryOpen(false)
+    setHistory(previous => ({...previous,activeId:id}));historyDialog.current?.close()
   }
   function syncPlannerTheme() {
     const frameTheme = plannerRef.current?.contentDocument?.documentElement.dataset.theme
@@ -280,6 +280,7 @@ export default function PlanejaMedApp() {
     setActiveView('planner')
   }
   function openPlanner(type?:string) {
+    document.getElementById('mentor-today')?.hidePopover?.()
     if(type) plannerRef.current?.contentWindow?.postMessage({type},window.location.origin)
     setActiveView('planner')
   }
@@ -294,28 +295,40 @@ export default function PlanejaMedApp() {
 
   return (
     <main className="study-shell" data-theme={theme}>
-      <header className="study-header">
+      {activeView === 'planner' && <header className="study-header">
         <button className="study-brand" type="button" aria-label="PlanejaMed, abrir cronograma" onClick={() => openPlanner()}><span><strong>PlanejaMed</strong><small>ENEM 2026 · Medicina</small></span></button>
         <nav className="study-tabs" aria-label="Áreas do PlanejaMed">
           <button type="button" className={activeView === 'planner' ? 'study-tab is-active' : 'study-tab'} aria-pressed={activeView === 'planner'} onClick={() => openPlanner()}>Cronograma</button>
-          <button type="button" className={activeView === 'mentor' ? 'study-tab is-active' : 'study-tab'} aria-pressed={activeView === 'mentor'} onClick={() => setActiveView('mentor')}>Mentor IA</button>
+          <button type="button" className="study-tab" onClick={() => setActiveView('mentor')}>Mentor IA</button>
         </nav>
-      </header>
-      <section className="study-workspace" aria-label="Sistema PlanejaMed e mentor de estudos">
+      </header>}
+      <section className="study-workspace" data-view={activeView} aria-label="Sistema PlanejaMed e mentor de estudos">
         <div className="workspace-view planner-frame-wrap" hidden={activeView !== 'planner'}><iframe ref={plannerRef} onLoad={syncPlannerTheme} className="planner-frame" src="/planejamed.html" title="Sistema de planejamento de estudos PlanejaMed 2026" /></div>
         <section className="workspace-view mentor-area mentor-workspace" aria-label="Mentor IA" hidden={activeView !== 'mentor'}>
-          <aside className={`mentor-history ${historyOpen ? 'history-open' : ''}`} aria-label="Histórico de conversas">
-            <div className="history-heading"><span><History size={17} aria-hidden="true" /> Conversas</span><button type="button" className="history-close" aria-label="Fechar histórico" onClick={() => setHistoryOpen(false)}><X size={19}/></button></div>
+          <nav className="mentor-rail" aria-label="Navegação do Mentor">
+            <button type="button" title="PlanejaMed" aria-label="Voltar ao PlanejaMed" onClick={()=>openPlanner()}><BookOpen/></button>
+            <button type="button" title="Conversas" aria-label="Abrir histórico" aria-haspopup="dialog" onClick={()=>historyDialog.current?.showModal()}><PanelLeft/></button>
+            <button type="button" title="Iniciar conversa" aria-label="Iniciar conversa" disabled={busy||lessonBusy||initialBusy||!hydrated} onClick={()=>selectConversation(newId())}><SquarePen/></button>
+            <button type="button" title="Cronograma" aria-label="Cronograma" onClick={()=>openPlanner('planejamed:open-schedule')}><CalendarDays/></button>
+            <button type="button" title="Desempenho" aria-label="Desempenho" onClick={()=>openPlanner('planejamed:open-questions')}><ChartNoAxesColumn/></button>
+            <button type="button" title="Visão geral" aria-label="Visão geral" onClick={()=>openPlanner('planejamed:open-overview')}><LayoutDashboard/></button>
+          </nav>
+          <dialog ref={historyDialog} className="mentor-history" aria-label="Histórico de conversas"
+            onClick={event=>{if(event.target===event.currentTarget && event.clientX>event.currentTarget.getBoundingClientRect().right)historyDialog.current?.close()}}>
+            <div className="history-heading"><span><History size={17} aria-hidden="true" /> Conversas</span><button type="button" className="history-close" aria-label="Fechar histórico" onClick={() => historyDialog.current?.close()}><X size={19}/></button></div>
             <button className="history-new" type="button" disabled={busy || lessonBusy || initialBusy || !hydrated} onClick={() => selectConversation(newId())}><Plus size={18} aria-hidden="true"/> Iniciar conversa</button>
             <div className="history-list">
               {history.conversations.length === 0 ? <p className="history-empty">Suas conversas aparecerão aqui.</p> : history.conversations.map(c => <button key={c.id} type="button" className={`history-item ${history.activeId === c.id ? 'selected' : ''}`} disabled={busy||initialBusy} aria-current={history.activeId === c.id ? 'true' : undefined} onClick={() => selectConversation(c.id)} title={c.title}><MessageCircle size={16} aria-hidden="true"/><span><strong>{c.title}</strong><small>{new Date(c.updatedAt).toLocaleDateString('pt-BR',{day:'numeric',month:'short'})}</small></span></button>)}
             </div>
             {storageError && <p className="history-error" role="alert">{storageError}</p>}
-          </aside>
-          {historyOpen && <button className="history-backdrop" type="button" aria-label="Fechar histórico" onClick={() => setHistoryOpen(false)}/>}
+          </dialog>
           <div className="mentor-main">
-            <div className="mentor-context-bar">
-              <button className="history-toggle" type="button" aria-label="Abrir histórico" aria-expanded={historyOpen} onClick={() => setHistoryOpen(v => !v)}><History size={20}/></button>
+            <div className="mentor-top">
+              <button type="button" className="rail-toggle" aria-label="Conversas" onClick={()=>historyDialog.current?.showModal()}><PanelLeft size={19}/></button>
+              <button type="button" className="mentor-title" popoverTarget="mentor-today">PlanejaMed <strong>Mentor IA</strong><ChevronDown size={15}/></button>
+              <button type="button" className="rail-toggle" aria-label="Nova conversa" disabled={busy||lessonBusy||initialBusy||!hydrated} onClick={()=>selectConversation(newId())}><SquarePen size={18}/></button>
+            </div>
+            <div id="mentor-today" popover="auto" className="mentor-context-bar">
               <div className="context-summary">
                 <div className="context-heading"><CalendarDays size={16} aria-hidden="true"/><strong>Seu estudo de hoje</strong>{context?.schedule?.startedAt && <span>{context.date.split('-').reverse().slice(0,2).join('/')}</span>}</div>
                 <div className="context-next">{!context ? 'Cronograma será consultado antes de responder' : onboardingNeeded ? 'Estudo não iniciado · planeje sua primeira semana' : context.schedule && !context.schedule.startedAt ? 'Cronograma aprovado · estudo não iniciado' : !today?.blocks.length ? 'Dia de descanso' : next ? <>{timeLabel(next.start)}–{timeLabel(next.end)} · {next.discipline} <span>{next.subject || (next.subjectId ? 'Assunto do bloco' : next.kind === 'revisao' ? 'Revisão programada' : '')}</span></> : 'Nenhum bloco pendente hoje'}</div>
@@ -442,7 +455,15 @@ function MentorConversation({initialBusy,previewInitial,approveInitial,updateSav
       latest.parts.some(p=>p.type==='tool-showPlanForm'&&p.state==='output-available'&&(p.output as {ok?:boolean})?.ok)||
       (messages.length===2&&messages[0].parts.some(p=>p.type==='text'&&/^(como começamos hoje|quero montar meu primeiro cronograma)[?!. ]*$/i.test(p.text.trim()))))
   function submit(event:FormEvent<HTMLFormElement>) {event.preventDefault();void send(input)}
-  return <div className="mentor-panel">
+  const welcome = !messages.length && !lesson && !busy && !contextError && !error
+  const starters = requiresInitialPlan(context)
+    ? ['Como começamos hoje?', 'Quero montar meu primeiro cronograma', 'Como funcionam as revisões?']
+    : suggestions
+  function draftPrompt(prompt:string) {
+    setInput(prompt)
+    inputRef.current?.focus()
+  }
+  return <div className={welcome ? 'mentor-panel mentor-start' : 'mentor-panel'}>
     {reminder && schedule ? <section className="overdue-reminder" aria-label="Lembrete de estudos atrasados">
       <div className="overdue-reminder-header">
         <span className="overdue-reminder-icon" aria-hidden="true"><CalendarDays size={20}/></span>
@@ -458,8 +479,8 @@ function MentorConversation({initialBusy,previewInitial,approveInitial,updateSav
       </div>}
       {reminderResult?.state==='success' && <small className="overdue-feedback" role="status">{reminderResult.message}</small>}
     </section> : reminderResult?.state==='success' && <div className="overdue-resolved" role="status"><CheckCircle2 size={16} aria-hidden="true"/>{reminderResult.message}<button type="button" className="overdue-toggle" onClick={openSchedule}>Ver cronograma</button></div>}
-    <div ref={messagesRef} className="mentor-messages" role="log" aria-label="Conversa com o mentor" aria-live={busy ? 'off':'polite'}>
-      {messages.length === 0 ? <div className="mentor-welcome"><div className="mentor-welcome-icon"><BookOpen size={25}/></div><h1>Vamos estudar?</h1><p>{requiresInitialPlan(context) ? 'Converse com seu Mentor para organizar os estudos.' : context ? 'Seu cronograma e desempenho já estão disponíveis. Escolha por onde começar.' : 'Aguarde a conexão com seu planejamento.'}</p><div className="suggestion-list">{(requiresInitialPlan(context)?['Como começamos hoje?','Quero montar meu primeiro cronograma']:suggestions).map((suggestion,index)=><button key={suggestion} type="button" className="suggestion" onClick={()=>void send(suggestion)} disabled={busy}><span className="suggestion-icon">{index===0?<CalendarDays size={17}/>:index===1?<BookOpen size={17}/>:index===2?<Target size={17}/>:<CheckCircle2 size={17}/>}</span><span>{suggestion}</span><ChevronRight size={15} aria-hidden="true"/></button>)}</div></div> : messages.map(message => <article key={message.id} className={`chat-message ${message.role==='user'?'from-user':'from-assistant'}`}><span className="message-author">{message.role==='user'?'Você':'Mentor IA'}</span><div className="message-text">{message.parts.map((part,index)=>part.type==='text'?(message.role==='assistant'?<FormattedMessage key={index} text={part.text}/>:<span key={index}>{part.text}</span>):null)}</div>
+    <div hidden={welcome} ref={messagesRef} className="mentor-messages" role="log" aria-label="Conversa com o mentor" aria-live={busy ? 'off':'polite'}>
+      {messages.map(message => <article key={message.id} className={`chat-message ${message.role==='user'?'from-user':'from-assistant'}`}><span className="message-author">{message.role==='user'?'Você':'Mentor IA'}</span><div className="message-text">{message.parts.map((part,index)=>part.type==='text'?(message.role==='assistant'?<FormattedMessage key={index} text={part.text}/>:<span key={index}>{part.text}</span>):null)}</div>
         {message===latest&&showForm&&context&&<MentorFormCard id={id} today={context.date} names={context.disciplines.map(d=>d.name)} disabled={busy||!!input.trim()} submit={(text,p)=>void send(text,p)}/>}
         {message.parts.map((part,index)=>{const action=readInitialPlanAction(part);return action&&status!=='streaming'&&status!=='submitted'?<InitialPlanCard remaining={context?.disciplines.filter(d=>d.name!=='Redação').reduce((n,d)=>n+d.total-d.done,0)??0} key={action.actionId+'-'+index} action={action} active={message===messages.at(-1)&&requiresInitialPlan(context)} busy={busy||!!input.trim()} result={saveResults[action.actionId]} preview={previewInitial} onReady={scrollToLatest} onAccept={proposal=>void acceptInitial(action,proposal)} onAdjust={adjustInitial} onOpen={openSchedule}/>:null})}{message.parts.map((part,index)=>{const cards=readStudyCards(part);return !requiresInitialPlan(context)&&cards.length>0?<div key={`cards-${index}`} className="mentor-study-cards">{cards.map(card=><StudyBlockCard key={`${card.date}-${card.index}`} card={card} context={context} lesson={lesson} disabled={lessonBusy||busy} onCommand={onLessonCommand}/>)}</div>:null})}{message.parts.map((part,index)=>{const selection=readStudyResources(part);return selection?<StudyResourcesCard key={`resources-${index}`} selection={selection}/>:null})}{message.parts.map((part,index)=>{const spec=readPracticeAction(part);return spec?<PracticeInvitation key={`practice-${index}`} spec={spec}/>:null})}{message.parts.map((part,index)=>{const proposal=readScheduleAction(part);return proposal?<ScheduleProposalCard key={`schedule-${index}`} proposal={proposal} result={saveResults[proposal.actionId]} context={context} busy={busy} onConfirm={()=>void saveSchedule(proposal)} onOpen={openSchedule}/>:null})}{message.parts.map((part,index)=>{const finish=readFinishAction(part);if(!finish)return null;const result=saveResults[finish.actionId];return <div key={`finish-${index}`} className={`mentor-save-result ${result?.state||'pending'}`} role="status"><span>{result?.message || (busy?'Preparando a conclusão…':'Conclusão preparada.')}</span>{(!result&&!busy||result?.state==='error')&&<button type="button" disabled={busy} onClick={()=>void saveFinish(finish)}>Confirmar conclusão</button>}</div>})}{message.parts.map((part,index)=>{const action=readQuestionAction(part);if(!action)return null;const result=saveResults[action.actionId];return <div key={index} className={`mentor-save-result ${result?.state || 'pending'}`} role="status"><span>{result?.message || (busy ? 'Preparando o registro…' : 'Registro preparado.')}</span>{result?.state==='success' && <button type="button" onClick={openPerformance}>Ver desempenho</button>}{(!result && !busy || result?.state==='error') && <button type="button" onClick={()=>saveQuestions(action)}>Salvar registro</button>}</div>})}
         {message.role==='assistant' && pendingTestFrom(message) && <div className="lesson-choices">
@@ -475,6 +496,40 @@ function MentorConversation({initialBusy,previewInitial,approveInitial,updateSav
     </div>
     {lesson && <ActiveLessonCard lesson={lesson} disabled={lessonBusy} onCommand={onLessonCommand}/>}
     {lessonFeedback && <p className={`lesson-feedback ${lessonFeedback.ok?'success':'error'}`} role="status">{lessonFeedback.message}</p>}
-    <form className="mentor-form" onSubmit={submit}><label className="sr-only" htmlFor="mentor-question">Escreva sua pergunta para o mentor</label><textarea ref={inputRef} id="mentor-question" value={input} onChange={event=>setInput(event.target.value)} placeholder="Converse com o Mentor sobre seus estudos…" rows={2} maxLength={1200} disabled={busy} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing&&event.keyCode!==229){event.preventDefault();event.currentTarget.form?.requestSubmit()}}}/><div className="mentor-form-footer">{status==='submitted'||status==='streaming'?<button className="send-button" type="button" onClick={()=>{freshTurn.current=false;stop()}}><Square size={14}/> Parar</button>:<button className="send-button" type="submit" aria-label="Enviar pergunta" disabled={!input.trim()||busy}><span>Enviar</span><ArrowUp size={18}/></button>}</div></form>
+    {welcome && <div className="mentor-intro">
+      <h1>Vamos estudar com o <span>Mentor IA</span>?</h1>
+      <p>{requiresInitialPlan(context) ? 'Monte seu plano para o ENEM no seu ritmo.' : 'Confira o plano de hoje, revise um assunto ou tire uma dúvida.'}</p>
+    </div>}
+    <form className="mentor-form" onSubmit={submit}>
+      <label className="sr-only" htmlFor="mentor-question">Escreva sua pergunta para o mentor</label>
+      <textarea ref={inputRef} id="mentor-question" value={input} onChange={event=>setInput(event.target.value)} placeholder="O que você quer estudar hoje?" rows={2} maxLength={1200} disabled={busy} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing&&event.keyCode!==229){event.preventDefault();event.currentTarget.form?.requestSubmit()}}}/>
+      <div className="mentor-form-footer">
+        <button className="mentor-more" type="button" popoverTarget="mentor-tools" title="Atalhos de estudo" aria-label="Atalhos de estudo"><Plus size={19}/></button>
+        <div id="mentor-tools" popover="auto">
+          <button type="button" popoverTarget="mentor-tools" popoverTargetAction="hide" onClick={openSchedule}><CalendarDays/>Abrir cronograma</button>
+          <button type="button" popoverTarget="mentor-tools" popoverTargetAction="hide" onClick={openPerformance}><ChartNoAxesColumn/>Ver desempenho</button>
+          <button type="button" popoverTarget="mentor-tools" popoverTargetAction="hide" disabled={busy||!!input.trim()} onClick={()=>draftPrompt('Quero praticar questões sobre ')}><Target/>Praticar questões</button>
+        </div>
+        <span className="composer-status">{input.length ? input.length+' / 1200' : <><Sparkles size={15}/>Mentor IA</>}</span>
+        {status==='submitted'||status==='streaming'
+          ? <button className="send-button" type="button" aria-label="Parar resposta" onClick={()=>{freshTurn.current=false;stop()}}><Square size={15}/></button>
+          : <button className="send-button" type="submit" aria-label="Enviar pergunta" disabled={!input.trim()||busy}><ArrowUp size={21}/></button>}
+      </div>
+    </form>
+    {welcome && <>
+      <div className="mentor-shortcuts">
+        <button type="button" onClick={openSchedule}><CalendarDays/>Cronograma</button>
+        <button type="button" disabled={!!input.trim()} onClick={()=>draftPrompt('O que preciso revisar?')}><RotateCcw/>Revisões</button>
+        <button type="button" onClick={openPerformance}><ChartNoAxesColumn/>Desempenho</button>
+      </div>
+      <div className="mentor-prompts">
+        {starters.map((prompt,index)=>{
+          const Icon=[Sparkles,BookOpen,Target,CheckCircle2][index]
+          return <button key={prompt} type="button" disabled={!!input.trim()} onClick={()=>void send(prompt)}>
+            <Icon size={18}/>{prompt}<ArrowUpRight size={16}/>
+          </button>
+        })}
+      </div>
+    </>}
   </div>
 }
