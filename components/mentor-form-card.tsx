@@ -1,12 +1,12 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import {Calendar,Target,GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
+import {CalendarDays,Calendar,Target,GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
 import {periodBounds,periodStarts,formatPeriod,validPeriodStarts,datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
 const routines=[
  ['Escola',GraduationCap],['Cursinho',BookOpen],['Trabalho',BriefcaseBusiness],
- ['Tempo integral',Clock],['Variável',Shuffle],
+ ['Tempo integral',Clock],['Variável',Shuffle],['Rotina livre',CalendarDays],
 ] as const
 const rhythms=[
  {value:'25 + 5',focus:25,detail:'25 min de foco e 5 de pausa'},
@@ -228,7 +228,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  function finish(){
    if(!prefs)return
 
-   const text='Minha disponibilidade: '+f.periods!.map((mask,i)=>days[i]+' '+(periods.map((label,j)=>mask&(1<<j)?label+' às '+formatPeriod(starts[j]):'').filter(Boolean).join(' e ')||'folga')).join(', ')+'. '+hours+'h por semana. Nível: '+draft.level+'. Domingo: '+(f.sundayRecovery?'recuperação com confirmação':'descanso')+'. Meta: '+f.goal+'. Prioridades: '+(f.priorities.join(', ')||'equilíbrio entre matérias')+'. Monte a proposta.'
+   const text='Minha disponibilidade: '+f.periods!.map((mask,i)=>days[i]+' '+(periods.map((label,j)=>mask&(1<<j)?label+' às '+formatPeriod(starts[j]):'').filter(Boolean).join(' e ')||'folga')).join(', ')+'. '+hours+'h por semana. Rotina: '+f.routine+'. Nível: '+draft.level+'. Domingo: '+(f.sundayRecovery?'recuperação com confirmação':'descanso')+'. Meta: '+f.goal+'. Prioridades: '+(f.priorities.join(', ')||'equilíbrio entre matérias')+'. Monte a proposta.'
    submit(text,prefs)
  }
  if(!open)return <button type="button" className="lesson-secondary" onClick={()=>{update({});setOpen(true)}}>Retomar formulário</button>
@@ -310,7 +310,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
    <fieldset>
      <legend>Como é a sua rotina?</legend>
      <div className="routine-options">
-       {routines.map(([name,Icon])=><label key={name}>
+       {routines.map(([name,Icon])=><label key={name} className={name==='Rotina livre'?'free-routine':undefined}>
          <input type="radio" name={'routine-'+id} value={name} checked={f.routine===name} onChange={()=>edit({routine:name})}/>
          <Icon size={18} aria-hidden="true"/>{name}
        </label>)}
