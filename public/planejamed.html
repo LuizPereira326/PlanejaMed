@@ -3819,6 +3819,14 @@ function openMentor() {
 }
 
 /* Contexto de estudo: uma leitura do estado atual, sem enviar anotações ou textos privados. */
+function reviewPreview(s) {
+  return Object.values(s.reviews).filter(r=>r.status!=='concluida')
+    .sort((a,b)=>reviewDate(a).localeCompare(reviewDate(b))).slice(0,30)
+    .map(r=>{
+      const topic=SUBJECT_BY_ID[r.subjectId];
+      return {date:reviewDate(r),subject:topic?.name||'Revisão',discipline:topic?.discipline||'Estudo'};
+    });
+}
 function buildMentorContext(s) {
   const date = todayISO(), start = weekStart(date), startedAt=scheduleStartOf(s,date), global = globalStats(s), byDisc = discStats(s);
   const roundMin = seconds => Math.max(0, Math.round(Number(seconds || 0) / 60));
@@ -3886,9 +3894,10 @@ window.addEventListener('message', event => {
     const result=applyScheduleProposal(event.data.proposal);
     window.parent.postMessage({type:'planejamed:schedule-result',requestId:event.data.requestId,...result},window.location.origin);
   } else if (event.data?.type === 'planejamed:request-context' && typeof event.data.requestId === 'string' && event.data.requestId.length <= 100) {
-    void syncPracticeResults().then(()=>window.parent.postMessage({ type: 'planejamed:study-context', requestId: event.data.requestId, context: buildMentorContext(getState()) }, window.location.origin));
+    void syncPracticeResults().then(()=>window.parent.postMessage({ type: 'planejamed:study-context', requestId: event.data.requestId, context: buildMentorContext(getState()), reviewPreview: reviewPreview(getState()) }, window.location.origin));
   } else if (event.data?.type === 'planejamed:open-questions') navigate('/questoes');
   else if (event.data?.type === 'planejamed:open-overview') navigate('/');
+  else if (event.data?.type === 'planejamed:open-reviews') navigate('/revisoes');
   else if (event.data?.type === 'planejamed:open-schedule') navigate('/cronograma');
 });
 applyTheme(getState().settings.theme);

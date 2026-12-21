@@ -1,9 +1,10 @@
 'use client'
 
+import { MentorSidePanel,shortcuts,type Shortcut,type ReviewPreview } from './mentor-side-panel'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, RotateCcw, Sparkles, LayoutDashboard, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, X } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, LayoutDashboard, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, X } from 'lucide-react'
 import { pendingTestFrom, type PendingTest, appendLessonFollowUp, emptyHistory, parseHistory, upsertConversation, HISTORY_KEY, type Conversation, type MentorHistory, type SaveResult } from '@/lib/mentor-history'
 import { hasOverdueReminder, suggestOverdueRecovery, type ScheduleProposal } from '@/lib/mentor-schedule'
 import type { MentorContext, MentorLesson } from '@/lib/mentor-context'
@@ -66,6 +67,8 @@ const minutesLabel = (n: number) => n < 60 ? `${n}min` : `${Math.floor(n/60)}h${
 function timeLabel(n: number) { return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}` }
 
 export default function PlanejaMedApp() {
+  const [panel,setPanel]=useState<Shortcut|null>(null)
+  const [reviews,setReviews]=useState<ReviewPreview[]>([])
   const [activeView, setActiveView] = useState<'planner' | 'mentor'>('planner')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [history, setHistory] = useState<MentorHistory>(emptyHistory)
@@ -135,6 +138,7 @@ export default function PlanejaMedApp() {
         if (!request) return
         clearTimeout(request.timer); contextRequests.current.delete(data.requestId)
         const value = data.context?.version === 1 && Array.isArray(data.context.week) && data.context.totals ? data.context as MentorContext : null
+        setReviews(data.reviewPreview??[])
         setContext(value);setLesson(value?.lesson ?? null); request.resolve(value)
       } else if(data?.type==='planejamed:initial-plan-result'&&typeof data.requestId==='string'){
         const request=initialRequests.current.get(data.requestId)
@@ -280,6 +284,7 @@ export default function PlanejaMedApp() {
     setActiveView('planner')
   }
   function openPlanner(type?:string) {
+    setPanel(null)
     document.getElementById('mentor-today')?.hidePopover?.()
     if(type) plannerRef.current?.contentWindow?.postMessage({type},window.location.origin)
     setActiveView('planner')
@@ -309,8 +314,6 @@ export default function PlanejaMedApp() {
             <button type="button" title="PlanejaMed" aria-label="Voltar ao PlanejaMed" onClick={()=>openPlanner('planejamed:open-overview')}><BookOpen/></button>
             <button type="button" title="Conversas" aria-label="Abrir histórico" aria-haspopup="dialog" onClick={()=>historyDialog.current?.showModal()}><PanelLeft/></button>
             <button type="button" title="Iniciar conversa" aria-label="Iniciar conversa" disabled={busy||lessonBusy||initialBusy||!hydrated} onClick={()=>selectConversation(newId())}><SquarePen/></button>
-            <button type="button" title="Cronograma" aria-label="Cronograma" onClick={()=>openPlanner('planejamed:open-schedule')}><CalendarDays/></button>
-            <button type="button" title="Desempenho" aria-label="Desempenho" onClick={()=>openPlanner('planejamed:open-questions')}><ChartNoAxesColumn/></button>
             <button type="button" title="Visão geral" aria-label="Visão geral" onClick={()=>openPlanner('planejamed:open-overview')}><LayoutDashboard/></button>
           </nav>
           <dialog ref={historyDialog} className="mentor-history" aria-label="Histórico de conversas"
@@ -337,15 +340,17 @@ export default function PlanejaMedApp() {
               <button className="context-link" type="button" title="Ver planejamento de hoje" onClick={() => openPlanner('planejamed:open-overview')}><BookOpen size={17}/><span>Ver plano</span><ChevronRight size={15}/></button>
               {context && !onboardingNeeded && planned > 0 && <div className="context-progress" role="progressbar" aria-label="Atividades de hoje concluídas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{width:`${progress}%`}}/></div>}
             </div>
-            {hydrated && history.activeId && (context ? <MentorConversation initialBusy={initialBusy} previewInitial={previewInitial} approveInitial={approveInitial} updateSaveResult={updateSaveResult} replanRequest={replanRequest} clearReplan={()=>setReplanRequest(null)} saveSchedule={saveSchedule} openSchedule={()=>openPlanner('planejamed:open-schedule')} deferTest={deferTest} key={history.activeId} id={history.activeId} initial={activeConversation} context={context} lesson={lesson} lessonBusy={lessonBusy} lessonFeedback={lessonFeedback} onLessonCommand={executeLesson} saveFinish={saveFinish} requestContext={requestStudyContext} onMessages={persistConversation} onBusy={setBusy} saveResults={history.saveResults} saveQuestions={saveQuestions} openPerformance={() => openPlanner('planejamed:open-questions')}/> : <div className="mentor-panel"><div className="mentor-messages"><p className="thinking-indicator">Consultando seu planejamento…</p><button className="lesson-secondary" type="button" onClick={()=>void requestStudyContext()}>Atualizar conexão</button></div></div>)}
+            {hydrated && history.activeId && (context ? <MentorConversation panel={panel} togglePanel={option=>setPanel(panel===option?null:option)} initialBusy={initialBusy} previewInitial={previewInitial} approveInitial={approveInitial} updateSaveResult={updateSaveResult} replanRequest={replanRequest} clearReplan={()=>setReplanRequest(null)} saveSchedule={saveSchedule} openSchedule={()=>openPlanner('planejamed:open-schedule')} deferTest={deferTest} key={history.activeId} id={history.activeId} initial={activeConversation} context={context} lesson={lesson} lessonBusy={lessonBusy} lessonFeedback={lessonFeedback} onLessonCommand={executeLesson} saveFinish={saveFinish} requestContext={requestStudyContext} onMessages={persistConversation} onBusy={setBusy} saveResults={history.saveResults} saveQuestions={saveQuestions} openPerformance={() => openPlanner('planejamed:open-questions')}/> : <div className="mentor-panel"><div className="mentor-messages"><p className="thinking-indicator">Consultando seu planejamento…</p><button className="lesson-secondary" type="button" onClick={()=>void requestStudyContext()}>Atualizar conexão</button></div></div>)}
           </div>
+          {activeView==='mentor'&&panel&&context&&<MentorSidePanel section={panel} context={context} items={reviews}
+            close={()=>setPanel(null)} expand={()=>openPlanner(panel.route)}/>}
         </section>
       </section>
     </main>
   )
 }
 
-type ConversationProps = {initialBusy:boolean;previewInitial:(p:InitialPreferences)=>Promise<InitialPlanResponse>;approveInitial:(p:InitialProposal)=>Promise<InitialPlanResponse>;updateSaveResult:(id:string,result:SaveResult)=>void; replanRequest:ReplanRequest|null;clearReplan:()=>void;saveSchedule:(proposal:ScheduleProposal)=>Promise<void>;openSchedule:()=>void;deferTest:(test:PendingTest)=>void;id:string;initial?:Conversation;context:MentorContext|null;lesson:MentorLesson|null;lessonBusy:boolean;lessonFeedback:LessonResult|null;onLessonCommand:(command:LessonCommand)=>Promise<LessonResult>;saveFinish:(action:PreparedFinish)=>Promise<LessonResult|undefined>;requestContext:()=>Promise<MentorContext|null>;onMessages:(id:string,messages:UIMessage[])=>void;onBusy:(busy:boolean)=>void;saveResults:Record<string,SaveResult>;saveQuestions:(action:PreparedQuestions)=>void;openPerformance:()=>void }
+type ConversationProps = {panel:Shortcut|null;togglePanel:(option:Shortcut)=>void;initialBusy:boolean;previewInitial:(p:InitialPreferences)=>Promise<InitialPlanResponse>;approveInitial:(p:InitialProposal)=>Promise<InitialPlanResponse>;updateSaveResult:(id:string,result:SaveResult)=>void; replanRequest:ReplanRequest|null;clearReplan:()=>void;saveSchedule:(proposal:ScheduleProposal)=>Promise<void>;openSchedule:()=>void;deferTest:(test:PendingTest)=>void;id:string;initial?:Conversation;context:MentorContext|null;lesson:MentorLesson|null;lessonBusy:boolean;lessonFeedback:LessonResult|null;onLessonCommand:(command:LessonCommand)=>Promise<LessonResult>;saveFinish:(action:PreparedFinish)=>Promise<LessonResult|undefined>;requestContext:()=>Promise<MentorContext|null>;onMessages:(id:string,messages:UIMessage[])=>void;onBusy:(busy:boolean)=>void;saveResults:Record<string,SaveResult>;saveQuestions:(action:PreparedQuestions)=>void;openPerformance:()=>void }
 function ScheduleProposalCard({proposal,result,context,busy,onConfirm,onOpen}:{proposal:ScheduleProposal;result?:SaveResult;context:MentorContext|null;busy:boolean;onConfirm:()=>void;onOpen:()=>void}) {
   const fmt=(d:string)=>d.split('-').reverse().join('/')
   const changed=!!context?.schedule && context.schedule.token!==proposal.token
@@ -418,7 +423,7 @@ function FormattedMessage({text}:{text:string}) {
   return <>{blocks}</>
 }
 
-function MentorConversation({initialBusy,previewInitial,approveInitial,updateSaveResult,replanRequest,clearReplan,saveSchedule,openSchedule,deferTest,id,initial,context,lesson,lessonBusy,lessonFeedback,onLessonCommand:runCommand,saveFinish:confirmFinish,requestContext,onMessages,onBusy,saveResults,saveQuestions,openPerformance}: ConversationProps) {
+function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approveInitial,updateSaveResult,replanRequest,clearReplan,saveSchedule,openSchedule,deferTest,id,initial,context,lesson,lessonBusy,lessonFeedback,onLessonCommand:runCommand,saveFinish:confirmFinish,requestContext,onMessages,onBusy,saveResults,saveQuestions,openPerformance}: ConversationProps) {
   const [input,setInput] = useState('')
   const inputRef=useRef<HTMLTextAreaElement>(null)
   const initialConfirming=useRef(false)
@@ -582,9 +587,8 @@ function MentorConversation({initialBusy,previewInitial,approveInitial,updateSav
     </form>
     {welcome && <>
       <div className="mentor-shortcuts">
-        <button type="button" onClick={openSchedule}><CalendarDays/>Cronograma</button>
-        <button type="button" disabled={!!input.trim()} onClick={()=>draftPrompt('O que preciso revisar?')}><RotateCcw/>Revisões</button>
-        <button type="button" onClick={openPerformance}><ChartNoAxesColumn/>Desempenho</button>
+        {shortcuts.map(option=><button key={option.title} type="button" aria-expanded={panel===option}
+          onClick={()=>togglePanel(option)}><option.icon/>{option.title}</button>)}
       </div>
       <div className="mentor-prompts">
         {starters.map((prompt,index)=>{
