@@ -1,9 +1,19 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import {ClipboardList,Check,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
+import {ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
 import {datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
 
 const stages=['Disponibilidade','Matérias e nível','Ritmo','Redação e meta']
+const startingPoints=[
+ {value:'iniciante',title:'Iniciante',description:'Vou começar do zero.'},
+ {value:'parcial',title:'Tenho uma base',description:'Já estudei o básico.'},
+ {value:'retomada',title:'Retomada',description:'Voltei depois de uma pausa.'},
+] as const
+const subjectColors:Record<string,string>={
+ 'Matemática':'#6366f1','Física':'#0ea5e9','Química':'#14b8a6','Biologia':'#22c55e',
+ 'História':'#f59e0b','Geografia':'#f97316','Filosofia':'#8b5cf6','Sociologia':'#a855f7',
+ 'Português':'#ec4899','Literatura':'#f43f5e','Língua estrangeira':'#06b6d4','Artes e Educação Física':'#84cc16'
+}
 const periods=['Manhã','Tarde','Noite','Livre']
 function Afternoon({size, ...props}:LucideProps){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" {...props}>
@@ -117,7 +127,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  if(!open)return <button type="button" className="lesson-secondary" onClick={()=>{update({});setOpen(true)}}>Retomar formulário</button>
  return <section ref={panel} className="guide" aria-label="Planejamento guiado">
  <header><ClipboardList size={20}/><strong>Vamos montar seu plano de estudo</strong><small>Etapa {stage+1} de 4</small></header>
- <progress aria-label="Progresso do formulário" value={stage+1} max={4}/>
+ <div className="guide-track"><progress aria-label="Progresso do formulário" value={stage+1} max={4}/><span style={{left:((stage+1)*25)+'%'}}/></div>
  <div className="period-steps">{stages.map((label,i)=><span key={label} aria-current={stage===i?'step':undefined}>{label}</span>)}</div>
  {stage===0&&<>
  <div><h3>Em quais dias você pode estudar<br/>e em quais períodos?</h3><p>Marque os períodos disponíveis. Cada período reserva 2h. Livre reserva 4h em horário flexível.</p></div>
@@ -134,9 +144,39 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  </div>
  <p aria-live="polite">{!hours?'Selecione pelo menos um dia.':!valid?'Sábado é reservado para redação. Selecione também outro dia.':hours+'h disponíveis por semana'}</p>
  </>}
- {stage===1&&<> <h3>De onde você está partindo?</h3><Chips items={['iniciante','parcial','retomada']} value={draft.level} choose={level=>update({level:level as InitialPreferences['level']})}/>
-<h3>Quais matérias mais preocupam você?</h3><p>Escolha até três para aparecerem primeiro no ciclo de estudos.</p><div className="guide-chips">{names.filter(n=>n!=='Redação').map(n=>{const chosen=f.priorities.includes(n);return <button key={n} aria-pressed={chosen} disabled={!chosen&&f.priorities.length>=3} onClick={()=>edit({priorities:chosen?f.priorities.filter(x=>x!==n):[...f.priorities,n]})}>{n}</button>})}</div>
- <details><summary>Indicar meu nível por matéria (opcional)</summary>{names.map(n=><label className="guide-level" key={n}>{n}<select value={f.levels[n]||0} onChange={e=>{const levels={...f.levels};if(+e.target.value)levels[n]=+e.target.value;else delete levels[n];edit({levels})}}>{['Sem avaliação','Perdi o contato','Sei pela metade','Razoável','Forte'].map((l,i)=><option key={l} value={i}>{l}</option>)}</select></label>)}</details></>}
+ {stage===1&&<>
+   <fieldset className="guide-start">
+     <legend>De onde você está partindo?</legend>
+     <div className="start-options">
+       {startingPoints.map(({value,title,description})=>
+         <label key={value}>
+           <input type="radio" name={'start-'+id} value={value} checked={draft.level===value} onChange={()=>update({level:value})}/>
+           <span className="start-mark">{draft.level===value&&<Check size={13} strokeWidth={3} aria-hidden="true"/>}</span>
+           <strong>{title}</strong><span>{description}</span>
+         </label>)}
+     </div>
+   </fieldset>
+   <div className="guide-priorities" role="group" aria-label="Matérias prioritárias">
+     <h3>Quais matérias mais preocupam você?</h3>
+     <div className="priority-hint">
+       <p>{f.priorities.length===3?'Desmarque uma matéria para escolher outra.':'Escolha até três para estudar primeiro.'}</p>
+       <span role="status">{f.priorities.length} de 3</span>
+     </div>
+     <div className="priority-options">
+       {names.filter(n=>n!=='Redação').map(n=>{
+         const chosen=f.priorities.includes(n)
+         return <button key={n} type="button" aria-pressed={chosen} disabled={!chosen&&f.priorities.length>=3}
+           onClick={()=>edit({priorities:chosen?f.priorities.filter(x=>x!==n):[...f.priorities,n]})}>
+           <span aria-hidden="true">{chosen?<Check size={14} strokeWidth={3}/>:<i style={{background:subjectColors[n]||'currentColor'}}/>}</span>{n}
+         </button>
+       })}
+     </div>
+   </div>
+   <details className="guide-assessment">
+     <summary><ChevronRight size={16} aria-hidden="true"/>Indicar meu nível por matéria <span>(opcional)</span></summary>
+     {names.map(n=><label className="guide-level" key={n}>{n}<select value={f.levels[n]||0} onChange={e=>{const levels={...f.levels};if(+e.target.value)levels[n]=+e.target.value;else delete levels[n];edit({levels})}}>{['Sem avaliação','Perdi o contato','Sei pela metade','Razoável','Forte'].map((l,i)=><option key={l} value={i}>{l}</option>)}</select></label>)}
+   </details>
+ </>}
 
  {stage===2&&<>
  <h3>Como é a sua rotina?</h3><Chips items={['Escola','Cursinho','Trabalho','Tempo integral','Variável']} value={f.routine} choose={routine=>edit({routine})}/>
@@ -151,6 +191,6 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  {last&&<p className="guide-summary">{hours}h por semana · {f.goal} · Início em {draft.startDate.split('-').reverse().join('/')}<br/>{!f.hours[5]?'A proposta inclui redação no último dia disponível. ':''}As preferências serão enviadas ao Mentor para preparar a semana.</p>}
  {!valid&&stage>0&&<p role="alert">Confira a data de início em um dia disponível, o mês final e o curso.</p>}
  {warning&&<p role="alert">{warning}</p>}
- <footer><button className="lesson-secondary" onClick={()=>stage?update({stage:stage-1}):close()}>Voltar</button><small>O plano só muda com seu OK.</small><button className="lesson-primary" disabled={disabled||!valid} onClick={()=>last?finish():update({stage:stage+1,...(stage===0?{startDate}:{})})}>{last?'Enviar ao Mentor':'Continuar'}<ChevronRight size={14}/></button></footer>
+ <footer><button className="lesson-secondary" onClick={()=>stage?update({stage:stage-1}):close()}><ChevronLeft size={14} aria-hidden="true"/>Voltar</button><small>O plano só muda com seu OK.</small><button className="lesson-primary" disabled={disabled||!valid} onClick={()=>last?finish():update({stage:stage+1,...(stage===0?{startDate}:{})})}>{last?'Enviar ao Mentor':'Continuar'}<ChevronRight size={14}/></button></footer>
  </section>
 }
