@@ -598,6 +598,13 @@ html[data-theme="dark"] .flashcard-create {
 .dashboard-secondary .disc-bar .d-name {width:auto;white-space:normal;font-size:13px}
 .dashboard-secondary .disc-bar .progress {grid-column:1/-1;grid-row:2;height:5px}
 .dashboard-secondary .disc-bar .d-pct {width:auto}
+.subject-fraction {
+  display:inline-flex;align-items:center;vertical-align:middle;height:22px;
+  font-size:12px;line-height:1;font-variant-numeric:tabular-nums;font-weight:500;
+}
+.subject-fraction span:first-child {align-self:flex-start;font-size:13px;color:var(--text);font-weight:650}
+.subject-fraction i {width:1.4px;height:21px;margin-inline:6px;border-radius:1px;background:currentColor;transform:rotate(42deg)}
+.subject-fraction span:last-child {align-self:flex-end}
 .review-counts {display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
 .review-counts>div {display:grid;gap:3px;background:var(--surface2);padding:10px 12px;border-radius:11px;font-size:12px;color:var(--muted)}
 .review-counts strong {font-size:20px;color:var(--text)}

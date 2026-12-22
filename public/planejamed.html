@@ -1915,6 +1915,11 @@ const VBars = ({ data, height = 150, color = 'var(--accent)', format = v => v })
   </svg></div>`;
 };
 
+const subjectFraction = ({ value, max }) => html`
+  <span class="subject-fraction" role="img" aria-label=${`${value} de ${max} assuntos concluídos`}>
+    <span>${value}</span><i aria-hidden="true"></i><span>${max}</span>
+  </span>`;
+
 const HBars = ({ items, format = v => v, barLabel }) => html`
   <div>${items.map((it, i) => html`<div class="disc-bar" key=${i}>
     <div class="d-name" title=${it.label}><span class="disc-dot" style=${{ background: it.color }}></span>${it.label}</div>
@@ -2153,7 +2158,7 @@ function Dashboard({ navigate }) {
 
   const daily = getDailyStudyProgress(day.items);
   const mobile = useSyncExternalStore(subscribeMobile, () => mobileScreen.matches);
-  const subjects = html`<${HBars} items=${DISC.map(d => ({ label: d, color: discColor(d), value: ds[d].done, max: ds[d].total }))} barLabel=${it => `${it.value}/${it.max}`}/>`;
+  const subjects = html`<${HBars} items=${DISC.map(d => ({ label: d, color: discColor(d), value: ds[d].done, max: ds[d].total }))} barLabel=${subjectFraction}/>`;
   const totals = html`<div class="plan-totals">
             <div class="plan-dial mono" style=${{'--complete':donePct+'%'}}><strong>${Math.round(donePct)}%</strong></div>
             <div><div class="schedule-progress"><strong class="mono">${g.done}<span> / ${g.total}</span></strong></div>
