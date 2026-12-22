@@ -16,6 +16,11 @@ export function upsertConversation(history: MentorHistory, id: string, messages:
   if (previous && JSON.stringify(previous.messages) === JSON.stringify(messages)) return history
   return { ...history, activeId:id, conversations:[{id,title:conversationTitle(messages),updatedAt:now,messages:JSON.parse(JSON.stringify(messages)) as UIMessage[]},...history.conversations.filter(c => c.id !== id)] }
 }
+export function removeConversation(history: MentorHistory, id: string, emptyId: string): MentorHistory {
+  const conversations = history.conversations.filter(c => c.id !== id)
+  return { ...history, conversations, activeId: history.activeId === id ? emptyId : history.activeId }
+}
+
 export function parseHistory(raw: string | null): MentorHistory {
   if (!raw) return emptyHistory()
   const value = JSON.parse(raw) as MentorHistory

@@ -5,8 +5,8 @@ import { MentorSidePanel,shortcuts,type Shortcut,type ReviewPreview } from './me
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, LayoutDashboard, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, X } from 'lucide-react'
-import { pendingTestFrom, type PendingTest, appendLessonFollowUp, emptyHistory, parseHistory, upsertConversation, HISTORY_KEY, type Conversation, type MentorHistory, type SaveResult } from '@/lib/mentor-history'
+import { ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, LayoutDashboard, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
+import { pendingTestFrom, type PendingTest, appendLessonFollowUp, emptyHistory, parseHistory, removeConversation, upsertConversation, HISTORY_KEY, type Conversation, type MentorHistory, type SaveResult } from '@/lib/mentor-history'
 import { hasOverdueReminder, suggestOverdueRecovery, type ScheduleProposal } from '@/lib/mentor-schedule'
 import type { MentorContext, MentorLesson } from '@/lib/mentor-context'
 import { followUpChoices, type LessonCommand, type LessonResult, type StudyCardData } from '@/lib/mentor-lessons'
@@ -73,6 +73,7 @@ export default function PlanejaMedApp() {
   const [activeView, setActiveView] = useState<'planner' | 'mentor'>('planner')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [history, setHistory] = useState<MentorHistory>(emptyHistory)
+  const [deletingId, setDeletingId] = useState<string|null>(null)
   const [hydrated, setHydrated] = useState(false)
   const [storageError, setStorageError] = useState('')
   const [context, setContext] = useState<MentorContext | null>(null)
@@ -270,6 +271,21 @@ export default function PlanejaMedApp() {
   },[requestStudyContext,updateSaveResult])
 
   const persistConversation = useCallback((id:string,messages:UIMessage[]) => setHistory(previous => upsertConversation(previous,id,messages)), [])
+  const historyLocked = busy || lessonBusy || initialBusy || !hydrated
+  function confirmRemoval(id: string) {
+    if (historyLocked || deletingId !== id || !canPersist.current) return
+    const next = removeConversation(history, id, newId())
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
+    } catch {
+      setStorageError('Não foi possível excluir a conversa neste navegador.')
+      return
+    }
+    setStorageError('')
+    setHistory(next)
+    setDeletingId(null)
+    historyDialog.current?.querySelector<HTMLButtonElement>('.history-new')?.focus()
+  }
   function selectConversation(id: string) {
     if (busy || lessonBusy || initialBusy) return
     setHistory(previous => ({...previous,activeId:id}));historyDialog.current?.close()
@@ -318,12 +334,31 @@ export default function PlanejaMedApp() {
             <button type="button" title="Iniciar conversa" aria-label="Iniciar conversa" disabled={busy||lessonBusy||initialBusy||!hydrated} onClick={()=>selectConversation(newId())}><SquarePen/></button>
             <button type="button" title="Visão geral" aria-label="Visão geral" onClick={()=>openPlanner('planejamed:open-overview')}><LayoutDashboard/></button>
           </nav>
-          <dialog ref={historyDialog} className="mentor-history" aria-label="Histórico de conversas"
+          <dialog onClose={()=>setDeletingId(null)} ref={historyDialog} className="mentor-history" aria-label="Histórico de conversas"
             onClick={event=>{if(event.target===event.currentTarget && event.clientX>event.currentTarget.getBoundingClientRect().right)historyDialog.current?.close()}}>
             <div className="history-heading"><span><History size={17} aria-hidden="true" /> Conversas</span><button type="button" className="history-close" aria-label="Fechar histórico" onClick={() => historyDialog.current?.close()}><X size={19}/></button></div>
             <button className="history-new" type="button" disabled={busy || lessonBusy || initialBusy || !hydrated} onClick={() => selectConversation(newId())}><Plus size={18} aria-hidden="true"/> Iniciar conversa</button>
             <div className="history-list">
-              {history.conversations.length === 0 ? <p className="history-empty">Suas conversas aparecerão aqui.</p> : history.conversations.map(c => <button key={c.id} type="button" className={`history-item ${history.activeId === c.id ? 'selected' : ''}`} disabled={busy||initialBusy} aria-current={history.activeId === c.id ? 'true' : undefined} onClick={() => selectConversation(c.id)} title={c.title}><MessageCircle size={16} aria-hidden="true"/><span><strong>{c.title}</strong><small>{new Date(c.updatedAt).toLocaleDateString('pt-BR',{day:'numeric',month:'short'})}</small></span></button>)}
+              {history.conversations.length === 0 ? <p className="history-empty">Suas conversas aparecerão aqui.</p> : history.conversations.map(c =>
+                <div key={c.id} className={`history-row ${history.activeId === c.id ? 'selected' : ''}`}>
+                  <button type="button" className="history-item" disabled={historyLocked} aria-current={history.activeId === c.id ? 'true' : undefined} onClick={() => selectConversation(c.id)} title={c.title}>
+                    <MessageCircle size={16} aria-hidden="true"/>
+                    <span><strong>{c.title}</strong><small>{new Date(c.updatedAt).toLocaleDateString('pt-BR',{day:'numeric',month:'short'})}</small></span>
+                  </button>
+                  <button type="button" className="history-delete" title="Excluir conversa" aria-label={`Excluir conversa: ${c.title}`} aria-expanded={deletingId === c.id}
+                    disabled={historyLocked} onClick={()=>setDeletingId(deletingId === c.id ? null : c.id)}>
+                    <Trash2 size={16} aria-hidden="true"/>
+                  </button>
+                  {deletingId === c.id && <div className="history-confirm" role="group" aria-label="Confirmar exclusão">
+                    <strong>Excluir esta conversa?</strong>
+                    <p>As mensagens serão apagadas deste navegador. Seu plano e progresso serão mantidos.</p>
+                    <div>
+                      <button type="button" onClick={()=>setDeletingId(null)}>Cancelar</button>
+                      <button type="button" disabled={historyLocked} onClick={()=>confirmRemoval(c.id)}>Excluir</button>
+                    </div>
+                  </div>}
+                </div>
+              )}
             </div>
             {storageError && <p className="history-error" role="alert">{storageError}</p>}
           </dialog>
