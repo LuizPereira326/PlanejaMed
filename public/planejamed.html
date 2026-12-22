@@ -2115,10 +2115,10 @@ function Dashboard({ navigate }) {
     <${ReorgBanner}/>
 
     <div class="dashboard-kpis dashboard-kpis-top" style=${{'--writing-pct':(g.essaysTotal ? 100*g.essaysDone/g.essaysTotal : 0)+'%'}} aria-label="Resumo de desempenho">
-          <${Kpi} icon="clock" label="Horas estudadas" value=${fmtMin(g.minutesTotal)} extra="tempo efetivo"/>
-          <${Kpi} icon="flame" label="Sequência" value=${`${g.streak} ${g.streak === 1 ? 'dia' : 'dias'}`} extra="dias estudados seguidos"/>
+          <${Kpi} icon="clock" label="Horas estudadas" value=${fmtMin(g.minutesTotal).split(' ').map(part=>html`<span key=${part} style=${{whiteSpace:'nowrap'}}>${part.match(/^\d+/)[0]}<small> ${part.replace(/^\d+/,'')}</small> </span>`)} extra="tempo efetivo"/>
+          <${Kpi} icon="flame" label="Sequência" value=${html`<span>${g.streak}<small> ${g.streak === 1 ? 'dia' : 'dias'}</small></span>`} extra="dias estudados seguidos"/>
           <${Kpi} icon="checklist" label="Questões" value=${g.questions.toLocaleString('pt-BR')} extra=${g.acc != null ? `taxa de acertos: ${g.acc}%` : 'sem registros'} color=${'var(--info)'}/>
-          <${Kpi} icon="pen" label="Redações" value=${`${g.essaysDone}/${g.essaysTotal}`} extra="temas realizados"/>
+          <${Kpi} icon="pen" label="Redações" value=${html`<span>${g.essaysDone}<small> / ${g.essaysTotal}</small></span>`} extra="temas realizados"/>
         </div>
 
     <div class="dashboard-grid">
