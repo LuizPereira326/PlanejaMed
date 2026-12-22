@@ -549,7 +549,7 @@ html[data-theme="dark"] .flashcard-create {
   --sky:#c5f1e5;--horizon:#145452;
   position:relative;isolation:isolate;overflow:hidden;min-height:clamp(166px,13vw,194px);
   padding:clamp(24px,2.4vw,34px);border:none;border-radius:16px;color:#fff;
-  background:linear-gradient(108deg,var(--banner-start,#1c3440) 3%,#173d44 55%,var(--horizon));
+  background:linear-gradient(102deg,var(--banner-start,#1c3440) 6%,var(--horizon) 96%);
   margin-bottom:16px;
 }
 .dashboard-heading[data-period=morning] {--banner-start:#26514f;--sky:#fff1bb;--horizon:#216866}
