@@ -2083,10 +2083,10 @@ function subscribeMobile(update) {
   return () => mobileScreen.removeEventListener('change', update);
 }
 
-function StudySummary({ daily, totals, navigate }) {
+function StudySummary({ daily, totals, subjects, navigate }) {
   const rail = useRef(null);
   const [page, setPage] = useState(0);
-  const titles = ['Estudo de hoje', 'Progresso do cronograma'];
+  const titles = ['Estudo de hoje', 'Progresso do cronograma', 'Progresso por disciplina'];
   const showPage = index => {
     const el = rail.current;
     el.scrollTo({ left: index * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
@@ -2098,7 +2098,7 @@ function StudySummary({ daily, totals, navigate }) {
     </div>
     <div class="summary-rail" ref=${rail} onScroll=${e => {
       const el = e.currentTarget;
-      setPage(el.scrollLeft > el.clientWidth / 2 ? 1 : 0);
+      if (el.clientWidth) setPage(Math.max(0, Math.min(titles.length - 1, Math.round(el.scrollLeft / el.clientWidth))));
     }}>
       <div class="summary-panel" aria-hidden=${page !== 0}>
         <h2>${Icon('checkCircle',19)} ${titles[0]}</h2>
@@ -2117,6 +2117,10 @@ function StudySummary({ daily, totals, navigate }) {
       <div class="summary-panel" aria-hidden=${page !== 1}>
         <h2>${Icon('grad',19)} ${titles[1]}</h2>
         ${totals}
+      </div>
+      <div class="summary-panel summary-subjects" aria-hidden=${page !== 2}>
+        <h2>${Icon('chart',19)} ${titles[2]}</h2>
+        ${subjects}
       </div>
     </div>
   </section>`;
@@ -2143,6 +2147,7 @@ function Dashboard({ navigate }) {
 
   const daily = getDailyStudyProgress(day.items);
   const mobile = useSyncExternalStore(subscribeMobile, () => mobileScreen.matches);
+  const subjects = html`<${HBars} items=${DISC.map(d => ({ label: d, color: discColor(d), value: ds[d].done, max: ds[d].total }))} barLabel=${it => `${it.value}/${it.max}`}/>`;
   const totals = html`<div class="plan-totals">
             <div class="plan-dial mono" style=${{'--complete':donePct+'%'}}><strong>${Math.round(donePct)}%</strong></div>
             <div><div class="schedule-progress"><strong class="mono">${g.done}<span> / ${g.total}</span></strong></div>
@@ -2188,7 +2193,7 @@ function Dashboard({ navigate }) {
     <div class="dashboard-grid">
       <section class="dashboard-primary" aria-label="Plano do dia e atividades">
         <div class="card day-plan">
-          ${mobile ? html`<${StudySummary} daily=${daily} totals=${totals} navigate=${navigate}/>` : html`<div class="plan-summary">
+          ${mobile ? html`<${StudySummary} daily=${daily} totals=${totals} subjects=${subjects} navigate=${navigate}/>` : html`<div class="plan-summary">
           <div class="day-plan-header">
             <h2>Estudo de hoje</h2>
             <${Btn} size="sm" icon="calendar" onClick=${() => navigate('/cronograma')}>Ver semana<//>
@@ -2209,16 +2214,16 @@ function Dashboard({ navigate }) {
 
       </section>
 
-      <aside class="dashboard-secondary" aria-label="Progresso">
-        ${!mobile && html`<div class="card card-pad">
+      ${!mobile && html`<aside class="dashboard-secondary" aria-label="Progresso">
+        <div class="card card-pad">
           <div class="card-title">${Icon('grad', 15)} Progresso do cronograma</div>
           ${totals}
-        </div>`}
+        </div>
         <div class="card card-pad">
           <div class="card-title">${Icon('chart', 14)} Progresso por disciplina</div>
-          <${HBars} items=${DISC.map(d => ({ label: d, color: discColor(d), value: ds[d].done, max: ds[d].total }))} barLabel=${it => `${it.value}/${it.max}`}/>
+          ${subjects}
         </div>
-      </aside>
+      </aside>`}
     </div>`;
 }
 
