@@ -137,9 +137,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .goal-detail { color: #b5d1d0; font-size: 12px; margin-top: 5px; }
 .goal-panel .btn { width: 100%; background: #a2e9ce; color: #103a32; border-color: #a2e9ce; }
 .goal-panel .btn:hover { background: #a2e9ce; }
-.schedule-progress { display:flex; align-items:baseline; justify-content:space-between; margin-bottom: 8px; }
-.schedule-progress strong { font-size: 26px; letter-spacing: -.035em; }
-.schedule-progress strong span { font-size: 17px; color: var(--muted); font-weight: 500; }
 .disc-bar { gap: 6px; padding: 6px 0; }
 .disc-bar .d-name { width: 130px; font-size: 12px; }
 .disc-bar .d-pct { width: 42px; font-size: 11px; }
@@ -592,14 +589,15 @@ html:not([data-theme="dark"]):has(.dashboard-kpis-top) {--bg:#eef2f1}
 .plan-summary .progress,.dashboard-secondary .progress {background:var(--surface2)}
 .dashboard-secondary .card-title {font-size:15px;letter-spacing:-.02em;gap:9px;margin:0 0 18px}
 .dashboard-secondary .card-title svg {color:var(--accent);width:19px;height:19px;flex:none}
-.plan-totals {display:flex;align-items:center;gap:14px;font-variant-numeric:tabular-nums}
-.plan-dial {display:grid;place-items:center;flex:0 0 82px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--accent) var(--complete),var(--border) var(--complete))}
-.plan-dial strong {display:grid;place-items:center;border-radius:50%;background:var(--surface);width:calc(100% - 20px);aspect-ratio:1;font-size:17px}
-.plan-totals .schedule-progress {margin-bottom:3px;line-height:1.12}
-.plan-status {display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.35}
-.plan-status span {display:flex;align-items:center;gap:5px;background:var(--surface2);padding:3px 7px;border-radius:6px}
-.plan-status span::before {content:"";width:6px;height:6px;border-radius:50%;background:var(--border2)}
-.plan-status span:last-child::before {background:var(--accent)}
+.plan-totals {display:grid;align-content:center;gap:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.plan-count,.plan-status {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
+.plan-count {font-size:15px;line-height:1.15}
+.plan-count strong {font-size:30px;letter-spacing:-.035em;color:var(--text);font-weight:700}
+.plan-count span {font-size:14px;color:var(--accent-hi);font-weight:650}
+.plan-track {height:7px;background:var(--border);border-radius:8px;overflow:hidden}
+.plan-track div {height:100%;background:var(--accent);border-radius:inherit}
+.plan-status {font-size:12px;line-height:1.4}
+.plan-status b {font-weight:650;color:var(--text)}
 .dashboard-secondary .disc-bar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:7px 0}
 .dashboard-secondary .disc-bar .d-name {width:auto;white-space:normal;font-size:13px}
 .dashboard-secondary .disc-bar .progress {grid-column:1/-1;grid-row:2;height:5px}

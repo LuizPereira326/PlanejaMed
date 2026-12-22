@@ -2175,13 +2175,22 @@ function Dashboard({ navigate }) {
   const daily = getDailyStudyProgress(day.items);
   const mobile = useSyncExternalStore(subscribeMobile, () => mobileScreen.matches);
   const subjects = html`<${HBars} items=${DISC.map(d => ({ label: d, color: discColor(d), value: ds[d].done, max: ds[d].total }))} barLabel=${subjectFraction}/>`;
-  const totals = html`<div class="plan-totals">
-            <div class="plan-dial mono" style=${{'--complete':donePct+'%'}}><strong>${donePct > 0 && donePct < 1 ? '<1' : Math.min(g.done < g.total ? 99 : 100, Math.round(donePct))}%</strong></div>
-            <div><div class="schedule-progress"><strong class="mono">${g.done}<span> / ${g.total}</span></strong></div>
-              <div class="plan-status"><span>${g.pending} ${g.pending === 1 ? 'pendente' : 'pendentes'}</span><span>${g.doing} em andamento</span></div>
-            </div>
-          </div>`;
-
+  const completion = donePct.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
+  const totals = html`
+    <div class="plan-totals">
+      <div class="plan-count">
+        <div><strong>${g.done}</strong> de ${g.total}</div>
+        <span>${completion}</span>
+      </div>
+      <div class="plan-track" role="progressbar" aria-label="Assuntos concluídos" aria-valuenow=${g.done}
+        aria-valuemax=${g.total || 1} aria-valuetext=${g.done + ' de ' + g.total + ' assuntos concluídos'}>
+        <div style=${{width:donePct + '%'}}></div>
+      </div>
+      <div class="plan-status">
+        <span><b>${g.doing}</b> em andamento</span>
+        <span><b>${g.pending}</b> ${g.pending === 1 ? 'pendente' : 'pendentes'}</span>
+      </div>
+    </div>`;
 
   return html`
     <div class="hero-greet dashboard-heading" data-period=${period}>
