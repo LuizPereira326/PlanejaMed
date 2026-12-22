@@ -234,7 +234,7 @@ export default function PlanejaMedApp() {
         lessonRequests.current.set(requestId,{resolve,timer})
         frame.postMessage({type:'planejamed:lesson-command',requestId,command},window.location.origin)
       })
-      if (!result.ok || command.action==='discard') setLessonFeedback(result)
+      if (!result.ok) setLessonFeedback(result)
       await requestStudyContext()
       return result
     } finally {lessonInFlight.current=false;setLessonBusy(false)}
