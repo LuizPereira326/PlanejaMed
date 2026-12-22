@@ -2083,7 +2083,6 @@ function Dashboard({ navigate }) {
   const greet = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   const dateLabel = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const donePct = (g.done / g.total) * 100;
-  const buckets = useMemo(() => reviewBuckets(s), [s]);
 
   const daily = getDailyStudyProgress(day.items);
 
@@ -2146,7 +2145,7 @@ function Dashboard({ navigate }) {
 
       </section>
 
-      <aside class="dashboard-secondary" aria-label="Progresso e revisões">
+      <aside class="dashboard-secondary" aria-label="Progresso">
         <div class="card card-pad">
           <div class="card-title">${Icon('grad', 15)} Progresso do cronograma</div>
           <div class="plan-totals">
@@ -2159,13 +2158,6 @@ function Dashboard({ navigate }) {
         <div class="card card-pad">
           <div class="card-title">${Icon('chart', 14)} Progresso por disciplina</div>
           <${HBars} items=${DISC.map(d => ({ label: d, color: discColor(d), value: ds[d].done, max: ds[d].total }))} barLabel=${it => `${it.value}/${it.max}`}/>
-        </div>
-        <div class="card card-pad">
-          <div class="card-title">${Icon('repeat', 14)} Revisões</div>
-          <div class="review-counts">
-            ${[['Hoje',buckets.hoje],['Atrasadas',buckets.atrasadas],['Agendadas',buckets.proximas],['Concluídas',buckets.concluidas]].map(([title,items])=>html`<div key=${title} class=${title==='Atrasadas' && items.length?'late':''}><span>${title}</span><strong class="mono">${items.length}</strong></div>`)}
-          </div>
-          <${Btn} size="sm" icon="arrowR" onClick=${() => navigate('/revisoes')}>Abrir painel de revisões<//>
         </div>
       </aside>
     </div>`;
