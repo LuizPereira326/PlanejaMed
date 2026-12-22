@@ -10,7 +10,7 @@ const focusMonitor = (() => {
   }
   let prefs = {...{enabled:false,ai:false,delay:5,interval:15},...read('prefs',{})}
   let reports = read('reports',[])
-  let correctionTarget=null, current, active=false, connected=false, lastPing=0, lastStatus=0, category='unknown', lastTime=0, since=0, streak=0, alert='', previous='', pending, lastAlert=0, allowedAfter=0
+  let occupied=false, correctionTarget=null, current, active=false, connected=false, lastPing=0, lastStatus=0, category='unknown', lastTime=0, since=0, streak=0, alert='', previous='', pending, lastAlert=0, allowedAfter=0
   const send = (type,props={})=>window.postMessage({source:'planejamed-page',type:'focus:'+type,...props},location.origin)
   function cancel() { pending?.abort(); pending=null; alert='' }
   function save() {
@@ -20,7 +20,9 @@ const focusMonitor = (() => {
   }
   function publish() {
     const running = !!(active && getState().timer.running)
-    const value = current ? {running,changes:current.changes,alert,label:!getState().timer.running?'Foco pausado':!connected?'Extensão desconectada':!active?'Aguardando autorização':labels[category]} : null
+    const t=getState().timer
+    const value = current ? {running,enabled:true,connected,changes:current.changes,alert,label:!getState().timer.running?'Foco pausado':!connected?'Extensão desconectada':occupied?'Outra aula conectada':!active?'Conectando…':labels[category]}
+      : t.lesson || t.running ? {canStart:t.running,running:false,enabled:prefs.enabled,connected,changes:0,alert:'',label:prefs.enabled?'Foco pausado':connected?'Firefox conectado':'Foco desativado'} : null
     const serialized=JSON.stringify(value)
     if(previous===serialized) return
     previous=serialized
@@ -87,8 +89,15 @@ const focusMonitor = (() => {
   window.addEventListener('message',e=>{
     if(e.origin!==location.origin)return
     const m=e.data
-    if(e.source===parent && m?.type==='planejamed:focus-action' && current){
+    if(parent!==window && e.source===parent && m?.type==='planejamed:focus-action'){
+      if(m.action==='check') {
+        previous='';publish();send('hello')
+        if(current && !active)start()
+        return
+      }
+      if(m.action==='enable' && connected && getState().timer.running)return configure({enabled:true})
       if(m.action==='off') return configure({enabled:false})
+      if(!current)return
       if(m.action==='pause') return pauseTimer()
       if(['study','research','practice'].includes(m.action) && active) {
         tick()
@@ -109,6 +118,7 @@ const focusMonitor = (() => {
     if(m.status.stopped)return configure({enabled:false})
     lastStatus=Date.now()
     connected=!!m.status.connected
+    occupied=!!m.status.busy
     if(!current) {publish();window.dispatchEvent(new Event('pm-focus-change'));return}
     const wasActive=active
     tick()
@@ -144,7 +154,10 @@ const focusMonitor = (() => {
   window.addEventListener('pagehide',()=>{tick();save();send('end-session');cancel();active=false;lastTime=0})
   window.addEventListener('pageshow',sync)
   setInterval(()=>{
-    if(!current)return
+    if(!current){
+      if(getState().timer.running && Date.now()-lastPing>10000){lastPing=Date.now();send('hello');if(Date.now()-lastStatus>25000){connected=false;publish()}}
+      return
+    }
     const now=Date.now()
     if(now-lastStatus>25000){connected=active=false;cancel()}
     if(now-lastPing>=10000) {

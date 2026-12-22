@@ -468,6 +468,7 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
   },[messages,status,saveResults,saveQuestions,saveFinish])
   async function send(text:string,formPlan?:InitialPreferences) {
     if (!text.trim() || busy || requestInProgress.current) return
+    if(lesson)setChatLesson(lesson.id)
     requestInProgress.current=true;setPreparing(true);onBusy(true);setContextError('')
     try {
       const snapshot=await requestContext()
@@ -513,6 +514,15 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
       latest.parts.some(p=>p.type==='tool-showPlanForm'&&p.state==='output-available'&&(p.output as {ok?:boolean})?.ok)||
       (messages.length===2&&messages[0].parts.some(p=>p.type==='text'&&/^(como começamos hoje|quero montar meu primeiro cronograma)[?!. ]*$/i.test(p.text.trim()))))
   function submit(event:FormEvent<HTMLFormElement>) {event.preventDefault();void send(input)}
+  const [chatLesson,setChatLesson] = useState<string|null>(null)
+  const studying = !!lesson && chatLesson!==lesson.id
+  const materials = useMemo(()=>lesson ? messages.slice().reverse().flatMap(m=>m.parts.flatMap(readStudyCards))
+    .find(c=>c.date===lesson.date && c.index===lesson.index && c.subjectId===lesson.subjectId)?.sources : undefined,
+    [messages,lesson?.id,lesson?.date,lesson?.index,lesson?.subjectId])
+  useEffect(()=>{
+    const log=messagesRef.current
+    if(log && !studying) log.scrollTop=log.scrollHeight
+  },[studying])
   const welcome = !messages.length && !lesson && !busy && !contextError && !error
   const starters = requiresInitialPlan(context)
     ? ['Como começamos hoje?', 'Quero montar meu primeiro cronograma', 'Como funcionam as revisões?']
@@ -521,7 +531,7 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
     setInput(prompt)
     inputRef.current?.focus()
   }
-  return <div className={welcome ? 'mentor-panel mentor-start' : 'mentor-panel'}>
+  return <div className={welcome ? 'mentor-panel mentor-start' : studying ? 'mentor-panel studying' : 'mentor-panel'}>
     {reminder && schedule ? <section className="overdue-reminder" aria-label="Lembrete de estudos atrasados">
       <div className="overdue-reminder-header">
         <span className="overdue-reminder-icon" aria-hidden="true"><CalendarDays size={20}/></span>
@@ -537,7 +547,7 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
       </div>}
       {reminderResult?.state==='success' && <small className="overdue-feedback" role="status">{reminderResult.message}</small>}
     </section> : reminderResult?.state==='success' && <div className="overdue-resolved" role="status"><CheckCircle2 size={16} aria-hidden="true"/>{reminderResult.message}<button type="button" className="overdue-toggle" onClick={openSchedule}>Ver cronograma</button></div>}
-    <div hidden={welcome} tabIndex={0} ref={messagesRef} className="mentor-messages" role="log" aria-label="Conversa com o mentor" aria-live={busy ? 'off':'polite'}>
+    <div hidden={welcome||studying} tabIndex={0} ref={messagesRef} className="mentor-messages" role="log" aria-label="Conversa com o mentor" aria-live={busy ? 'off':'polite'}>
       {messages.map(message => <article key={message.id} className={`chat-message ${message.role==='user'?'from-user':'from-assistant'}`}>
         {message.parts.some(part=>part.type==='text'&&part.text.trim()) && (
           <div className="message-bubble">
@@ -564,7 +574,13 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
       {busy && <p className="thinking-indicator" role="status">{preparing && status==='ready'?'Consultando seu planejamento…':'Mentor preparando a resposta…'}</p>}
       {(contextError || error) && <p className="mentor-error" role="alert">{contextError || 'Não consegui responder. Verifique o AI Gateway e tente novamente.'}</p>}
     </div>
-    {lesson && <ActiveLessonCard lesson={lesson} disabled={lessonBusy} onCommand={onLessonCommand}/>}
+    {lesson && <div className="session-area">
+      <ActiveLessonCard lesson={lesson} disabled={lessonBusy} onCommand={onLessonCommand} sources={materials} expanded={studying}/>
+      <button type="button" className="session-switch" aria-expanded={!studying} onClick={()=>setChatLesson(studying?lesson.id:null)}>
+        {studying?<MessageCircle size={16}/>:<Timer size={16}/>}
+        {studying?'Ver conversa':'Voltar à aula'}
+      </button>
+    </div>}
     {lessonFeedback && <p className={`lesson-feedback ${lessonFeedback.ok?'success':'error'}`} role="status">{lessonFeedback.message}</p>}
     {welcome && <div className="mentor-intro">
       <h1>Vamos estudar com o <span>Mentor IA</span>?</h1>

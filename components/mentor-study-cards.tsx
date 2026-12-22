@@ -28,7 +28,7 @@ export function StudyBlockCard({card,context,lesson,disabled,onCommand}:{card:St
   </section>
 }
 
-export function ActiveLessonCard({lesson,disabled,onCommand}:{lesson:MentorLesson;disabled:boolean;onCommand:Action}) {
+export function ActiveLessonCard({lesson,disabled,onCommand,sources,expanded}:{sources?:unknown;expanded:boolean;lesson:MentorLesson;disabled:boolean;onCommand:Action}) {
   const checkpoint = lesson.status==='checkpoint'
   const percent = Math.min(100,Math.floor(lesson.elapsedSeconds/lesson.targetSeconds*100))
   const action = (value:'pause'|'resume'|'extend'|'finish'|'discard')=>onCommand({action:value,id:lesson.id})
@@ -38,11 +38,11 @@ export function ActiveLessonCard({lesson,disabled,onCommand}:{lesson:MentorLesso
       <div className="lesson-timer-reading"><span className="lesson-clock" aria-label={`Tempo estudado: ${clock(lesson.elapsedSeconds)}`}>{clock(lesson.elapsedSeconds)}</span><span>de {Math.floor(lesson.targetSeconds/60)} min</span></div>
     </div>
     <div className="lesson-progress" role="progressbar" aria-label="Tempo do bloco" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:`${percent}%`}}/></div>
-    <StudyResourceLinks subjectId={lesson.subjectId} discipline={lesson.discipline} officialOnly/>
+    <StudyResourceLinks subjectId={lesson.subjectId} discipline={lesson.discipline} sources={sources} officialOnly={!expanded}/>
     {checkpoint ? <div className="lesson-checkpoint-actions"><div role="status"><strong>Você terminou de estudar?</strong><span>O cronômetro está pausado até sua confirmação.</span></div><div className="lesson-buttons"><button type="button" className="lesson-primary" disabled={disabled} onClick={()=>action('finish')}><CheckCircle2 size={15} aria-hidden="true"/>Sim, terminei</button><button type="button" className="lesson-secondary" disabled={disabled || lesson.targetSeconds>=86400} onClick={()=>action('extend')}>Ainda não · +15 min</button></div></div>
       : <div className="lesson-control-row"><span className="lesson-state">{lesson.status==='running'?'Em andamento':'Pausado · retome quando quiser'}</span><div className="lesson-buttons">
         {lesson.status==='running'?<button className="lesson-secondary" disabled={disabled} type="button" onClick={()=>action('pause')}><Pause size={15} aria-hidden="true"/>Pausar</button>:<button className="lesson-primary" disabled={disabled} type="button" onClick={()=>action('resume')}><Play size={15} aria-hidden="true"/>Retomar</button>}
-        <button className="lesson-secondary" type="button" disabled={disabled} onClick={()=>action('finish')}>Concluir aula</button>
+        <button className="lesson-primary" type="button" disabled={disabled} onClick={()=>action('finish')}><CheckCircle2 size={16}/>Concluir aula</button>
         {lesson.status==='paused' && <button className="lesson-quiet" type="button" disabled={disabled} onClick={()=>{if(window.confirm('Descartar esta aula e o tempo ainda não registrado?')) action('discard')}}>Descartar</button>}
       </div></div>}
   </section>
