@@ -28,7 +28,6 @@ export function StudyFocus({frame}:{frame:RefObject<HTMLIFrameElement|null>}) {
     <button type="button" aria-expanded={expanded||!!focus.alert} onClick={()=>focus.alert?act('dismiss'):setExpanded(!expanded)}>
       {focus.label==='Foco ativo' ? <><NotebookPen aria-hidden="true" size={16} style={{display:'inline-block',verticalAlign:'-3px',marginRight:6}}/>Estou estudando</> : focus.label}{focus.enabled && <> · {focus.changes} {focus.changes===1?'troca':'trocas'}</>} ▾
     </button>
-    <button type="button" onClick={()=>act('off')}>Desativar</button>
     {(expanded||focus.alert)&&<div className="focus-menu">
       {!focus.connected ? <>
         <p>Abra a extensão PlanejaMed no Firefox e confira se este endereço está autorizado. Se acabou de instalar, recarregue a página e retome a aula.</p>
