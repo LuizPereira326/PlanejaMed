@@ -89,28 +89,30 @@
 .suggestion > svg { flex: 0 0 auto; color: var(--study-muted); }
 .suggestion-icon { color: var(--study-teal-deep); border-radius: 6px; background: var(--study-tint); display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; }
 .suggestion:hover { border-color: var(--study-teal); background: var(--study-paper); }
+.mentor-main:has(.mentor-panel:not(.mentor-start,.studying)) {
+  background:color-mix(in srgb,var(--study-paper) 52%,var(--study-surface));
+}
 .chat-message { min-width:0; margin-bottom:24px; }
 .chat-message:last-child { margin-bottom:0; }
 .message-bubble {
-  border:1px solid color-mix(in srgb,var(--study-teal) 14%,var(--study-line));
-  padding:15px 19px 16px;
-  box-shadow:0 2px 5px color-mix(in srgb,var(--study-ink) 4%,transparent);
+  background:var(--study-surface); border:1px solid var(--study-line);
+  padding:16px 20px; border-radius:6px 18px 18px;
+  box-shadow:0 2px 5px #122f2b08,0 5px 16px #122f2b03;
 }
 .from-user { width:fit-content; min-width:min(110px,70%); max-width:70%; margin-left:auto; }
-.from-user .message-bubble { background:var(--study-tint); border-radius:20px 20px 5px 20px; padding:12px 17px; }
+.from-user .message-bubble {
+  background:color-mix(in srgb,var(--study-tint) 40%,var(--study-surface));
+  border-radius:18px 6px 18px 18px; padding:13px 17px; box-shadow:none;
+}
 .from-user .message-text { white-space:pre-wrap; }
 .from-assistant { max-width:700px; }
-.from-assistant .message-bubble {
-  background:color-mix(in srgb,var(--study-tint) 38%,var(--study-surface));
-  border-left:3px solid var(--study-teal); border-radius:5px 18px 18px 18px;
-}
 .from-assistant .message-bubble + * { margin-top:14px; }
 .message-author {
   display:flex; align-items:center; gap:7px; color:var(--study-teal-deep);
-  font-size:13px; font-weight:700; margin-bottom:7px; line-height:1.35;
+  font-size:13px; font-weight:700; margin-bottom:8px; line-height:1.35;
 }
-.from-user .message-author { font-size:12px; margin-bottom:4px; }
-.message-text { overflow-wrap:anywhere; font-size:16px; line-height:1.65; text-wrap:pretty; }
+.from-user .message-author { font-size:12px; font-weight:650; color:var(--study-muted); margin-bottom:5px; }
+.message-text { overflow-wrap:anywhere; font-size:16px; line-height:1.62; text-wrap:pretty; }
 .message-text > * { margin:0; }
 .message-text > * + * { margin-top:.65em; }
 .message-text strong,.message-text h3 { font-weight:700; }
@@ -227,12 +229,20 @@
 @media(max-width:520px){.mentor-schedule-proposal{padding:12px}.proposal-rows li{align-items:flex-start;flex-wrap:wrap}.proposal-confirm{width:100%}}
 
 /* A persistent, compact reminder is separate from the chat history. */
-.overdue-reminder{flex:0 0 auto;margin:12px 0 0;padding:12px 14px;border:1px solid color-mix(in srgb,var(--study-teal) 30%,var(--study-line));border-radius:12px;background:var(--study-surface);min-width:0}
-.overdue-reminder-header{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
-.overdue-reminder-icon{display:grid;place-items:center;flex:0 0 36px;height:36px;background:var(--study-tint);color:var(--study-teal-deep);border-radius:9px}
-.overdue-reminder-copy{flex:1 1 185px;min-width:0;display:grid;gap:4px}
-.overdue-reminder-copy strong{font-size:14px;font-weight:700;color:var(--study-ink)}
-.overdue-reminder-copy small,.overdue-feedback{font-size:12px;line-height:1.45;color:var(--study-muted)}
+.overdue-reminder {
+  flex:none; min-width:0; margin:12px 0 0; padding:13px 16px;
+  background:var(--study-surface); border:1px solid var(--study-line); border-radius:14px;
+  box-shadow:0 3px 10px #122f2b08;
+}
+.overdue-reminder-header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.overdue-reminder-icon {
+  display:grid; place-items:center; flex:0 0 38px; height:38px; border-radius:10px;
+  background:var(--study-paper); border:1px solid var(--study-line); color:var(--study-teal-deep);
+}
+.overdue-reminder-copy { flex:1 1 185px; min-width:0; display:grid; gap:3px; }
+.overdue-reminder-copy strong { font-size:15px; font-weight:650; line-height:1.35; color:var(--study-ink); }
+.overdue-reminder-copy small,.overdue-feedback { font-size:13px; line-height:1.45; color:var(--study-muted); }
+.overdue-reminder-header .overdue-toggle { min-height:38px; padding-inline:13px; font-size:13px; border-radius:9px; box-shadow:0 1px 3px #122f2b09; }
 .overdue-toggle,.overdue-alternative{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--study-teal-deep);background:var(--study-surface);border:1px solid var(--study-line);border-radius:7px;padding:7px 10px;font-size:12px;font-weight:650;cursor:pointer}
 .overdue-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
 .overdue-toggle:hover,.overdue-alternative:hover{background:var(--study-tint)}
@@ -242,7 +252,15 @@
 .overdue-feedback{display:block;margin-top:8px;color:var(--study-teal-deep)}
 .overdue-resolved{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;padding:10px;border-radius:8px;background:var(--study-tint);color:var(--study-teal-deep);font-size:12px}
 .overdue-resolved .overdue-toggle{margin-left:auto}
-@media(max-width:520px){.overdue-reminder{padding:10px}.overdue-reminder-header .overdue-toggle{margin-left:auto}.overdue-reminder-details{max-height:33vh}}
+@media(max-width:520px) {
+  .overdue-reminder { padding:11px 12px; margin-top:6px; }
+  .overdue-reminder-header { display:grid; grid-template-columns:32px minmax(0,1fr); gap:6px 10px; align-items:start; }
+  .overdue-reminder-icon { height:32px; }
+  .overdue-reminder-copy strong { font-size:14px; }
+  .overdue-reminder-copy small { font-size:12px; }
+  .overdue-reminder-header .overdue-toggle { grid-column:2; justify-self:start; min-height:34px; padding:4px 10px; }
+  .overdue-reminder-details { max-height:33vh; }
+}
 
 /* Study links share the card's palette and preserve the current timer controls. */
 .study-resource-list { display:grid; gap:6px; margin:10px 0 12px; min-width:0; }
@@ -731,34 +749,44 @@
   .writing-step ~ footer .lesson-primary { flex:1.5; font-size:12px; padding-inline:6px; gap:4px; }
 }
 
-.from-user:has(.form-receipt) { width:min(100%,570px); max-width:100%; }
-.form-receipt { white-space:normal; font-size:14px; line-height:1.45; }
+.from-user:has(.form-receipt) { width:min(100%,580px); max-width:100%; }
+.from-user .message-bubble:has(.form-receipt) {
+  background:var(--study-surface); padding:15px 17px 8px;
+  box-shadow:0 2px 6px #122f2b08;
+}
+.form-receipt { white-space:normal; font-size:14px; line-height:1.45; font-variant-numeric:tabular-nums; }
 .form-receipt table {
   width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0;
-  background:var(--study-surface); border:1px solid var(--study-line); border-radius:12px; overflow:hidden;
+  background:color-mix(in srgb,var(--study-paper) 64%,var(--study-surface));
+  border:1px solid var(--study-line); border-radius:12px; overflow:hidden;
 }
-.form-receipt caption { text-align:left; font-size:17px; font-weight:700; padding-bottom:10px; letter-spacing:-.02em; }
-.form-receipt :is(th,td) { text-align:left; padding:12px; vertical-align:middle; }
+.form-receipt caption { text-align:left; font-size:18px; font-weight:650; padding-bottom:11px; letter-spacing:-.025em; }
+.form-receipt :is(th,td) { text-align:left; padding:12px 13px; vertical-align:middle; }
 .form-receipt th { width:40%; font-weight:600; }
-.form-receipt th span { display:flex; align-items:center; gap:8px; }
+.form-receipt th span { display:flex; align-items:center; gap:9px; }
 .form-receipt svg { flex:none; color:var(--study-teal-deep); }
 .form-receipt tbody + tbody tr:first-child > * { border-top:1px solid var(--study-line); }
-.form-receipt .receipt-detail { background:var(--study-paper); font-size:13px; }
-.form-receipt .receipt-detail > * { padding-block:7px; }
+.form-receipt .receipt-detail { background:var(--study-surface); font-size:13px; }
+.form-receipt .receipt-detail > * { padding-block:7px; vertical-align:top; }
 .form-receipt .receipt-detail th { font-weight:500; color:var(--study-muted); }
 .form-receipt button {
-  display:flex; width:100%; justify-content:center; align-items:center; gap:5px;
-  padding:12px 0 2px; background:transparent; border:0; color:var(--study-teal-deep); font:inherit; font-weight:600; cursor:pointer;
+  display:flex; width:100%; min-height:44px; margin-top:4px; justify-content:center; align-items:center; gap:6px;
+  padding:6px; border-radius:9px; background:transparent; border:0; color:var(--study-teal-deep); font:inherit; font-weight:600; cursor:pointer;
 }
 .form-receipt button svg { transform:rotate(90deg); }
 .form-receipt button[aria-expanded=true] svg { transform:rotate(-90deg); }
-.form-receipt button:hover { text-decoration:underline; }
-@media(max-width:500px) {
-  .from-user .message-bubble:has(.form-receipt) { padding:12px 9px; }
+.form-receipt button:hover { background:var(--study-paper); }
+.form-receipt button:focus-visible { outline:2px solid var(--study-teal); }
+@media(max-width:540px) {
+  .from-user .message-bubble:has(.form-receipt) { padding:13px 12px 5px; }
   .form-receipt { font-size:13px; }
-  .form-receipt :is(th,td) { padding:10px 7px; }
-  .form-receipt th { width:45%; }
-  .form-receipt th svg { display:none; }
+  .form-receipt :is(th,td) { padding:10px 8px; }
+  .form-receipt th { width:47%; }
+  .form-receipt th span { gap:6px; }
+  .form-receipt caption { font-size:17px; }
+}
+@media(max-width:380px) {
+  .form-receipt th span svg { display:none; }
 }
 
 .from-assistant .message-text h3 {
