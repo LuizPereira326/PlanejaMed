@@ -2009,7 +2009,14 @@ function Dashboard({ navigate }) {
   const today = todayISO();
   const day = useMemo(() => buildDay(s, today), [s]);
   const name = s.settings.name;
-  const hour = new Date().getHours();
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const update = () => setHour(new Date().getHours());
+    const id = setInterval(update, 60000);
+    window.addEventListener('focus', update);
+    return () => {clearInterval(id);window.removeEventListener('focus', update)};
+  }, []);
+  const period = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'night';
   const greet = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   const dateLabel = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const donePct = (g.done / g.total) * 100;
@@ -2019,18 +2026,33 @@ function Dashboard({ navigate }) {
 
 
   return html`
-    <div class="hero-greet dashboard-heading">
+    <div class="hero-greet dashboard-heading" data-period=${period}>
+      <svg class="sky-lines" aria-hidden="true" viewBox="0 0 580 240" preserveAspectRatio="none" fill="none">
+        <defs>
+          <linearGradient id="sky-ribbon" x1="0%" x2="100%"><stop stopColor="currentColor" stopOpacity="0"/><stop offset=".68" stopColor="currentColor" stopOpacity=".7"/><stop offset="1" stopColor="currentColor" stopOpacity=".22"/></linearGradient>
+        </defs>
+        <g stroke="url(#sky-ribbon)" strokeWidth=".85">
+          <path d="M0 240 C310 240 368 180 580 105"/>
+          <path d="M120 235 Q340 235 450 181 T610 153"/>
+          <path d="M100 -20 C170 180 406 163 620 93"/>
+          <path d="M270 265 Q450 163 600 173"/>
+        </g>
+        <g fill="currentColor">
+          <path d="M339 53l1.6 6.4L347 61l-6.4 1.6L339 69l-1.6-6.4L331 61l6.4-1.6zM509 155l1.2 4.8L515 161l-4.8 1.2L509 167l-1.2-4.8L503 161l4.8-1.2z"/>
+          <circle cx="183" cy="145" r="1.3"/><circle cx="308" cy="185" r="1.5"/><circle cx="475" cy="29" r="1.1"/><circle cx="222" cy="46" r="1.4"/><circle cx="144" cy="83" r=".9"/>
+        </g>
+      </svg>
       <div class="dashboard-heading-copy">
         <p class="dashboard-date">${Icon('calendar', 15)} ${scheduleStartOf(s) ? dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1) : 'Estudo não iniciado'}</p>
         <h1>${greet}${name ? ', ' + name : ''}</h1>
-        <div class="sub">${!scheduleStartOf(s) ? (initialPlanNeeded(s)?'Organize seu plano com o Mentor IA antes de começar.':'Cronograma aprovado. Inicie uma atividade quando estiver pronto.') : day.dow === 0 && !day.items.length ? 'Seu dia de descanso.' : daily.total === daily.done ? 'Todas as atividades de hoje concluídas.' : `${daily.total - daily.done} atividades restantes no seu plano de hoje.`}</div>
+        <div class="sub">${!scheduleStartOf(s) ? (initialPlanNeeded(s)?'Organize seu plano com o Mentor IA antes de começar.':'Cronograma aprovado. Inicie uma atividade quando estiver pronto.') : day.dow === 0 && !day.items.length ? 'Seu dia de descanso.' : daily.total === daily.done ? 'Todas as atividades de hoje concluídas.' : `${daily.total - daily.done} ${daily.total - daily.done===1?'atividade restante':'atividades restantes'} no seu plano de hoje.`}</div>
       </div>
       <div class="dashboard-heading-mark" aria-hidden="true">${Icon(hour < 18 ? 'sun' : 'moon', 32)}</div>
     </div>
 
     <${ReorgBanner}/>
 
-    <div class="dashboard-kpis dashboard-kpis-top" aria-label="Resumo de desempenho">
+    <div class="dashboard-kpis dashboard-kpis-top" style=${{'--writing-pct':(g.essaysTotal ? 100*g.essaysDone/g.essaysTotal : 0)+'%'}} aria-label="Resumo de desempenho">
           <${Kpi} icon="clock" label="Horas estudadas" value=${fmtMin(g.minutesTotal)} extra="tempo efetivo"/>
           <${Kpi} icon="flame" label="Sequência" value=${`${g.streak} ${g.streak === 1 ? 'dia' : 'dias'}`} extra="dias estudados seguidos"/>
           <${Kpi} icon="checklist" label="Questões" value=${g.questions.toLocaleString('pt-BR')} extra=${g.acc != null ? `taxa de acertos: ${g.acc}%` : 'sem registros'} color=${'var(--info)'}/>
@@ -2040,6 +2062,7 @@ function Dashboard({ navigate }) {
     <div class="dashboard-grid">
       <section class="dashboard-primary" aria-label="Plano do dia e atividades">
         <div class="card day-plan">
+          <div class="plan-summary">
           <div class="day-plan-header">
             <h2>Estudo de hoje</h2>
             <${Btn} size="sm" icon="calendar" onClick=${() => navigate('/cronograma')}>Ver semana<//>
@@ -2050,6 +2073,7 @@ function Dashboard({ navigate }) {
           </div>
           <div role="progressbar" aria-label="Atividades de hoje concluídas" aria-valuemin=${0} aria-valuemax=${100} aria-valuenow=${daily.percent}>
             <${Progress} pct=${daily.percent} thick=${true}/>
+          </div>
           </div>
           <div class="study-agenda">
             ${day.dow === 0 && !day.items.length ? html`<${Empty} icon="heart" title="Domingo — descanso">${'O Planejativo reserva o domingo para descanso. Aproveite para recarregar!'}<//>`
@@ -2062,9 +2086,12 @@ function Dashboard({ navigate }) {
       <aside class="dashboard-secondary" aria-label="Progresso e revisões">
         <div class="card card-pad">
           <div class="card-title">${Icon('grad', 15)} Progresso do cronograma</div>
-          <div class="schedule-progress"><strong class="mono">${g.done}<span> / ${g.total}</span></strong><span class="small muted">${Math.round(donePct)}%</span></div>
-          <${Progress} pct=${donePct} thick=${true}/>
-          <p class="small muted" style=${{ marginTop: '10px' }}>${g.pending} pendentes · ${g.doing} em andamento</p>
+          <div class="plan-totals">
+            <div class="plan-dial mono" style=${{'--complete':donePct+'%'}}><strong>${Math.round(donePct)}%</strong></div>
+            <div><div class="schedule-progress"><strong class="mono">${g.done}<span> / ${g.total}</span></strong></div>
+              <div class="small muted">${g.pending} pendentes</div><div class="small muted">${g.doing} em andamento</div>
+            </div>
+          </div>
         </div>
         <div class="card card-pad">
           <div class="card-title">${Icon('chart', 14)} Progresso por disciplina</div>
@@ -2072,13 +2099,9 @@ function Dashboard({ navigate }) {
         </div>
         <div class="card card-pad">
           <div class="card-title">${Icon('repeat', 14)} Revisões</div>
-          <div class="row wrap" style=${{ gap: '8px' }}>
-            <span class="badge warn">${buckets.hoje.length} hoje</span>
-            <span class=${'badge ' + (buckets.atrasadas.length ? 'bad' : 'muted')}>${buckets.atrasadas.length} atrasadas</span>
-            <span class="badge muted">${buckets.proximas.length} agendadas</span>
-            <span class="badge ok">${buckets.concluidas.length} concluídas</span>
+          <div class="review-counts">
+            ${[['Hoje',buckets.hoje],['Atrasadas',buckets.atrasadas],['Agendadas',buckets.proximas],['Concluídas',buckets.concluidas]].map(([title,items])=>html`<div key=${title} class=${title==='Atrasadas' && items.length?'late':''}><span>${title}</span><strong class="mono">${items.length}</strong></div>`)}
           </div>
-          <div class="divider"></div>
           <${Btn} size="sm" icon="arrowR" onClick=${() => navigate('/revisoes')}>Abrir painel de revisões<//>
         </div>
       </aside>
