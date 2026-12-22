@@ -543,9 +543,9 @@ html[data-theme="dark"] .flashcard-create {
 .dashboard-date {display:flex;align-items:center;gap:8px;color:#cee2de;font-size:13px;font-weight:400;line-height:1.45;margin:0 0 12px}
 .dashboard-date svg {flex:none}
 .dashboard-heading h1 {
-  font-family:Georgia,"Liberation Serif","Times New Roman",serif;
-  font-size:clamp(34px,3vw,44px);font-weight:400;line-height:1.12;
-  color:#fffdf7;margin:0 0 10px;letter-spacing:-.025em;text-wrap:balance;
+  font-family:inherit;
+  font-size:clamp(32px,2.8vw,40px);font-weight:600;line-height:1.15;
+  color:#fffdf7;margin:0 0 10px;letter-spacing:-.035em;text-wrap:balance;
 }
 .dashboard-heading .sub {color:#e0ebe8;font-size:15px;font-weight:400;line-height:1.55;text-wrap:balance;max-width:min(76ch,72%)}
 .dashboard-heading-mark {
@@ -627,10 +627,10 @@ html:not([data-theme="dark"]):has(.dashboard-kpis-top) {--bg:#eef2f1}
 .reorg-banner .reorg-banner-actions {margin:0}
 .reorg-banner .btn.primary {
   min-height:42px;justify-content:center;padding:9px 15px;white-space:normal;text-align:center;
-  background-color:#505254;border-color:#454749;color:#fff;border-radius:9px;
+  background-color:#606264;border-color:#56585a;color:#fff;border-radius:9px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.24' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.reorg-banner .btn.primary:hover {background-color:#3e4042;filter:none}
+.reorg-banner .btn.primary:hover {background-color:#505254;filter:none}
 .reorg-banner .btn.primary:focus-visible {outline:2px solid #126255;outline-offset:3px}
 @media(max-width:960px) {
   .reorg-banner {grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:16px}
