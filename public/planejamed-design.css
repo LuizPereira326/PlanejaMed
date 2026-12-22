@@ -552,6 +552,19 @@ html[data-theme="dark"] .flashcard-create {
   background:color-mix(in srgb,var(--sky) 9%,var(--horizon));
   border:1px solid #e4fffa42;color:var(--sky);
 }
+.dashboard-heading[data-period="night"] .dashboard-heading-mark {
+  color:#075650;
+  border-color:#e4fff7cc;
+  background:radial-gradient(circle at 38% 32%,#defff6,#a9f1e2 68%,#7ad9cd);
+  box-shadow:inset 0 0 10px #fff9,0 0 0 5px #d6fff52b,0 0 0 11px #9cffe616,
+    0 0 26px 6px #6bffe970,0 0 78px 22px #20d9bc44;
+}
+@media(max-width:540px){
+  .dashboard-heading[data-period="night"] .dashboard-heading-mark {
+    box-shadow:inset 0 0 6px #fffb,0 0 0 4px #d6fff526,0 0 0 8px #9cffe614,
+      0 0 24px 5px #53ffde59;
+  }
+}
 .dashboard-heading-mark svg {width:49%;height:auto;stroke-width:1.65}
 .dashboard-kpis.dashboard-kpis-top {gap:14px;margin-bottom:22px}
 .dashboard-kpis-top .kpi {--hue:#3278ac;position:relative;overflow:hidden;
