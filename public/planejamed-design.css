@@ -72,40 +72,49 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 /* Daily agenda — independent activity cards on one clear study surface. */
 .day-plan { padding: 0; min-width: 0; background: transparent; border: 0; box-shadow: none; }
 .goal-panel h2 { font-size: 19px; line-height: 1.25; letter-spacing: -.025em; }
-.study-agenda {display:grid;gap:14px;margin-top:16px;container-type:inline-size}
+.study-agenda {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:18px;container-type:inline-size}
 .dashboard-activity {
-  --ink:color-mix(in srgb,var(--activity-color) 47%,var(--text));
-  display:grid;grid-template-columns:56px minmax(0,1fr);align-items:start;
-  gap:8px 16px;position:relative;min-width:0;padding:19px 20px 14px;margin:0;
-  border:1px solid var(--border);border-left:4px solid var(--activity-color);
-  border-radius:15px;background:var(--surface);box-shadow:0 3px 10px #092f3406;
+  --ink:color-mix(in srgb,var(--activity-color) 53%,var(--text));
+  --tint:color-mix(in srgb,var(--activity-color) 8%,var(--surface));
+  display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start;
+  gap:7px 14px;position:relative;min-width:0;padding:20px;margin:0;
+  border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 2px 4px #102b3406;
 }
-.dashboard-activity:hover {border-color:var(--border2);border-left-color:var(--activity-color)}
-.dashboard-activity.is-current {
-  border-color:color-mix(in srgb,var(--activity-color) 38%,var(--border));border-left-color:var(--activity-color);
-  background:linear-gradient(105deg,color-mix(in srgb,var(--activity-color) 5%,var(--surface)),var(--surface) 80%);
-}
+.dashboard-activity::before {content:"";position:absolute;inset:12px auto 12px 0;width:3px;border-radius:3px;background:var(--activity-color)}
+.dashboard-activity:hover {border-color:var(--border2);box-shadow:0 4px 12px #102b340b}
+.dashboard-activity.is-current {border-color:var(--activity-color);box-shadow:0 0 0 .5px var(--activity-color),0 6px 16px color-mix(in srgb,var(--activity-color) 10%,transparent)}
 .dashboard-activity.done,.dashboard-activity.skipped {opacity:1}
-.dashboard-activity.done .t-title {text-decoration:none}
 .dashboard-activity.skipped .activity-topic {text-decoration:line-through;color:var(--muted)}
-.activity-symbol {grid-row:1/3;display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:15px;background:color-mix(in srgb,var(--activity-color) 12%,var(--surface));color:color-mix(in srgb,var(--activity-color) 70%,var(--text))}
-.activity-meta {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;min-width:0}
-.activity-time {display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-width:0}
-.activity-time .t-time {display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:550;min-width:0;white-space:nowrap}
-.activity-duration,.activity-current,.activity-state {display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:7px;background:var(--surface2);color:var(--muted);font-size:12px;font-weight:550;line-height:1.5;white-space:nowrap}
-.activity-current,.done .activity-state {border-radius:20px;background:var(--accent-soft);color:var(--accent-hi);font-weight:650}
-.activity-current:before {content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.activity-symbol {grid-row:1/3;display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:11px;background:var(--tint);color:var(--ink)}
+.activity-symbol svg {width:19px;height:19px}
+.activity-meta,.activity-time {display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;min-width:0}
+.activity-meta {justify-content:space-between}
+.activity-hours {display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
+.activity-duration,.activity-current,.activity-state,.activity-discipline {display:inline-flex;align-items:center;gap:5px;padding:3px 6px;border-radius:5px;background:var(--surface2);color:var(--muted);font-size:11.5px;font-weight:550;line-height:1.35}
+.activity-discipline,.activity-current {color:var(--ink);background:var(--tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--activity-color) 19%,transparent);font-weight:650}
+.activity-current,.activity-state {border-radius:16px;padding-inline:10px}
+.done .activity-state {background:var(--accent-soft);color:var(--accent-hi)}
+.activity-current:before {content:"";width:6px;height:6px;border-radius:50%;background:var(--activity-color)}
 .activity-details {min-width:0;grid-column:2}
-.activity-discipline {color:var(--ink);font-size:14px;font-weight:650;margin-bottom:3px}
-.activity-discipline .t-title {color:inherit;font-size:inherit;font-weight:inherit}
-.activity-topic {font-size:17px;font-weight:650;line-height:1.35;color:var(--text);overflow-wrap:anywhere;letter-spacing:-.02em}
-.activity-unit {font-size:13px;color:var(--muted);margin-top:3px}
-.activity-actions {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:9px;min-width:0;margin-top:7px;padding-top:13px;border-top:1px solid var(--border)}
-.activity-actions .btn {min-height:37px;border-radius:9px;font-size:13px;padding-inline:14px;white-space:normal}
+.activity-topic {font-size:16px;font-weight:650;line-height:1.35;color:var(--text);overflow-wrap:anywhere;letter-spacing:-.02em}
+.activity-unit {font-size:12.5px;color:var(--muted);margin-top:3px}
+.activity-actions {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:9px;min-width:0;margin-top:8px;padding-top:14px;border-top:1px solid var(--surface2)}
+.activity-actions .btn {min-height:34px;border-radius:11px;font-size:12.5px;padding:6px 14px;white-space:normal}
+.activity-actions .btn.primary svg {fill:currentColor;width:12px;height:12px}
+@container (min-width:600px) {
+  .dashboard-activity {margin-left:104px}
+  .activity-hours {position:absolute;right:calc(100% + 54px);top:16px;display:grid;justify-items:end;font-size:11px;line-height:1.3}
+  .activity-hours svg,.activity-hours span {display:none}
+  .activity-hours time:first-of-type {color:var(--text);font-size:12.5px;font-weight:600}
+  .activity-hours::after {content:"";position:absolute;right:-32px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--border2)}
+  .is-current .activity-hours::after {background:var(--activity-color)}
+  .done .activity-hours::after {background:var(--accent)}
+  .dashboard-activity:not(:last-child)::after {content:"";position:absolute;left:-28px;top:34px;height:100%;width:1px;background:var(--border)}
+}
 .dashboard-activity:is(.done,.skipped) .activity-actions {justify-content:flex-end}
 .dashboard-activity.done .activity-actions:before {content:"";height:4px;width:min(28%,140px);background:var(--accent);border-radius:6px;margin-right:auto}
 .activity-more { position: relative; flex: 0 0 auto; margin-left: auto; }
-.activity-more-trigger { border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); cursor: pointer; display: grid; place-items: center; height: 37px; width: 38px; list-style: none; }
+.activity-more-trigger { border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); cursor: pointer; display: grid; place-items: center; height: 34px; width: 34px; list-style: none; }
 .activity-more-trigger:hover, .activity-more[open] .activity-more-trigger { background: var(--surface2); color: var(--text); border-color: var(--border2); }
 .activity-more-trigger::-webkit-details-marker { display: none; }
 .activity-more-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -665,10 +674,8 @@ html:not([data-theme="dark"]):has(.dashboard-kpis-top) {--bg:#eef2f1}
 @container (max-width:500px) {
   .dashboard-activity {padding:15px 14px;grid-template-columns:40px minmax(0,1fr);gap:8px 11px}
   .activity-symbol {grid-row:1;align-self:center;border-radius:11px}
-  .activity-symbol svg {width:22px;height:22px}
   .activity-details {grid-column:1/-1}
   .activity-topic {font-size:16px}
-  .activity-time .t-time {font-size:12px}
   .activity-duration,.activity-state,.activity-current {font-size:11px;padding:3px 7px}
   .activity-time {gap:6px}
   .activity-actions .btn {padding-inline:10px;min-height:40px}

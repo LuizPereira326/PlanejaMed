@@ -2301,7 +2301,8 @@ const TodayItem = ({ item, isCurrent, navigate }) => {
       <div class="activity-symbol" aria-hidden="true">${Icon(activityIcons[item.label] || (item.kind==='retake'?'rotate':'book'), 29, {strokeWidth:1.65})}</div>
       <div class="activity-meta">
         <div class="activity-time">
-          <span class="t-time mono">${Icon('clock',14)} ${hh(item.start)}–${hh(item.end)}</span>
+          <span class="activity-discipline">${item.label}</span>
+          <span class="activity-hours mono">${Icon('clock',12)}<time>${hh(item.start)}</time><span>–</span><time>${hh(item.end)}</time></span>
           <span class="activity-duration">${duration}</span>
         </div>
         ${item.skip ? html`<span class="activity-state">${Icon('skip',14)} Pulada</span>`
@@ -2309,7 +2310,6 @@ const TodayItem = ({ item, isCurrent, navigate }) => {
           : isCurrent && html`<span class="activity-current">Próximo</span>`}
       </div>
       <div class="activity-details">
-        <div class="activity-discipline"><span class="t-title">${item.label}</span></div>
         <div class="activity-topic">${isPendingTopic ? subj.printed + ' ' : ''}${title}</div>
         ${subj && subj.unit && html`<div class="activity-unit">${subj.unit}</div>`}
       </div>
