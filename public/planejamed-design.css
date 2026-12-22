@@ -293,11 +293,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .dashboard-heading h1 { font-size: clamp(26px, 3vw, 34px); line-height: 1.2; font-weight: 700; letter-spacing: -.04em; margin: 0 0 5px; overflow-wrap: anywhere; }
 .dashboard-heading .sub { color: var(--muted); font-size: 13px; }
 .dashboard-heading-mark { color: var(--accent-hi); display: grid; place-items: center; flex: 0 0 60px; height: 60px; background: var(--accent-soft); border-radius: 50%; }
-.dashboard-kpis.dashboard-kpis-top { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-bottom: 22px; }
-.dashboard-kpis-top .kpi { min-width: 0; min-height: 112px; display: flex; flex-direction: column; justify-content: space-between; border-radius: 10px; box-shadow: none; }
-.dashboard-kpis-top .k-label { display: flex; gap: 6px; align-items: center; font-size: 13px; line-height: 1.3; }
-.dashboard-kpis-top .k-value { font-size: clamp(22px, 2.5vw, 28px); overflow-wrap: anywhere; }
-.dashboard-kpis-top .k-extra { line-height: 1.35; }
 .dashboard-grid .dashboard-secondary .card { box-shadow: none; }
 /* Flashcard creation: scope layout and interaction tokens to the inline panel. */
 .flashcard-create {
@@ -390,8 +385,7 @@ html[data-theme="dark"] .flashcard-create {
 .fc-preview-card { display: grid; gap: 7px; background: var(--surface2); padding: 12px; border: 1px solid var(--border); border-radius: 8px; min-width: 0; }
 .fc-preview-card textarea { width: 100%; min-height: 50px; }
 .fc-error { color: var(--bad); background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 20%, var(--border)); border-radius: 7px; padding: 10px; margin: 0; font-size: 12px; }
-@media(max-width: 1080px) { .dashboard-kpis.dashboard-kpis-top { grid-template-columns: repeat(2, minmax(0,1fr)); } }
-@media(max-width: 760px) { .dashboard-heading { padding: 15px 17px; gap: 12px; } .dashboard-heading-mark { flex-basis: 42px; height: 42px; } .dashboard-heading-mark svg { width: 23px; height: 23px; } .dashboard-kpis.dashboard-kpis-top { margin-bottom: 15px; gap: 9px; } .dashboard-kpis-top .kpi { min-height: 98px; padding: 12px; } .dashboard-kpis-top .k-label { font-size: 12px; } }
+@media(max-width: 760px) { .dashboard-heading { padding: 15px 17px; gap: 12px; } .dashboard-heading-mark { flex-basis: 42px; height: 42px; } .dashboard-heading-mark svg { width: 23px; height: 23px; } }
 
 /* Questions and performance: full-width metric strip, balanced analysis, consolidated history. */
 .questions-page { container: questions / inline-size; min-width: 0; }
@@ -567,19 +561,17 @@ html[data-theme="dark"] .flashcard-create {
   }
 }
 .dashboard-heading-mark svg {width:49%;height:auto;stroke-width:1.65}
-.dashboard-kpis.dashboard-kpis-top {gap:14px;margin-bottom:22px}
+.dashboard-kpis.dashboard-kpis-top {gap:1px;background:var(--border);border:1px solid var(--border);border-radius:11px;overflow:hidden;margin-bottom:20px}
+.dashboard-kpis-top .kpi {position:relative;min-width:0;border:0;border-radius:0;box-shadow:none;background:var(--surface);padding:16px 20px;font-variant-numeric:tabular-nums}
+.dashboard-kpis-top .k-label {display:flex;align-items:center;gap:8px;color:var(--text);font-size:13px;line-height:1.3;font-weight:500}
+.dashboard-kpis-top .k-label span {display:grid;place-items:center;flex:none}
+.dashboard-kpis-top .k-label svg {width:15px;height:15px;stroke-width:1.8}
+.dashboard-kpis-top [data-active=true] .k-label svg {color:var(--accent-hi)}
+.dashboard-kpis-top .k-value {font-size:28px;font-weight:700;line-height:1.1;letter-spacing:-.035em;margin:7px 0 5px;overflow-wrap:anywhere}
+html:not([data-theme="dark"]) .dashboard-kpis-top .k-value {color:#111827}
+.dashboard-kpis-top .k-value small {font-size:13px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.dashboard-kpis-top .k-extra {font:11.5px/1.35 ui-monospace,Consolas,monospace;letter-spacing:-.025em}
 html:not([data-theme="dark"]):has(.dashboard-kpis-top) {--bg:#eef2f1}
-.dashboard-kpis-top .kpi {position:relative;overflow:hidden;padding:clamp(16px,1.5vw,21px);
-  border-radius:12px;background:var(--surface);border:1px solid var(--border);box-shadow:none;font-variant-numeric:tabular-nums}
-.dashboard-kpis-top .k-label {gap:9px;font-size:14px;color:var(--text);font-weight:600}
-.dashboard-kpis-top .k-label span {display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;background:var(--surface2)}
-.dashboard-kpis-top [data-active=true] .k-label span {color:var(--accent-hi)!important;background:var(--accent-soft)}
-.dashboard-kpis-top [data-active=false] .k-value {color:var(--muted)}
-html:not([data-theme="dark"]) .dashboard-kpis-top [data-active=true] .k-value {color:#0f172a}
-.dashboard-kpis-top .k-label svg {width:18px;height:18px;stroke-width:1.85}
-.dashboard-kpis-top .k-value {font-size:clamp(28px,2.4vw,36px);font-weight:720;line-height:1.15;letter-spacing:-.035em;margin:13px 0 5px;font-variant-numeric:tabular-nums}
-.dashboard-kpis-top .k-value small {font-size:.5em;font-weight:500;letter-spacing:-.01em;color:var(--muted)}
-.dashboard-kpis-top .k-extra {font-size:13px}
 .dashboard-kpis-top .kpi:last-child:after {content:"";position:absolute;inset:auto 0 0;height:4px;background:linear-gradient(to right,var(--accent) var(--writing-pct),transparent var(--writing-pct))}
 .plan-summary,.dashboard-grid .dashboard-secondary>.card {
   background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;
@@ -646,19 +638,15 @@ html:not([data-theme="dark"]) .dashboard-kpis-top [data-active=true] .k-value {c
 }
 @media(max-width:1100px){
   .dashboard-grid .dashboard-secondary>.card,.plan-summary {padding:16px}
-  .dashboard-kpis.dashboard-kpis-top {gap:12px}
 }
 @media(max-width:760px){
   .dashboard-heading {padding:23px;min-height:176px;border-radius:18px;margin-bottom:14px}
   .dashboard-heading-mark {width:50px;margin:0 9px}
   .dashboard-heading .sub {max-width:100%;font-size:14px}
-  .dashboard-kpis.dashboard-kpis-top {gap:10px;margin-bottom:16px}
-  .dashboard-kpis-top .kpi {padding:14px;border-radius:12px}
-  .dashboard-kpis-top .k-label {gap:7px;font-size:12px}
-  .dashboard-kpis-top .k-label span {width:30px;height:30px;border-radius:9px}
-  .dashboard-kpis-top .k-label svg {width:17px;height:17px}
-  .dashboard-kpis-top .k-value {font-size:27px;margin:12px 0 5px}
-  .dashboard-kpis-top .k-extra {font-size:12px}
+  .dashboard-kpis.dashboard-kpis-top {margin-bottom:16px}
+  .dashboard-kpis-top .kpi {padding:14px}
+  .dashboard-kpis-top .k-label {font-size:12px;gap:6px}
+  .dashboard-kpis-top .k-value {font-size:26px}
 }
 @media(max-width:540px){
   .dashboard-heading {padding:20px;display:block}
@@ -670,14 +658,8 @@ html:not([data-theme="dark"]) .dashboard-kpis-top [data-active=true] .k-value {c
   .plan-summary .btn {padding:6px 9px}
 }
 @media(max-width:375px){
-  .dashboard-kpis-top .kpi {padding:11px}
-  .dashboard-kpis-top .k-label {flex-wrap:wrap;font-size:11px;gap:5px}
-  .dashboard-kpis-top .k-label span {width:24px;height:24px}
-}
-@media(max-width:420px) {
-  .dashboard-kpis-top .kpi {justify-content:flex-start}
-  .dashboard-kpis-top .k-label {flex-wrap:nowrap;min-height:32px}
-  .dashboard-kpis-top .k-extra {font-size:11px}
+  .dashboard-kpis-top .kpi {padding:12px 10px}
+  .dashboard-kpis-top .k-label,.dashboard-kpis-top .k-extra {font-size:11px}
 }
 
 @container (max-width:500px) {
