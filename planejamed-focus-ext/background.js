@@ -3,6 +3,16 @@ const version = browser.runtime.getManifest().version
 const home = 'https://planejamed-github.vercel.app'
 let origins = [], registrations = [], session = null, serial = 0
 const ports = new Set()
+const approved = new Set()
+async function authorize(origin, enabled) {
+  if (!origins.includes(origin)) return {ok:false}
+  if (enabled) approved.add(origin)
+  else approved.delete(origin)
+  if (!enabled && session?.origin === origin) end()
+  else notify()
+  await browser.storage.local.set({approved:[...approved]})
+  return {ok:true}
+}
 function originOf(value) {
   try {
     const u = new URL(value)
@@ -12,7 +22,7 @@ function originOf(value) {
 }
 function status(port) {
   const s = session?.port === port ? session : null
-  return {connected:true,version,sessionActive:!!s,tracking:s?.phase === 'active',busy:!!session && !s,lessonId:s?.lessonId}
+  return {connected:true,authorized:approved.has(originOf(port.sender.url)),version,sessionActive:!!s,tracking:s?.phase === 'active',busy:!!session && !s,lessonId:s?.lessonId}
 }
 function send(port, payload) {
   try { port.postMessage({to:'page', status:status(port), ...payload}) } catch { closePort(port) }
@@ -104,6 +114,8 @@ browser.runtime.onConnect.addListener(port=>{
       if (owner && m.type === 'focus:hello') send(port,{type:'focus:events',events:session.events.slice(-200),replay:true})
       return
     }
+    if (m.type === 'focus:revoke') return void authorize(origin,false)
+    if (!approved.has(origin)) return send(port,{type:'focus:status'})
     if (session && !owner) return send(port,{type:'focus:status'})
     if (m.type === 'focus:start-session' && m.session?.lessonId) {
       if (!session || session.lessonId !== m.session.lessonId) {
@@ -145,7 +157,8 @@ async function register(list) {
   for (const p of ports) if (!origins.includes(originOf(p.sender.url))) {closePort(p);p.disconnect()}
   return true
 }
-const ready = browser.storage.local.get({origins:[home]}).then(async ({origins})=>{
+const ready = browser.storage.local.get({origins:[home],approved:[]}).then(async ({origins,approved:saved})=>{
+  for(const value of saved) if(origins.includes(value)) approved.add(value)
   const allowed = []
   for (const site of new Set(origins.map(originOf).filter(Boolean))) {
     const u = new URL(site)
@@ -166,12 +179,14 @@ browser.permissions.onRemoved.addListener(async ({origins:removed})=>{
 browser.runtime.onMessage.addListener(async (m,sender)=>{
   if (!sender.url?.startsWith(browser.runtime.getURL(''))) return
   await ready
-  if (m.type === 'ext:get-config') return {origins,version,session:session && {lessonId:session.lessonId,discipline:session.discipline,subject:session.subject,phase:session.phase,events:session.events.length}}
+  if (m.type === 'ext:authorize' && sender.url === browser.runtime.getURL('popup/popup.html')) return authorize(m.origin,m.enabled===true)
+  if (m.type === 'ext:get-config') return {origins,approved:[...approved],version,session:session && {origin:session.origin,lessonId:session.lessonId,discipline:session.discipline,subject:session.subject,phase:session.phase,events:session.events.length}}
   if (m.type === 'ext:save-origins') {
     const list = [...new Set(m.origins.map(originOf))]
     if (list.includes(null) || !await register(list)) return {ok:false}
-    await browser.storage.local.set({origins})
+    for (const origin of approved) if (!origins.includes(origin)) approved.delete(origin)
+    await browser.storage.local.set({origins,approved:[...approved]})
     return {ok:true,origins}
   }
-  if (m.type === 'ext:end-session') { end(true); return {ok:true} }
+  if (m.type === 'ext:end-session' && session) return authorize(session.origin,false)
 })

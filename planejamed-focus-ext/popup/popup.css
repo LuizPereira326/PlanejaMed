@@ -6,6 +6,8 @@
   :root { --bg: #111b20; --surface: #18252a; --line: #304248; --text: #e8f1f0; --muted: #b1c4c6; --teal: #63d6b7; }
 }
 * { box-sizing: border-box; }
+#authorize {background:#087865;color:white}
+#site {display:block;max-width:100%;margin-top:5px}
 body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 "Inter", "Segoe UI", system-ui, sans-serif; width: 288px; }
 main { padding: 16px; display: grid; gap: 12px; }
 header { display: flex; align-items: center; gap: 11px; }

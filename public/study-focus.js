@@ -8,7 +8,7 @@ const focusMonitor = (() => {
   const write = (name,data) => {
     try {localStorage.setItem(key+name,JSON.stringify(data))} catch {toast('Não foi possível salvar as preferências de foco.')}
   }
-  let prefs = {...{enabled:false,ai:false,delay:5,interval:15},...read('prefs',{})}
+  let prefs = {...{ai:false,delay:5,interval:15},...read('prefs',{}),enabled:false}
   let reports = read('reports',[])
   let occupied=false, correctionTarget=null, current, active=false, connected=false, lastPing=0, lastStatus=0, category='unknown', lastTime=0, since=0, streak=0, alert='', previous='', pending, lastAlert=0, allowedAfter=0
   const send = (type,props={})=>window.postMessage({source:'planejamed-page',type:'focus:'+type,...props},location.origin)
@@ -95,8 +95,8 @@ const focusMonitor = (() => {
         if(current && !active)start()
         return
       }
-      if(m.action==='enable' && connected && getState().timer.running)return configure({enabled:true})
-      if(m.action==='off') return configure({enabled:false})
+
+      if(m.action==='off') {send('revoke');return configure({enabled:false})}
       if(!current)return
       if(m.action==='pause') return pauseTimer()
       if(['study','research','practice'].includes(m.action) && active) {
@@ -119,6 +119,13 @@ const focusMonitor = (() => {
     lastStatus=Date.now()
     connected=!!m.status.connected
     occupied=!!m.status.busy
+    const authorized=connected && m.status.authorized===true
+    if(authorized!==prefs.enabled) {
+      prefs={...prefs,enabled:authorized}
+      if(!authorized)cancel()
+      sync()
+      window.dispatchEvent(new Event('pm-focus-change'))
+    }
     if(!current) {publish();window.dispatchEvent(new Event('pm-focus-change'));return}
     const wasActive=active
     tick()
@@ -145,7 +152,7 @@ const focusMonitor = (() => {
     if(event.key===key+'prefs') {
       const updated=read('prefs',{})
       if(!updated.enabled || !updated.ai) cancel()
-      prefs={...prefs,...updated}
+      prefs={...prefs,...updated,enabled:prefs.enabled}
       sync()
       window.dispatchEvent(new Event('pm-focus-change'))
     }
@@ -172,7 +179,7 @@ const focusMonitor = (() => {
     get prefs(){return prefs},get reports(){return reports},get connected(){return connected},
     configure,clear(){
       if(!confirm('Excluir os relatórios de foco deste navegador e desligar o acompanhamento?'))return
-      configure({enabled:false});reports=[];write('reports',reports)
+      send('revoke');configure({enabled:false});reports=[];write('reports',reports)
       window.dispatchEvent(new Event('pm-focus-change'))
     },check(){send('hello')}
   }
@@ -192,7 +199,7 @@ function FocusSettings(){
   return html`<section class="card card-pad" style=${{marginBottom:16,display:'grid',gap:12}}>
     <strong>Acompanhamento de foco · ${f.connected?'Extensão conectada':'Extensão desconectada'}</strong>
     <div class="sub">O Firefox analisa o endereço e o título da aba ativa na janela da aula. Só as categorias e os tempos ficam no PlanejaMed deste navegador. Ao pausar ou encerrar, a análise para.</div>
-    <label><input type="checkbox" checked=${f.prefs.enabled} onChange=${e=>f.configure({enabled:e.target.checked})}/> Ativar durante as aulas</label>
+    <div class="sub">${f.prefs.enabled?"Autorizado pelo Firefox.":"Gerencie o acompanhamento no ícone da extensão PlanejaMed 1.2 ou superior no Firefox."}</div>
     <label><input type="checkbox" disabled=${!f.prefs.enabled} checked=${f.prefs.ai} onChange=${e=>f.configure({ai:e.target.checked})}/> Permitir avisos do Mentor IA com a categoria e a duração estimada (usa créditos de texto)</label>
     <div class="row wrap">${[['delay','Perguntar após',[2,5,10]],['interval','Intervalo entre avisos',[10,15,30]]].map(([k,label,opts])=>html`<label key=${k}>${label} <select class="input" value=${f.prefs[k]} onChange=${e=>f.configure({[k]:Number(e.target.value)})}>${opts.map(n=>html`<option key=${n} value=${n}>${n} min</option>`)}</select></label>`)}</div>
     <div class="row wrap"><button class="btn" onClick=${f.check}>Verificar extensão</button><button class="btn" onClick=${f.clear}>Excluir dados de foco</button></div>

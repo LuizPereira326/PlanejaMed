@@ -531,7 +531,7 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
     setInput(prompt)
     inputRef.current?.focus()
   }
-  return <div className={welcome ? 'mentor-panel mentor-start' : studying ? 'mentor-panel studying' : 'mentor-panel'}>
+  return <div className={welcome ? 'mentor-panel mentor-start' : studying ? 'mentor-panel studying' : lesson ? 'mentor-panel lesson-chat' : 'mentor-panel'}>
     {reminder && schedule ? <section className="overdue-reminder" aria-label="Lembrete de estudos atrasados">
       <div className="overdue-reminder-header">
         <span className="overdue-reminder-icon" aria-hidden="true"><CalendarDays size={20}/></span>

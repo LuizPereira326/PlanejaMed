@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "PlanejaMed — Acompanhamento de foco",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Ajuda o Mentor IA do PlanejaMed a entender seu contexto de estudo durante aulas autorizadas. Nada é coletado fora das sessões que você autorizar.",
   "author": "PlanejaMed",
   "browser_specific_settings": {

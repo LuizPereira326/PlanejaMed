@@ -9,7 +9,7 @@ const PAGE_SOURCE = 'planejamed-page'
 const EXT_SOURCE = 'planejamed-extension'
 const ALLOWED_FROM_PAGE = new Set([
   'focus:hello', 'focus:start-session', 'focus:suspend-session', 'focus:resume-session',
-  'focus:end-session', 'focus:correction', 'focus:ping',
+  'focus:end-session', 'focus:correction', 'focus:ping', 'focus:revoke',
 ])
 
 let port = null

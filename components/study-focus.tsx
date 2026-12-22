@@ -22,20 +22,16 @@ export function StudyFocus({frame}:{frame:RefObject<HTMLIFrameElement|null>}) {
     frame.current?.contentWindow?.postMessage({type:'planejamed:focus-action',action},location.origin)
     setExpanded(false)
   }
-  if(!focus) return null
+  if(!focus?.enabled) return null
   return <aside className="focus-strip">
     <button type="button" aria-expanded={expanded||!!focus.alert} onClick={()=>focus.alert?act('dismiss'):setExpanded(!expanded)}>
       {focus.label}{focus.enabled && <> · {focus.changes} {focus.changes===1?'troca':'trocas'}</>} ▾
     </button>
-    {focus.enabled ? <button type="button" onClick={()=>act('off')}>Desativar</button>
-      : <button type="button" onClick={()=>setExpanded(!expanded)}>Ativar foco</button>}
+    <button type="button" onClick={()=>act('off')}>Desativar</button>
     {(expanded||focus.alert)&&<div className="focus-menu">
       {!focus.connected ? <>
         <p>Abra a extensão PlanejaMed no Firefox e confira se este endereço está autorizado. Se acabou de instalar, recarregue a página e retome a aula.</p>
         <button onClick={()=>act('check')}>Verificar conexão</button>
-      </> : !focus.enabled ? <>
-        <p>Durante as aulas, o Firefox analisa localmente o endereço e o título da aba ativa nesta janela. O PlanejaMed recebe categorias e tempos. Ao pausar, a análise para.</p>
-        {focus.canStart?<button onClick={()=>act('enable')}>Ativar durante as aulas</button>:<p>Retome a aula para ativar.</p>}
       </> : <p role="status">{focus.alert||'Estimativa da atividade na janela da aula. Você pode corrigir a classificação.'}</p>}
       {focus.running&&<>
         <button onClick={()=>act('study')}>Estou estudando</button>

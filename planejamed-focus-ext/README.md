@@ -59,7 +59,7 @@ Por padrão, apenas o domínio exato `https://planejamed-github.vercel.app` é a
 
 ## Uso junto ao PlanejaMed
 
-1. No PlanejaMed, ative **Configurações → Acompanhamento de foco**.
+1. No Firefox, abra o ícone da extensão e selecione **Ativar durante as aulas**. Para desligar, use o mesmo menu. Recarregue o PlanejaMed após instalar.
 2. Inicie uma aula pelo Mentor IA. O indicador aparece no topo do aplicativo.
 3. Estude normalmente — em outras abas, PDFs, videoaulas, calculadoras. O
    cronômetro continua rodando enquanto o acompanhamento estiver ativo.
