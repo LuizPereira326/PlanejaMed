@@ -604,7 +604,33 @@ html[data-theme="dark"] .flashcard-create {
 .review-counts>div:first-child,.review-counts>div:first-child strong {background:var(--accent-soft);color:var(--accent-hi)}
 .review-counts .late strong {color:var(--bad)}
 .review-counts+.btn {width:100%}
-.dashboard-heading+.reorg-banner {border:1px solid color-mix(in srgb,var(--warn) 35%,var(--border));border-radius:16px;padding:18px;flex-wrap:wrap}
+.reorg-banner {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  gap:14px;padding:17px 20px;background:#192937;border:1px solid #2d4252;
+  border-inline-start:4px solid #57bda7;border-radius:13px;
+}
+.reorg-banner .reorg-banner-icon {color:#94e1ce;margin:0}
+.reorg-banner h2 {font-size:16px;line-height:1.35;font-weight:650;letter-spacing:-.015em;color:#f6fbfc}
+.reorg-banner p {font-size:14px;line-height:1.5;color:#c2cfd8;text-wrap:pretty}
+.reorg-banner .reorg-banner-actions {margin:0}
+.reorg-banner .btn.primary {
+  min-height:42px;justify-content:center;padding:9px 15px;white-space:normal;text-align:center;
+  background:#c3ede1;border-color:transparent;color:#0b473f;border-radius:9px;
+}
+.reorg-banner .btn.primary:hover {background:#dbf8ef;filter:none}
+.reorg-banner .btn.primary:focus-visible {outline:2px solid #e1fff7;outline-offset:3px}
+@media(max-width:960px) {
+  .reorg-banner {grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:16px}
+  .reorg-banner .reorg-banner-actions {grid-column:2;width:auto;justify-self:start}
+  .reorg-banner p {font-size:13px}
+}
+@media(max-width:540px) {
+  .reorg-banner {padding:15px;gap:13px 10px}
+  .reorg-banner h2 {font-size:15px}
+  .reorg-banner .reorg-banner-icon svg {width:19px;height:20px}
+  .reorg-banner .reorg-banner-actions {grid-column:1/-1;width:100%}
+  .reorg-banner .btn.primary {width:100%;min-height:44px;padding-inline:8px}
+}
 @media(max-width:1100px){
   .dashboard-grid .dashboard-secondary>.card,.plan-summary {padding:16px}
   .dashboard-kpis.dashboard-kpis-top {gap:12px}
