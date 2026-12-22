@@ -1,4 +1,5 @@
 'use client'
+import { NotebookPen } from 'lucide-react'
 import { useState, useEffect, type RefObject } from 'react'
 
 type Focus = {enabled:boolean,connected:boolean,canStart?:boolean,label:string, alert:string, changes:number, running:boolean}
@@ -25,7 +26,7 @@ export function StudyFocus({frame}:{frame:RefObject<HTMLIFrameElement|null>}) {
   if(!focus?.enabled) return null
   return <aside className="focus-strip">
     <button type="button" aria-expanded={expanded||!!focus.alert} onClick={()=>focus.alert?act('dismiss'):setExpanded(!expanded)}>
-      {focus.label}{focus.enabled && <> · {focus.changes} {focus.changes===1?'troca':'trocas'}</>} ▾
+      {focus.label==='Foco ativo' ? <><NotebookPen aria-hidden="true" size={16} style={{display:'inline-block',verticalAlign:'-3px',marginRight:6}}/>Estou estudando</> : focus.label}{focus.enabled && <> · {focus.changes} {focus.changes===1?'troca':'trocas'}</>} ▾
     </button>
     <button type="button" onClick={()=>act('off')}>Desativar</button>
     {(expanded||focus.alert)&&<div className="focus-menu">
