@@ -881,35 +881,3 @@ html:has(.study-shell),body:has(.study-shell) { margin:0;overflow:hidden;overscr
   .studying .study-resource-link {padding:8px}
   .studying .lesson-progress {margin:12px 0}
 }
-@media(max-height:660px), (max-width:600px) {
-  .mentor-panel:not(.studying) .session-area {max-height:36dvh;overflow:auto}
-  .mentor-panel:not(.studying) .session-switch {position:sticky;bottom:0;background:var(--study-surface)}
-}
-
-@media(min-width:900px){
-  .mentor-panel.lesson-chat {
-    display:grid;max-width:none;padding:0;
-    grid-template-columns:minmax(0,1fr) clamp(320px,29vw,430px);
-    grid-template-rows:auto minmax(0,1fr) auto auto;
-  }
-  .lesson-chat > *:not(.session-area) {grid-column:1;width:min(92%,830px);margin-inline:auto}
-  .lesson-chat .mentor-messages {grid-row:2}
-  .lesson-chat .lesson-feedback {grid-row:3}
-  .lesson-chat .mentor-form {grid-row:4;margin-bottom:18px}
-  .lesson-chat .session-area {
-    grid-column:2;grid-row:1/-1;overflow:auto;overscroll-behavior:contain;
-    background:var(--study-paper);border-left:1px solid var(--study-line);padding:18px;
-    max-height:none!important;
-  }
-  .lesson-chat .mentor-active-lesson {margin:0;padding:20px;border-radius:18px;box-shadow:0 4px 14px #16302507}
-  .lesson-chat .lesson-timer-heading,.lesson-chat .lesson-control-row,.lesson-chat .lesson-checkpoint-actions {align-items:stretch;flex-direction:column;gap:16px}
-  .lesson-chat .lesson-timer-topic strong {font-size:18px;margin-top:12px}
-  .lesson-chat .lesson-clock {font-size:46px}
-  .lesson-chat .lesson-timer-reading {align-items:center;gap:6px;font-size:13px}
-  .lesson-chat .lesson-progress {margin:16px 0}
-  .lesson-chat .study-resource-list {margin:18px 0}
-  .lesson-chat .study-resource-link {padding:12px}
-  .lesson-chat .lesson-buttons button {flex:1 1 auto;min-height:41px}
-  .lesson-chat .lesson-buttons .lesson-quiet {flex-basis:100%}
-  .lesson-chat .session-switch {margin:12px auto;position:static;background:transparent}
-}

@@ -531,7 +531,7 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
     setInput(prompt)
     inputRef.current?.focus()
   }
-  return <div className={welcome ? 'mentor-panel mentor-start' : studying ? 'mentor-panel studying' : lesson ? 'mentor-panel lesson-chat' : 'mentor-panel'}>
+  return <div className={welcome ? 'mentor-panel mentor-start' : studying ? 'mentor-panel studying' : 'mentor-panel'}>
     {reminder && schedule ? <section className="overdue-reminder" aria-label="Lembrete de estudos atrasados">
       <div className="overdue-reminder-header">
         <span className="overdue-reminder-icon" aria-hidden="true"><CalendarDays size={20}/></span>
@@ -575,7 +575,7 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
       {(contextError || error) && <p className="mentor-error" role="alert">{contextError || 'Não consegui responder. Verifique o AI Gateway e tente novamente.'}</p>}
     </div>
     {lesson && <div className="session-area">
-      <ActiveLessonCard lesson={lesson} disabled={lessonBusy} onCommand={onLessonCommand} sources={materials} expanded={studying}/>
+      {studying && <ActiveLessonCard lesson={lesson} disabled={lessonBusy} onCommand={onLessonCommand} sources={materials} expanded/>}
       <button type="button" className="session-switch" aria-expanded={!studying} onClick={()=>setChatLesson(studying?lesson.id:null)}>
         {studying?<MessageCircle size={16}/>:<Timer size={16}/>}
         {studying?'Ver conversa':'Voltar à aula'}
