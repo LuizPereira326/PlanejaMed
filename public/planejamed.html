@@ -1767,6 +1767,18 @@ function globalStats(s) {
 'use strict';
 
 const ICONS = {
+  radical: html`<path d="M2 13h3l3 7 5-16h9M14 12l6 6m0-6-6 6"/>`,
+  atom: html`<ellipse cx="12" cy="12" rx="10.7" ry="4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="10.7" ry="4" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1" fill="currentColor"/>`,
+  flask: html`<path d="M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 14q3-1 5 0t5 0"/>`,
+  leaf: html`<path d="M20 3c-3 3-10 0-14 6a7 7 0 0 0 10 10c5-4 5-11 4-16ZM3 22l12-12"/>`,
+  hourglass: html`<path d="M5 3h14M5 21h14M7 3v3c0 3 3 4 5 6-2 2-5 3-5 6v3M17 3v3c0 3-3 4-5 6 2 2 5 3 5 6v3M8 7h8M9 18l3-2 3 2"/>`,
+  globe: html`<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/>`,
+  thought: html`<path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9h-6Zm1 4h4M12 17v-6l-2-2m2 2 2-2"/>`,
+  group: html`<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3c3 0 4 3 4 6"/>`,
+  language: html`<path d="M2 5h12M8 2v3m4 0C11 11 7 15 3 17M5 9c1 2 3 4 6 6m1 6 5-12 5 12m-8-4h6"/>`,
+  openBook: html`<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>`,
+  brush: html`<path d="M9 13 19 3a1.5 1.5 0 0 1 2 2l-9 11M3 21c3-3 0-6 5-7a4 4 0 0 1 3 6c-2 2-5 1-8 1Z"/>`,
+  undo: html`<path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3"/>`,
   dashboard: html`<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>`,
   calendar: html`<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M8 2v4M16 2v4M3 9.5h18"/>`,
   book: html`<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>`,
@@ -2178,6 +2190,13 @@ function openStudyBlock(item, navigate) {
   navigate('/cronometro');
 }
 
+const activityIcons = {
+  'Matemática':'radical', 'Física':'atom', 'Química':'flask', 'Biologia':'leaf',
+  'História':'hourglass', 'Geografia':'globe', 'Filosofia':'thought', 'Sociologia':'group',
+  'Português':'notebook', 'Literatura':'openBook', 'Língua estrangeira':'language',
+  'Artes e Educação Física':'brush', 'Redação':'pen', 'Revisões':'repeat',
+};
+
 const TodayItem = ({ item, isCurrent, navigate }) => {
   const s = useStore();
   const subj = item.subjectId ? SUBJECT_BY_ID[item.subjectId] : null;
@@ -2190,9 +2209,9 @@ const TodayItem = ({ item, isCurrent, navigate }) => {
     : item.kind === 'revisao' ? (selectedReviews.length ? selectedReviews.map(r=>SUBJECT_BY_ID[r.subjectId]?.name).filter(Boolean).join(' · ') : 'Revisões espaçadas do dia')
     : item.kind === 'redacao' ? 'Treino semanal de redação'
     : subj ? subj.name : 'Sem assunto pendente — escolha na Biblioteca';
-  const duration = item.kind === 'retake' ? `Retomada · ${item.minutes}min`
-    : item.kind === 'revisao' ? `Revisão · ${item.minutes}min`
-    : item.kind === 'redacao' ? `Redação · ${item.minutes}min` : `${item.minutes}min`;
+  const duration = item.kind === 'retake' ? `Retomada · ${item.minutes} min`
+    : item.kind === 'revisao' ? `Revisão · ${item.minutes} min`
+    : item.kind === 'redacao' ? `Redação · ${item.minutes} min` : `${item.minutes} min`;
   const closeDisclosure = event => {
     const disclosure = event.currentTarget.closest('details');
     if (disclosure) {
@@ -2211,15 +2230,18 @@ const TodayItem = ({ item, isCurrent, navigate }) => {
   return html`
     <article class=${'today-item dashboard-activity' + (item.done ? ' done' : '') + (item.skip ? ' skipped' : '') + (isCurrent ? ' is-current' : '')}
       style=${{ '--activity-color': discColor(item.label) }} aria-label=${item.label + ', ' + hh(item.start) + ' a ' + hh(item.end)}>
+      <div class="activity-symbol" aria-hidden="true">${Icon(activityIcons[item.label] || (item.kind==='retake'?'rotate':'book'), 29, {strokeWidth:1.65})}</div>
       <div class="activity-meta">
         <div class="activity-time">
-          <span class="t-time mono">${hh(item.start)}–${hh(item.end)}</span>
+          <span class="t-time mono">${Icon('clock',14)} ${hh(item.start)}–${hh(item.end)}</span>
           <span class="activity-duration">${duration}</span>
         </div>
-        ${isCurrent && html`<span class="activity-current">Próximo</span>`}
+        ${item.skip ? html`<span class="activity-state">${Icon('skip',14)} Pulada</span>`
+          : item.done ? html`<span class="activity-state">${Icon('checkCircle',15)} Concluída</span>`
+          : isCurrent && html`<span class="activity-current">Próximo</span>`}
       </div>
       <div class="activity-details">
-        <div class="activity-discipline"><span class="disc-dot" aria-hidden="true" style=${{ background: discColor(item.label) }}></span><span class="t-title">${item.label}</span></div>
+        <div class="activity-discipline"><span class="t-title">${item.label}</span></div>
         ${canChangeTopic ? html`
           <details class="activity-topic-picker" onKeyDown=${onDisclosureKeyDown}>
             <summary class="activity-topic" title="Trocar assunto">
@@ -2240,8 +2262,8 @@ const TodayItem = ({ item, isCurrent, navigate }) => {
         ${subj && subj.unit && html`<div class="activity-unit">${subj.unit}</div>`}
       </div>
       <div class="activity-actions">
-        ${item.skip ? html`<span class="badge muted">Pulada</span><${Btn} size="sm" onClick=${() => togglePlanSkip(todayISO(), item.idx)}>Restaurar<//>`
-          : item.done ? html`<span class="badge ok">${Icon('check', 12)} Concluída</span><${Btn} size="sm" variant="ghost" onClick=${() => togglePlanDone(todayISO(), item.idx)}>Desfazer<//>`
+        ${item.skip ? html`<${Btn} size="sm" icon="undo" onClick=${() => togglePlanSkip(todayISO(), item.idx)}>Restaurar<//>`
+          : item.done ? html`<${Btn} size="sm" icon="undo" variant="ghost" onClick=${() => togglePlanDone(todayISO(), item.idx)}>Desfazer<//>`
           : html`
             <${Btn} size="sm" variant="primary" icon="play" onClick=${() => openStudyBlock(item, navigate)}>Iniciar<//>
             <${Btn} size="sm" icon="check" onClick=${() => { togglePlanDone(todayISO(), item.idx); toast(`"${item.label}" concluída.`); }}>Concluir bloco<//>
