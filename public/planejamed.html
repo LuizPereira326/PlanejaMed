@@ -2254,8 +2254,8 @@ const TodayItem = ({ item, isCurrent, navigate }) => {
   const subj = item.subjectId ? SUBJECT_BY_ID[item.subjectId] : null;
   const st = subj ? subjState(s, subj.id) : null;
   const hh = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
-  const canChangeTopic = item.kind === 'disciplina' && subj && !item.done && !item.skip;
-  const canCompleteTopic = canChangeTopic && st.status !== 'concluido';
+  const isPendingTopic = item.kind === 'disciplina' && subj && !item.done && !item.skip;
+  const canCompleteTopic = isPendingTopic && st.status !== 'concluido';
   const selectedReviews=scheduledReviewsOn(s,todayISO());
   const title = item.kind === 'retake' ? 'Revisão de retomada — o que você estudou antes da pausa'
     : item.kind === 'revisao' ? (selectedReviews.length ? selectedReviews.map(r=>SUBJECT_BY_ID[r.subjectId]?.name).filter(Boolean).join(' · ') : 'Revisões espaçadas do dia')
@@ -2294,23 +2294,7 @@ const TodayItem = ({ item, isCurrent, navigate }) => {
       </div>
       <div class="activity-details">
         <div class="activity-discipline"><span class="t-title">${item.label}</span></div>
-        ${canChangeTopic ? html`
-          <details class="activity-topic-picker" onKeyDown=${onDisclosureKeyDown}>
-            <summary class="activity-topic" title="Trocar assunto">
-              <span>${subj.printed} ${title}</span>
-              <span class="topic-chevron" aria-hidden="true">${Icon('chevD', 16)}</span>
-            </summary>
-            <div class="activity-select-wrap">
-              <label class="small muted" htmlFor=${'daily-topic-' + item.idx}>Trocar assunto</label>
-              <select id=${'daily-topic-' + item.idx} class="select activity-select" aria-label=${'Trocar assunto de ' + item.label} value=${item.subjectId || ''} onChange=${e => { setPlanSubject(todayISO(), item.idx, Number(e.target.value) || null); closeDisclosure(e); }}>
-                ${SUBJECTS.filter(x => x.discipline === item.label).map(x => {
-                  const stx = subjState(s, x.id);
-                  return html`<option key=${x.id} value=${x.id}>${x.printed} ${x.name}${stx.status === 'concluido' ? ' ✓' : ''}</option>`;
-                })}
-              </select>
-            </div>
-          </details>`
-          : html`<div class="activity-topic">${title}</div>`}
+        <div class="activity-topic">${isPendingTopic ? subj.printed + ' ' : ''}${title}</div>
         ${subj && subj.unit && html`<div class="activity-unit">${subj.unit}</div>`}
       </div>
       <div class="activity-actions">

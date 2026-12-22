@@ -105,14 +105,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .activity-discipline .t-title {color:inherit;font-size:inherit;font-weight:inherit}
 .activity-topic {font-size:17px;font-weight:650;line-height:1.35;color:var(--text);overflow-wrap:anywhere;letter-spacing:-.02em}
 .activity-unit {font-size:13px;color:var(--muted);margin-top:3px}
-.activity-topic-picker {min-width:0}
-.activity-topic-picker > summary {display:flex;cursor:pointer;align-items:flex-start;justify-content:space-between;gap:12px;list-style:none;border-radius:8px;min-height:24px}
-.activity-topic-picker > summary > span:first-child {min-width:0}
-.topic-chevron {display:grid;place-items:center;flex:0 0 30px;height:30px;margin:-3px 0;color:var(--muted);border:1px solid var(--border);border-radius:50%;background:var(--surface)}
-.activity-topic-picker > summary:hover .topic-chevron {background:var(--accent-soft);color:var(--accent-hi)}
-.activity-topic-picker[open] .topic-chevron svg { transform: rotate(180deg); }
-.activity-select-wrap { display:grid;grid-template-columns:minmax(0,1fr); gap: 3px; padding-top: 10px; }
-.activity-select { min-width: 0; width: 100%; max-width: 100%; font-size: 12px; min-height: 38px; }
 .activity-actions {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:9px;min-width:0;margin-top:7px;padding-top:13px;border-top:1px solid var(--border)}
 .activity-actions .btn {min-height:37px;border-radius:9px;font-size:13px;padding-inline:14px;white-space:normal}
 .dashboard-activity:is(.done,.skipped) .activity-actions {justify-content:flex-end}
@@ -120,8 +112,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .activity-more { position: relative; flex: 0 0 auto; margin-left: auto; }
 .activity-more-trigger { border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); cursor: pointer; display: grid; place-items: center; height: 37px; width: 38px; list-style: none; }
 .activity-more-trigger:hover, .activity-more[open] .activity-more-trigger { background: var(--surface2); color: var(--text); border-color: var(--border2); }
-.activity-topic-picker > summary::-webkit-details-marker, .activity-more-trigger::-webkit-details-marker { display: none; }
-.activity-topic-picker > summary:focus-visible, .activity-more-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.activity-more-trigger::-webkit-details-marker { display: none; }
+.activity-more-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .activity-more[open] { z-index: 21; }
 .activity-more-options { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; gap: 2px; width: 178px; padding: 5px; border: 1px solid var(--border2); background: var(--surface); box-shadow: var(--shadow-lg); border-radius: 9px; }
 .activity-more-options button { display: flex; align-items: center; gap: 8px; padding: 9px 8px; background: none; border: 0; border-radius: 5px; color: var(--text); font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
@@ -184,7 +176,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .activity-topic { font-size: 14.5px; }
   .activity-actions .btn { min-height: 40px; padding-inline: 9px; }
   .activity-more-trigger { width: 40px; height: 40px; }
-  .activity-select { min-height: 42px; }
   .card-pad, .goal-panel { padding: 16px; }
   .kpi { padding: 14px; }
   .disc-bar .d-name { width: 125px; }
