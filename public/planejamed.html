@@ -2002,6 +2002,69 @@ function getDailyStudyProgress(items) {
   };
 }
 
+const encouragementKey = LS_PREFIX + 'incentivo.v1';
+const encouragementTTL = 3 * 60 * 60 * 1000;
+const encouragementFallbacks = [
+  'Se o assunto parece grande, comece por uma pergunta pequena.',
+  'Cada dúvida que você esclarece hoje facilita o próximo passo.',
+  'Uma questão difícil é uma boa pista sobre o que revisar.',
+  'Um pouco de estudo com atenção já faz o dia valer a pena.',
+];
+let encouragementRequest, lastEncouragement;
+function cachedEncouragement() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(encouragementKey));
+    if (saved?.expires > (lastEncouragement?.expires || 0) && typeof saved.message === 'string' &&
+        saved.message && saved.message.length <= 140 && saved.expires <= Date.now() + encouragementTTL) lastEncouragement = saved;
+  } catch {}
+  return lastEncouragement;
+}
+function getEncouragement() {
+  const saved = cachedEncouragement();
+  if (saved?.expires > Date.now()) return Promise.resolve(saved);
+  if (!encouragementRequest) encouragementRequest = (async () => {
+    let message, ttl = encouragementTTL;
+    try {
+      const res = await fetch('/api/mentor/incentivo', { signal: AbortSignal.timeout(12000) });
+      if (!res.ok) throw new Error();
+      message = (await res.json()).message;
+      if (typeof message !== 'string' || !message.trim() || message.length > 140) throw new Error();
+    } catch {
+      message = encouragementFallbacks[Math.floor(Date.now()/encouragementTTL) % encouragementFallbacks.length];
+      ttl = 5 * 60 * 1000;
+    }
+    lastEncouragement = {message, expires:Date.now()+ttl};
+    try { localStorage.setItem(encouragementKey, JSON.stringify(lastEncouragement)); } catch {}
+    return lastEncouragement;
+  })().finally(() => { encouragementRequest = null; });
+  return encouragementRequest;
+}
+function DashboardEncouragement() {
+  const [message,setMessage] = useState(() => cachedEncouragement()?.message || encouragementFallbacks[0]);
+  useEffect(() => {
+    let timer, disposed = false;
+    async function refresh() {
+      clearTimeout(timer);
+      if (document.hidden || disposed) return;
+      const value = await getEncouragement();
+      if (disposed) return;
+      setMessage(value.message);
+      clearTimeout(timer);
+      timer = setTimeout(refresh, Math.max(1000,value.expires-Date.now()));
+    }
+    void refresh();
+    document.addEventListener('visibilitychange',refresh);
+    window.addEventListener('pageshow',refresh);
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange',refresh);
+      window.removeEventListener('pageshow',refresh);
+    };
+  },[]);
+  return message;
+}
+
 function Dashboard({ navigate }) {
   const s = useStore();
   const g = useMemo(() => globalStats(s), [s]);
@@ -2045,7 +2108,7 @@ function Dashboard({ navigate }) {
       <div class="dashboard-heading-copy">
         <p class="dashboard-date">${Icon('calendar', 15)} ${scheduleStartOf(s) ? dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1) : 'Estudo não iniciado'}</p>
         <h1>${greet}${name ? ', ' + name : ''}</h1>
-        <div class="sub">${!scheduleStartOf(s) ? (initialPlanNeeded(s)?'Organize seu plano com o Mentor IA antes de começar.':'Cronograma aprovado. Inicie uma atividade quando estiver pronto.') : day.dow === 0 && !day.items.length ? 'Seu dia de descanso.' : daily.total === daily.done ? 'Todas as atividades de hoje concluídas.' : `${daily.total - daily.done} ${daily.total - daily.done===1?'atividade restante':'atividades restantes'} no seu plano de hoje.`}</div>
+        <div class="sub">${!scheduleStartOf(s) ? (initialPlanNeeded(s)?'Organize seu plano com o Mentor IA antes de começar.':'Cronograma aprovado. Inicie uma atividade quando estiver pronto.') : day.dow === 0 && !day.items.length ? 'Seu dia de descanso.' : daily.total === daily.done ? 'Todas as atividades de hoje concluídas.' : html`<${DashboardEncouragement}/>`}</div>
       </div>
       <div class="dashboard-heading-mark" aria-hidden="true">${Icon(hour < 18 ? 'sun' : 'moon', 32)}</div>
     </div>
