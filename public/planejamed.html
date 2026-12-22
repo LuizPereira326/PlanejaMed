@@ -2083,6 +2083,25 @@ function subscribeMobile(update) {
   return () => mobileScreen.removeEventListener('change', update);
 }
 
+function DailySummary({ daily, navigate, desktop=false, hidden=false }) {
+  return html`
+  <div class=${desktop ? 'plan-summary summary-panel' : 'summary-panel'} aria-hidden=${hidden}>
+    <h2>${Icon('checkCircle',19)} Estudo de hoje</h2>
+    <div class="summary-row">
+      <div class="summary-count">
+        ${daily.total ? html`<strong>${daily.done} <span>de ${daily.total}</span></strong>
+          <div class="small muted">${daily.total === 1 ? 'Atividade concluída' : 'Atividades concluídas'}</div>`
+          : html`<span class="muted small">Sem atividades hoje</span>`}
+      </div>
+      <button type="button" class="btn sm" tabIndex=${hidden ? -1 : 0} onClick=${() => navigate('/cronograma')}>${Icon('calendar',15)} Ver semana</button>
+    </div>
+    <div class="summary-meter" role="progressbar" aria-label="Atividades de hoje concluídas" aria-valuenow=${daily.percent}>
+      <${Progress} pct=${daily.percent}/><strong>${daily.percent}%</strong>
+    </div>
+  </div>
+  `;
+}
+
 function StudySummary({ daily, totals, subjects, navigate }) {
   const rail = useRef(null);
   const [page, setPage] = useState(0);
@@ -2100,20 +2119,7 @@ function StudySummary({ daily, totals, subjects, navigate }) {
       const el = e.currentTarget;
       if (el.clientWidth) setPage(Math.max(0, Math.min(titles.length - 1, Math.round(el.scrollLeft / el.clientWidth))));
     }}>
-      <div class="summary-panel" aria-hidden=${page !== 0}>
-        <h2>${Icon('checkCircle',19)} ${titles[0]}</h2>
-        <div class="summary-row">
-          <div class="summary-count">
-            ${daily.total ? html`<strong>${daily.done} <span>de ${daily.total}</span></strong>
-              <div class="small muted">${daily.total === 1 ? 'Atividade concluída' : 'Atividades concluídas'}</div>`
-              : html`<span class="muted small">Sem atividades hoje</span>`}
-          </div>
-          <button type="button" class="btn sm" tabIndex=${page ? -1 : 0} onClick=${() => navigate('/cronograma')}>${Icon('calendar',15)} Ver semana</button>
-        </div>
-        <div class="summary-meter" role="progressbar" aria-label="Atividades de hoje concluídas" aria-valuenow=${daily.percent}>
-          <${Progress} pct=${daily.percent}/><strong>${daily.percent}%</strong>
-        </div>
-      </div>
+      <${DailySummary} daily=${daily} navigate=${navigate} hidden=${page !== 0}/>
       <div class="summary-panel" aria-hidden=${page !== 1}>
         <h2>${Icon('grad',19)} ${titles[1]}</h2>
         ${totals}
@@ -2193,19 +2199,8 @@ function Dashboard({ navigate }) {
     <div class="dashboard-grid">
       <section class="dashboard-primary" aria-label="Plano do dia e atividades">
         <div class="card day-plan">
-          ${mobile ? html`<${StudySummary} daily=${daily} totals=${totals} subjects=${subjects} navigate=${navigate}/>` : html`<div class="plan-summary">
-          <div class="day-plan-header">
-            <h2>Estudo de hoje</h2>
-            <${Btn} size="sm" icon="calendar" onClick=${() => navigate('/cronograma')}>Ver semana<//>
-          </div>
-          <div class="day-progress-label">
-            <p class="muted small">${daily.done} de ${daily.total} atividades concluídas</p>
-            <strong class="day-progress-percent mono">${daily.percent}%</strong>
-          </div>
-          <div role="progressbar" aria-label="Atividades de hoje concluídas" aria-valuemin=${0} aria-valuemax=${100} aria-valuenow=${daily.percent}>
-            <${Progress} pct=${daily.percent} thick=${true}/>
-          </div>
-          </div>`}
+          ${mobile ? html`<${StudySummary} daily=${daily} totals=${totals} subjects=${subjects} navigate=${navigate}/>`
+            : html`<${DailySummary} daily=${daily} navigate=${navigate} desktop=${true}/>`}
           <div class="study-agenda">
             ${day.dow === 0 && !day.items.length ? html`<${Empty} icon="heart" title="Domingo — descanso">${'O Planejativo reserva o domingo para descanso. Aproveite para recarregar!'}<//>`
             : day.items.map(item => html`<${TodayItem} key=${item.idx} item=${item} isCurrent=${item.idx === daily.nextIndex} navigate=${navigate}/>`)}

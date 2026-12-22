@@ -71,12 +71,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .dashboard-primary, .dashboard-secondary { display: grid; align-content: start; gap: 18px; min-width: 0; }
 /* Daily agenda — independent activity cards on one clear study surface. */
 .day-plan { padding: 0; min-width: 0; background: transparent; border: 0; box-shadow: none; }
-.day-plan-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
-.day-plan-header h2, .goal-panel h2 { font-size: 19px; line-height: 1.25; letter-spacing: -.025em; }
-.day-progress-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-.day-progress-label p { margin: 0; font-size: 13px; }
-.day-progress-percent { color: var(--accent-hi); font-size: 13px; }
-.day-plan > [role="progressbar"] .progress { background: var(--border); }
+.goal-panel h2 { font-size: 19px; line-height: 1.25; letter-spacing: -.025em; }
 .study-agenda {display:grid;gap:14px;margin-top:16px;container-type:inline-size}
 .dashboard-activity {
   --ink:color-mix(in srgb,var(--activity-color) 47%,var(--text));
@@ -171,7 +166,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .dashboard-grid, .dashboard-primary, .dashboard-secondary { gap: 14px; }
   .dashboard-secondary { grid-template-columns: 1fr; }
   .day-plan { padding: 0; }
-  .day-plan-header h2 { font-size: 18px; }
   .dashboard-activity { padding: 12px 12px 12px 14px; gap: 9px; }
   .activity-topic { font-size: 14.5px; }
   .activity-actions .btn { min-height: 40px; padding-inline: 9px; }
@@ -192,7 +186,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .activity-actions { gap: 5px; }
   .activity-actions .btn { font-size: 12px; padding-inline: 7px; }
   .dashboard-kpis { gap: 8px; }
-  .day-plan-header .btn { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::after, *::before { animation: none !important; transition: none !important; } }
 @media (max-width: 760px) {
@@ -592,10 +585,7 @@ html[data-theme="dark"] .flashcard-create {
   background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;
   box-shadow:0 4px 14px #152c3905;
 }
-.plan-summary .day-plan-header h2 {font-size:21px;letter-spacing:-.035em}
 .plan-summary .btn,.dashboard-secondary .btn {border-radius:10px;color:var(--accent-hi);background:var(--accent-soft);border-color:transparent;min-height:35px}
-.plan-summary .day-progress-percent {font-size:14px}
-.plan-summary .day-progress-label {margin-bottom:9px}
 .plan-summary .progress,.dashboard-secondary .progress {background:var(--surface2)}
 .dashboard-secondary .card-title {font-size:15px;letter-spacing:-.02em;gap:9px;margin:0 0 18px}
 .dashboard-secondary .card-title svg {color:var(--accent);width:19px;height:19px;flex:none}
@@ -638,14 +628,12 @@ html[data-theme="dark"] .flashcard-create {
   .dashboard-heading .sub {max-width:100%;font-size:14px}
   .dashboard-date {font-size:12px;gap:6px}
   .dashboard-heading .sky-lines {opacity:.55}
-  .plan-summary .day-plan-header h2 {font-size:18px}
   .plan-summary .btn {padding:6px 9px}
 }
 @media(max-width:375px){
   .dashboard-kpis-top .kpi {padding:11px}
   .dashboard-kpis-top .k-label {flex-wrap:wrap;font-size:11px;gap:5px}
   .dashboard-kpis-top .k-label span {width:24px;height:24px}
-  .plan-summary .day-plan-header {flex-wrap:wrap}
 }
 @media(max-width:420px) {
   .dashboard-kpis-top .kpi {justify-content:flex-start}
@@ -672,15 +660,30 @@ html[data-theme="dark"] .flashcard-create {
   .activity-meta {align-items:flex-start;flex-direction:column}
 }
 
+.summary-panel {display:flex;flex-direction:column;gap:13px;min-width:0}
+.summary-panel h2 {display:flex;align-items:center;gap:8px;margin:0;font-size:19px;letter-spacing:-.025em;line-height:22px}
+.summary-panel h2 svg {color:var(--accent-hi);flex:none}
+.summary-row,.summary-meter {display:flex;gap:10px;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
+.summary-row {flex:1}
+.summary-row .btn {min-height:40px;font-size:12px;white-space:nowrap;padding:8px 11px}
+.summary-count strong {display:block;font-size:26px;letter-spacing:-.035em;line-height:1.15;margin-bottom:3px}
+.summary-count strong span {font-size:17px;color:var(--muted);font-weight:500}
+.summary-count .small {font-size:12px}
+.summary-meter .progress {flex:1;height:6px;background:var(--border)}
+.summary-meter strong {font-size:13px;color:var(--accent-hi)}
+@media (min-width:761px) {
+  .summary-count strong {font-size:30px}
+  .summary-count .small,.summary-row .btn {font-size:13px}
+}
+
 /* Mobile study summaries share a single surface above the agenda. */
 @media (max-width:760px) {
   .dashboard-grid, .dashboard-primary {grid-template-columns:minmax(0,1fr)}
   .plan-summary.study-summary {position:relative;padding:0;overflow:hidden;border-radius:16px}
   .summary-rail {display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
   .summary-rail::-webkit-scrollbar {display:none}
-  .summary-panel {flex:0 0 100%;min-width:0;padding:17px 17px 14px;scroll-snap-align:start;display:flex;flex-direction:column;gap:13px}
-  .summary-panel h2 {display:flex;align-items:center;gap:8px;margin:0;padding-right:82px;font-size:clamp(15px,4.3vw,17px);letter-spacing:-.025em;line-height:22px}
-  .summary-panel h2 svg {color:var(--accent-hi);flex:none}
+  .summary-panel {flex:0 0 100%;padding:17px 17px 14px;scroll-snap-align:start;scroll-snap-stop:always}
+  .summary-panel h2 {padding-right:82px;font-size:clamp(15px,4.3vw,17px)}
   .summary-dots {position:absolute;right:11px;top:6px;z-index:1;display:flex;align-items:center}
   .summary-dots::before {content:"";position:absolute;inset:8px 0;border-radius:16px;background:var(--surface2);pointer-events:none}
   .summary-dots button {position:relative;width:27px;height:44px;display:grid;place-items:center;border:0;background:transparent;padding:0;cursor:pointer}
@@ -690,7 +693,6 @@ html[data-theme="dark"] .flashcard-create {
   @media (prefers-reduced-motion:no-preference) {
     .summary-dots button::before {transition:width .18s ease, background-color .18s ease}
   }
-  .summary-panel {scroll-snap-stop:always}
   .summary-subjects[aria-hidden=true] > div {height:0;overflow:hidden}
   .summary-subjects > div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px 24px}
   .summary-subjects .disc-bar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:0}
@@ -698,14 +700,6 @@ html[data-theme="dark"] .flashcard-create {
   .summary-subjects .disc-dot {display:none}
   .summary-subjects .progress {grid-column:1/-1;grid-row:2;height:4px}
   .summary-subjects .d-pct {width:auto;font-size:12px}
-  .summary-row,.summary-meter {display:flex;gap:10px;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
-  .summary-row {flex:1}
-  .summary-row .btn {min-height:40px;font-size:12px;white-space:nowrap;padding:8px 11px}
-  .summary-count strong {display:block;font-size:26px;letter-spacing:-.035em;line-height:1.15;margin-bottom:3px}
-  .summary-count strong span {font-size:17px;color:var(--muted);font-weight:500}
-  .summary-count .small {font-size:12px}
-  .summary-meter .progress {flex:1;height:6px;background:var(--border)}
-  .summary-meter strong {font-size:13px;color:var(--accent-hi)}
   .summary-panel .plan-totals {flex:1;gap:22px}
 }
 @media (max-width:375px) {
