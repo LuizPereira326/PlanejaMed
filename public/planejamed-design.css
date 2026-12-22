@@ -219,9 +219,9 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .content:has(> .schedule-page) { max-width: 1540px; padding-bottom: 32px; }
 .schedule-page {
   --schedule-line: var(--border);
-  --schedule-day: var(--surface);
+  --schedule-day: color-mix(in srgb, var(--surface2) 52%, var(--surface));
   --schedule-today: color-mix(in srgb, var(--accent-soft) 27%, var(--surface));
-  --schedule-today-line: color-mix(in srgb, var(--accent) 42%, var(--border));
+  --schedule-today-line: color-mix(in srgb, var(--accent) 72%, var(--border));
   container: schedule / inline-size;
   min-width: 0;
   max-width: 1480px;
@@ -244,26 +244,38 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .schedule-date-controls .btn:hover { background: var(--surface2); color: var(--text); }
 .schedule-date-controls .btn:focus-visible { position: relative; z-index: 1; }
 .schedule-period { font-weight: 650; font-size: 14px; line-height: 1.35; color: var(--text); font-variant-numeric: tabular-nums; }
-.schedule-week .wk-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; min-width: 0; align-items: stretch; }
-.schedule-week .wk-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 12px; background: var(--schedule-day); border: 1px solid var(--schedule-line); border-radius: 10px; box-shadow: none; }
+.schedule-week .wk-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; min-width: 0; align-items: stretch; }
+.schedule-week .wk-col { container: day / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 9px; background: var(--schedule-day); border: 1px solid var(--schedule-line); border-radius: 13px; }
 .schedule-week .wk-col.today { background: var(--schedule-today); border-color: var(--schedule-today-line); box-shadow: none; }
-.schedule-week .wk-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; min-height: 40px; gap: 4px 6px; padding: 0 0 12px; margin-bottom: 10px; border-bottom: 1px solid var(--schedule-line); }
-.schedule-week .wk-day-title { display: flex; align-items: baseline; gap: 4px; font-size: 13px; line-height: 1.35; color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; margin: 0; }
-.schedule-week .wk-day-title time { color: var(--muted); font-weight: 550; }
-.schedule-week .today .wk-day-title, .schedule-week .today .wk-day-title time { color: var(--accent-hi); }
-.wk-today-badge { display: inline-flex; align-items: center; border-radius: 4px; padding: 2px 6px; font-size: 10px; line-height: 1.45; font-weight: 700; background: var(--accent-soft); color: var(--accent-hi); }
-.wk-blocks { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; align-content: start; flex: 1 0 auto; }
-.schedule-week .wk-block { min-height: 53px; min-width: 0; margin: 0; padding: 8px 9px; gap: 7px; border: 1px solid color-mix(in srgb, var(--subject-color) 12%, var(--surface2)); border-radius: 6px; background: color-mix(in srgb, var(--subject-color) 7%, var(--surface)); color: var(--text); font-size: 12.5px; font-weight: 650; }
-.schedule-week .wk-block.rev { background: var(--violet-soft); color: var(--violet); border-color: color-mix(in srgb, var(--violet) 12%, var(--violet-soft)); }
-.schedule-week .wk-block.red { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 12%, var(--bad-soft)); }
-.schedule-week .wk-block .disc-dot { background: var(--subject-color); width: 8px; height: 8px; flex: 0 0 8px; }
-.wk-block-content { min-width: 0; flex: 1 1 auto; display: grid; gap: 2px; }
-.wk-block-label { line-height: 1.25; overflow-wrap: anywhere; }
-.wk-block-detail { font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.schedule-week .wk-block.done .wk-block-label { text-decoration: line-through; color: var(--muted); }
-.wk-done-icon { flex: 0 0 auto; display: flex; color: var(--accent-hi); }
-.wk-metrics { display: flex; align-items: baseline; gap: 3px 5px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--schedule-line); color: var(--muted); font-size: 11.5px; line-height: 1.35; font-weight: 550; font-variant-numeric: tabular-nums; }
+.schedule-week .wk-head { align-items: center; flex-wrap: wrap; min-height: 40px; gap: 4px; padding: 2px 2px 10px; margin-bottom: 10px; border-bottom: 1px solid var(--schedule-line); }
+.schedule-week .wk-day-title { display: flex; align-items: baseline; gap: 5px; font-size: 15px; line-height: 1.35; color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; margin: 0; }
+.schedule-week .wk-day-title time { color: var(--muted); font-size: 12px; font-weight: 500; }
+.wk-today-badge { border-radius: 6px; padding: 3px 7px; font-size: 11px; line-height: 1.4; font-weight: 650; background: var(--accent); color: var(--accent-text); }
+.wk-blocks { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; padding: 0; margin: 0; list-style: none; align-content: start; flex: 1 0 auto; }
+.schedule-week .wk-block {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-content: center;
+  min-height: 62px; margin: 0; padding: 9px 8px; gap: 4px 7px;
+  border: 1px solid var(--schedule-line); border-radius: 9px; background: var(--surface);
+  color: var(--text); font-size: 12.5px; font-weight: 630; box-shadow: 0 1px 2px #102d2810;
+}
+.wk-symbol { grid-row: 1 / 3; display: grid; place-items: center; width: 29px; height: 31px; border-radius: 7px; color: color-mix(in srgb,var(--subject-color) 52%,var(--text)); background: color-mix(in srgb,var(--subject-color) 10%,var(--surface)); }
+.wk-block-label { grid-column: 2; line-height: 1.3; overflow-wrap: anywhere; }
+.wk-block-detail { grid-column: 2; font-size: 11px; font-weight: 500; line-height: 1.35; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.wk-block-detail svg { vertical-align: -2px; margin-right: 4px; }
+.wk-status { grid-column: 3; grid-row: 1 / 3; display: grid; place-items: center; width: 14px; height: 14px; border: 1.4px solid var(--faint); border-radius: 50%; }
+.done .wk-status { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.wk-metrics { display: flex; align-items: baseline; gap: 8px 5px; flex-wrap: wrap; margin: 15px 2px 3px; color: var(--muted); font-size: 11.5px; line-height: 1.35; font-weight: 500; font-variant-numeric: tabular-nums; }
 .wk-metrics span:first-child { color: var(--text); }
+.wk-track { flex: 0 0 100%; height: 4px; border-radius: 4px; background: var(--border); }
+.wk-track > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+@container day (max-width: 178px) {
+  .wk-block-label { grid-column: 2 / -1; }
+  .wk-status { grid-row: 2; }
+  .schedule-week .wk-block { padding-inline: 6px; column-gap: 5px; }
+  .wk-symbol { width: 24px; height: 27px; }
+  .red .wk-block-detail { grid-column: 1 / 3; }
+  .red .wk-symbol { grid-row: 1; height: 21px; }
+}
 .wk-rest-state { flex: 1; display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 90px; color: var(--muted); font-size: 13px; font-weight: 500; }
 .wk-rest-state svg { color: var(--faint); }
 .schedule-week-note { font-size: 12px; line-height: 1.6; color: var(--muted); margin-top: 16px; }
@@ -271,7 +283,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 @container schedule (max-width: 1060px) {
   .schedule-week .wk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@container schedule (max-width: 650px) {
+@container schedule (max-width: 700px) {
   .schedule-header { gap: 16px; margin-bottom: 18px; }
   .schedule-heading { flex-basis: 100%; }
   .schedule-tabs { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -286,7 +298,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .schedule-week .wk-rest-day { grid-column: 1 / -1; }
   .schedule-week .wk-rest-state { min-height: 70px; }
 }
-@container schedule (max-width: 305px) {
+@container schedule (max-width: 344px) {
   .schedule-week .wk-grid { grid-template-columns: minmax(0, 1fr); }
 }
 

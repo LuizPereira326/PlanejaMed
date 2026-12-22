@@ -2454,16 +2454,16 @@ const WeekView = ({ days, today, navigate, preview=false }) => {
             : html`<ol class="wk-blocks">
               ${day.items.map(item => html`<li class=${'wk-block' + (item.kind === 'revisao' ? ' rev' : item.kind === 'redacao' ? ' red' : item.kind === 'retake' ? ' retake' : '') + (item.done ? ' done' : '') + (item.skip && !item.done ? ' skipped' : '')}
                 style=${{'--subject-color': discColor(item.label)}} key=${item.idx}>
-                <span class="disc-dot" aria-hidden="true"></span>
-                <div class="wk-block-content">
-                  <span class="wk-block-label">${item.label || 'Sem disciplina'}</span>
-                  <span class="wk-block-detail">${item.kind === 'redacao' ? `Bloco ${item.idx + 1} · ` : ''}${item.minutes}min${item.moved ? ' · '+fmtDateShort(item.moved.date) : ''}</span>
-                </div>
-                ${item.done && html`<span class="wk-done-icon" title="Concluída" aria-label="Concluída" role="img">${Icon('check', 14)}</span>`}
+                <span class="wk-symbol" aria-hidden="true">${Icon(activityIcons[item.label] || (item.kind === 'retake' ? 'rotate' : 'book'), 17)}</span>
+                <span class="wk-block-label">${item.label || 'Sem disciplina'}</span>
+                <span class="wk-block-detail">${item.kind === 'redacao' ? `Bloco ${item.idx + 1} · ` : html`<span aria-hidden="true">${Icon('clock', 12)}</span>`}${item.minutes} min${item.moved ? ' · '+fmtDateShort(item.moved.date) : ''}</span>
+                ${!preview && (!item.skip || item.done) && html`<span class="wk-status" role="img" aria-label=${item.done ? 'Concluída' : 'Pendente'}>${item.done && Icon('check', 12)}</span>`}
               </li>`)}
             </ol>
             ${paused && expanded && html`<${Btn} size="xs" variant="ghost" style=${{ width: '100%', marginTop: '6px' }} onClick=${() => setShowPaused(p => ({ ...p, [d]: false }))}>Recolher<//>`}
-            ${!preview && html`<footer class="wk-metrics"><span>${doneN}/${hh.length} feitas</span><span aria-hidden="true">·</span><span>${fmtMin(dayMin(s,d))}</span></footer>`}`}
+            ${!preview && html`<footer class="wk-metrics"><span>${doneN}/${hh.length} feitas</span><span aria-hidden="true">·</span><span>${fmtMin(dayMin(s,d))}</span>
+              ${hh.length > 0 && html`<span class="wk-track" aria-hidden="true"><span style=${{width: (100 * doneN / hh.length) + '%'}}></span></span>`}
+            </footer>`}`}
         </article>`;
       })}
     </div>
