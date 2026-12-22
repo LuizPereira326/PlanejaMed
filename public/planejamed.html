@@ -2077,6 +2077,51 @@ function DashboardEncouragement() {
   return message;
 }
 
+const mobileScreen = window.matchMedia('(max-width: 760px)');
+function subscribeMobile(update) {
+  mobileScreen.addEventListener('change', update);
+  return () => mobileScreen.removeEventListener('change', update);
+}
+
+function StudySummary({ daily, totals, navigate }) {
+  const rail = useRef(null);
+  const [page, setPage] = useState(0);
+  const titles = ['Estudo de hoje', 'Progresso do cronograma'];
+  const showPage = index => {
+    const el = rail.current;
+    el.scrollTo({ left: index * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  };
+  return html`<section class="plan-summary study-summary" aria-label="Resumo dos estudos" aria-roledescription="carrossel">
+    <div class="summary-dots" role="group" aria-label="Alternar resumo">
+      ${titles.map((title, index) => html`<button key=${title} type="button" aria-label=${title}
+        aria-pressed=${page === index} onClick=${() => showPage(index)}></button>`)}
+    </div>
+    <div class="summary-rail" ref=${rail} onScroll=${e => {
+      const el = e.currentTarget;
+      setPage(el.scrollLeft > el.clientWidth / 2 ? 1 : 0);
+    }}>
+      <div class="summary-panel" aria-hidden=${page !== 0}>
+        <h2>${Icon('checkCircle',19)} ${titles[0]}</h2>
+        <div class="summary-row">
+          <div class="summary-count">
+            ${daily.total ? html`<strong>${daily.done} <span>de ${daily.total}</span></strong>
+              <div class="small muted">${daily.total === 1 ? 'Atividade concluída' : 'Atividades concluídas'}</div>`
+              : html`<span class="muted small">Sem atividades hoje</span>`}
+          </div>
+          <button type="button" class="btn sm" tabIndex=${page ? -1 : 0} onClick=${() => navigate('/cronograma')}>${Icon('calendar',15)} Ver semana</button>
+        </div>
+        <div class="summary-meter" role="progressbar" aria-label="Atividades de hoje concluídas" aria-valuenow=${daily.percent}>
+          <${Progress} pct=${daily.percent}/><strong>${daily.percent}%</strong>
+        </div>
+      </div>
+      <div class="summary-panel" aria-hidden=${page !== 1}>
+        <h2>${Icon('grad',19)} ${titles[1]}</h2>
+        ${totals}
+      </div>
+    </div>
+  </section>`;
+}
+
 function Dashboard({ navigate }) {
   const s = useStore();
   const g = useMemo(() => globalStats(s), [s]);
@@ -2097,6 +2142,13 @@ function Dashboard({ navigate }) {
   const donePct = (g.done / g.total) * 100;
 
   const daily = getDailyStudyProgress(day.items);
+  const mobile = useSyncExternalStore(subscribeMobile, () => mobileScreen.matches);
+  const totals = html`<div class="plan-totals">
+            <div class="plan-dial mono" style=${{'--complete':donePct+'%'}}><strong>${Math.round(donePct)}%</strong></div>
+            <div><div class="schedule-progress"><strong class="mono">${g.done}<span> / ${g.total}</span></strong></div>
+              <div class="small muted">${g.pending} pendentes</div><div class="small muted">${g.doing} em andamento</div>
+            </div>
+          </div>`;
 
 
   return html`
@@ -2136,7 +2188,7 @@ function Dashboard({ navigate }) {
     <div class="dashboard-grid">
       <section class="dashboard-primary" aria-label="Plano do dia e atividades">
         <div class="card day-plan">
-          <div class="plan-summary">
+          ${mobile ? html`<${StudySummary} daily=${daily} totals=${totals} navigate=${navigate}/>` : html`<div class="plan-summary">
           <div class="day-plan-header">
             <h2>Estudo de hoje</h2>
             <${Btn} size="sm" icon="calendar" onClick=${() => navigate('/cronograma')}>Ver semana<//>
@@ -2148,7 +2200,7 @@ function Dashboard({ navigate }) {
           <div role="progressbar" aria-label="Atividades de hoje concluídas" aria-valuemin=${0} aria-valuemax=${100} aria-valuenow=${daily.percent}>
             <${Progress} pct=${daily.percent} thick=${true}/>
           </div>
-          </div>
+          </div>`}
           <div class="study-agenda">
             ${day.dow === 0 && !day.items.length ? html`<${Empty} icon="heart" title="Domingo — descanso">${'O Planejativo reserva o domingo para descanso. Aproveite para recarregar!'}<//>`
             : day.items.map(item => html`<${TodayItem} key=${item.idx} item=${item} isCurrent=${item.idx === daily.nextIndex} navigate=${navigate}/>`)}
@@ -2158,15 +2210,10 @@ function Dashboard({ navigate }) {
       </section>
 
       <aside class="dashboard-secondary" aria-label="Progresso">
-        <div class="card card-pad">
+        ${!mobile && html`<div class="card card-pad">
           <div class="card-title">${Icon('grad', 15)} Progresso do cronograma</div>
-          <div class="plan-totals">
-            <div class="plan-dial mono" style=${{'--complete':donePct+'%'}}><strong>${Math.round(donePct)}%</strong></div>
-            <div><div class="schedule-progress"><strong class="mono">${g.done}<span> / ${g.total}</span></strong></div>
-              <div class="small muted">${g.pending} pendentes</div><div class="small muted">${g.doing} em andamento</div>
-            </div>
-          </div>
-        </div>
+          ${totals}
+        </div>`}
         <div class="card card-pad">
           <div class="card-title">${Icon('chart', 14)} Progresso por disciplina</div>
           <${HBars} items=${DISC.map(d => ({ label: d, color: discColor(d), value: ds[d].done, max: ds[d].total }))} barLabel=${it => `${it.value}/${it.max}`}/>

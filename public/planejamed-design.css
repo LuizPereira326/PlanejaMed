@@ -675,3 +675,33 @@ html[data-theme="dark"] .flashcard-create {
   .activity-actions .btn {font-size:12px;padding-inline:8px}
   .activity-meta {align-items:flex-start;flex-direction:column}
 }
+
+/* Mobile study summaries share a single surface above the agenda. */
+@media (max-width:760px) {
+  .dashboard-grid, .dashboard-primary {grid-template-columns:minmax(0,1fr)}
+  .plan-summary.study-summary {position:relative;padding:0;overflow:hidden;border-radius:16px}
+  .summary-rail {display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+  .summary-rail::-webkit-scrollbar {display:none}
+  .summary-panel {flex:0 0 100%;min-width:0;padding:17px 17px 14px;scroll-snap-align:start;display:flex;flex-direction:column;gap:13px}
+  .summary-panel h2 {display:flex;align-items:center;gap:8px;margin:0;padding-right:63px;font-size:17px;letter-spacing:-.025em;line-height:22px}
+  .summary-panel h2 svg {color:var(--accent-hi);flex:none}
+  .summary-dots {position:absolute;right:7px;top:6px;z-index:1;display:flex}
+  .summary-dots button {width:32px;height:44px;display:grid;place-items:center;border:0;background:transparent;padding:0;cursor:pointer}
+  .summary-dots button:before {content:"";width:8px;height:8px;border-radius:9px;background:var(--faint)}
+  .summary-dots button[aria-pressed=true]:before {width:18px;background:var(--accent)}
+  .summary-dots button:focus-visible {outline:2px solid var(--accent);outline-offset:-3px;border-radius:10px}
+  .summary-row,.summary-meter {display:flex;gap:10px;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
+  .summary-row {flex:1}
+  .summary-row .btn {min-height:40px;font-size:12px;white-space:nowrap;padding:8px 11px}
+  .summary-count strong {display:block;font-size:26px;letter-spacing:-.035em;line-height:1.15;margin-bottom:3px}
+  .summary-count strong span {font-size:17px;color:var(--muted);font-weight:500}
+  .summary-count .small {font-size:12px}
+  .summary-meter .progress {flex:1;height:6px;background:var(--border)}
+  .summary-meter strong {font-size:13px;color:var(--accent-hi)}
+  .summary-panel .plan-totals {flex:1;gap:22px}
+}
+@media (max-width:375px) {
+  .summary-panel {padding-inline:13px}
+  .summary-panel h2 {font-size:16px;gap:6px}
+  .summary-row .btn {padding-inline:8px}
+}
