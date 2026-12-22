@@ -21,8 +21,8 @@ const focusMonitor = (() => {
   function publish() {
     const running = !!(active && getState().timer.running)
     const t=getState().timer
-    const value = current ? {running,enabled:true,connected,changes:current.changes,alert,label:!getState().timer.running?'Foco pausado':!connected?'Extensão desconectada':occupied?'Outra aula conectada':!active?'Conectando…':labels[category]}
-      : t.lesson || t.running ? {canStart:t.running,running:false,enabled:prefs.enabled,connected,changes:0,alert:'',label:prefs.enabled?'Foco pausado':connected?'Firefox conectado':'Foco desativado'} : null
+    const value = current ? {running,enabled:true,connected,changes:current.changes,alert,label:!getState().timer.running?'Estudo pausado':!connected?'Extensão desconectada':occupied?'Outra aula conectada':!active?'Conectando…':labels[category]}
+      : t.lesson || t.running ? {canStart:t.running,running:false,enabled:prefs.enabled,connected,changes:0,alert:'',label:prefs.enabled?'Estudo pausado':connected?'Firefox conectado':'Foco desativado'} : null
     const serialized=JSON.stringify(value)
     if(previous===serialized) return
     previous=serialized
