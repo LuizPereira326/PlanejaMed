@@ -1723,6 +1723,21 @@ async function resetAll() {
 /* ---------- métricas derivadas ---------- */
 function sessionsSecondsOn(s, dateISO) { return s.sessions.filter(x => x.date === dateISO).reduce((a, x) => a + x.seconds, 0); }
 function dayMin(s, dateISO) { return sessionsSecondsOn(s, dateISO) / 60; }
+function longestStudyStreak(s) {
+  const seconds = new Map();
+  const today = todayISO();
+  for (const {date, seconds: duration} of s.sessions) {
+    if (date && date <= today) seconds.set(date, (seconds.get(date) || 0) + duration);
+  }
+  let previous, run = 0, best = 0;
+  for (const date of [...seconds.keys()].sort()) {
+    if (seconds.get(date) < 60) continue;
+    run = previous && addDays(previous, 1) === date ? run + 1 : 1;
+    best = Math.max(best, run);
+    previous = date;
+  }
+  return best;
+}
 function streakDays(s) {
   let n = 0; let d = todayISO();
   if (dayMin(s, d) < 1) d = addDays(d, -1); // permite não ter estudado "ainda" hoje
@@ -2001,8 +2016,8 @@ class ErrorBoundary extends React.Component {
    ============================================================ */
 'use strict';
 
-const Kpi = ({ icon, label, value, extra, color }) => html`
-  <div class="card kpi">
+const Kpi = ({ icon, label, value, extra, color, active }) => html`
+  <div class="card kpi" data-active=${active}>
     <div class="k-label"><span style=${{ color: color || 'var(--muted)' }}>${Icon(icon, 14)}</span>${label}</div>
     <div class="k-value mono">${value}</div>
     ${extra && html`<div class="k-extra">${extra}</div>`}
@@ -2154,15 +2169,16 @@ function Dashboard({ navigate }) {
   const period = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'night';
   const greet = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   const dateLabel = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const donePct = (g.done / g.total) * 100;
+  const donePct = g.total ? (g.done / g.total) * 100 : 0;
+  const record = longestStudyStreak(s);
 
   const daily = getDailyStudyProgress(day.items);
   const mobile = useSyncExternalStore(subscribeMobile, () => mobileScreen.matches);
   const subjects = html`<${HBars} items=${DISC.map(d => ({ label: d, color: discColor(d), value: ds[d].done, max: ds[d].total }))} barLabel=${subjectFraction}/>`;
   const totals = html`<div class="plan-totals">
-            <div class="plan-dial mono" style=${{'--complete':donePct+'%'}}><strong>${Math.round(donePct)}%</strong></div>
+            <div class="plan-dial mono" style=${{'--complete':donePct+'%'}}><strong>${donePct > 0 && donePct < 1 ? '<1' : Math.min(g.done < g.total ? 99 : 100, Math.round(donePct))}%</strong></div>
             <div><div class="schedule-progress"><strong class="mono">${g.done}<span> / ${g.total}</span></strong></div>
-              <div class="small muted">${g.pending} pendentes</div><div class="small muted">${g.doing} em andamento</div>
+              <div class="plan-status"><span>${g.pending} ${g.pending === 1 ? 'pendente' : 'pendentes'}</span><span>${g.doing} em andamento</span></div>
             </div>
           </div>`;
 
@@ -2195,10 +2211,10 @@ function Dashboard({ navigate }) {
     <${ReorgBanner}/>
 
     <div class="dashboard-kpis dashboard-kpis-top" style=${{'--writing-pct':(g.essaysTotal ? 100*g.essaysDone/g.essaysTotal : 0)+'%'}} aria-label="Resumo de desempenho">
-          <${Kpi} icon="clock" label="Horas estudadas" value=${fmtMin(g.minutesTotal).split(' ').map(part=>html`<span key=${part} style=${{whiteSpace:'nowrap'}}>${part.match(/^\d+/)[0]}<small> ${part.replace(/^\d+/,'')}</small> </span>`)} extra="tempo efetivo"/>
-          <${Kpi} icon="flame" label="Sequência" value=${html`<span>${g.streak}<small> ${g.streak === 1 ? 'dia' : 'dias'}</small></span>`} extra="dias estudados seguidos"/>
-          <${Kpi} icon="checklist" label="Questões" value=${g.questions.toLocaleString('pt-BR')} extra=${g.acc != null ? `taxa de acertos: ${g.acc}%` : 'sem registros'} color=${'var(--info)'}/>
-          <${Kpi} icon="pen" label="Redações" value=${html`<span>${g.essaysDone}<small> / ${g.essaysTotal}</small></span>`} extra="temas realizados"/>
+          <${Kpi} active=${g.minutesTotal > 0} icon="clock" label="Horas estudadas" value=${fmtMin(g.minutesTotal).split(' ').map(part=>html`<span key=${part} style=${{whiteSpace:'nowrap'}}>${part.match(/^\d+/)[0]}<small> ${part.replace(/^\d+/,'')}</small> </span>`)} extra=${fmtMin(g.todayMin) + " hoje"}/>
+          <${Kpi} active=${g.streak > 0} icon="flame" label="Sequência" value=${html`<span>${g.streak}<small> ${g.streak === 1 ? 'dia' : 'dias'}</small></span>`} extra=${record ? `Recorde de ${record} ${record === 1 ? "dia" : "dias"}` : "Sem sequência"}/>
+          <${Kpi} active=${g.questions > 0} icon="checklist" label="Questões" value=${g.questions.toLocaleString('pt-BR')} extra=${g.acc != null ? `${g.acc}% de acertos` : 'Nenhuma feita'}/>
+          <${Kpi} active=${g.essaysDone > 0} icon="pen" label="Redações" value=${html`<span>${g.essaysDone}<small> / ${g.essaysTotal}</small></span>`} extra=${g.essaysDone === g.essaysTotal ? "Meta atingida" : `${g.essaysTotal - g.essaysDone} ${g.essaysTotal - g.essaysDone === 1 ? "tema restante" : "temas restantes"}`}/>
         </div>
 
     <div class="dashboard-grid">
