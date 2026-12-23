@@ -2235,7 +2235,6 @@ function Dashboard({ navigate }) {
     </div>`;
 
   return html`
-    <${PostLoginGate}/>
     <div class="hero-greet dashboard-heading" data-period=${period}>
       <svg class="sky-lines" aria-hidden="true" viewBox="0 0 580 240" preserveAspectRatio="none" fill="none">
         <defs>
@@ -3897,12 +3896,13 @@ const ROUTES = {
   '/anotacoes': { title: 'Anotações', icon: 'notebook', comp: Anotacoes },
   '/relatorios': { title: 'Relatórios', icon: 'chart', comp: Relatorios },
   '/config': { title: 'Configurações', icon: 'settings', comp: Configuracoes },
+  '/sessao': { title: 'Sessão', icon: 'checkCircle', comp: Sessao },
 };
 const NAV_SECTIONS = [
   ['Estudo', ['/', '/cronograma', '/cronometro', '/revisoes']],
   ['Conteúdo', ['/biblioteca', '/redacao', '/flashcards', '/anotacoes']],
   ['Acompanhamento', ['/questoes', '/relatorios']],
-  ['Sistema', ['/config']],
+  ['Sistema', ['/config', '/sessao']],
 ];
 
 function useRoute() {
@@ -4047,16 +4047,10 @@ function LoginScreen() {
   </div>`;
 }
 
-/* Painel pós-login: exibido no topo da Visão geral logo após entrar.
-   Aparece uma vez por sessão (a sessão nova começa com issuedAt) e pode
-   ser dispensado; 'Ver todos os dados' expande o histórico completo. */
-function PostLoginGate() {
-  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem('planejamed.postLoginDismissed') === '1');
-  if (dismissed) return null;
-  const dismiss = () => { sessionStorage.setItem('planejamed.postLoginDismissed', '1'); setDismissed(true); };
-  return html`<${PostLoginPanel} onDismiss=${dismiss}/>`;
-}
-function PostLoginPanel({ onDismiss }) {
+/* Página: Sessão — dados do login e do progresso carregado (seção Sistema).
+   Antes era um painel no topo da Visão geral; agora abre pelo botão da
+   navegação lateral, logo abaixo de Configurações. */
+function Sessao() {
   const s = useStore();
   const sess = authSession();
   const [serverUser, setServerUser] = useState(null);
@@ -4093,23 +4087,27 @@ function PostLoginPanel({ onDismiss }) {
   ];
   const visible = showAll ? rows : rows.slice(0, 8);
   const discProgress = Object.entries(ds).map(([name, d]) => `${name} ${d.total ? Math.round(d.done / d.total * 100) : 0}%`).join(' · ');
-  return html`<div class="card card-pad" style=${{ marginBottom: '16px', borderColor: 'var(--accent)', boxShadow: '0 0 0 1px var(--accent-soft)' }}>
-    <div class="card-title" style=${{ color: 'var(--accent-hi)' }}>${Icon('checkCircle', 13)} Login efetuado — todos os seus dados foram carregados</div>
-    <div class="row" style=${{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+  return html`
+    <div class="page-h">
       <div>
-        <b style=${{ fontSize: '15px' }}>Bem-vinda(o), ${name}!</b>
-        <div class="small faint">${sess && sess.guest ? 'Sessão de convidado — crie uma conta para guardar o progresso com login.' : 'Sessão iniciada em ' + fmtDateTime(sess && sess.issuedAt) + '.'}</div>
-      </div>
-      <div class="row" style=${{ gap: '8px' }}>
-        <${Btn} size="xs" onClick=${() => setShowAll(!showAll)}>${showAll ? 'Mostrar menos' : 'Ver todos os dados'}<//>
-        <${Btn} size="xs" variant="ghost" onClick=${onDismiss}>Dispensar<//>
+        <h1>Sessão</h1>
+        <div class="sub">Login, conta e progresso carregados neste dispositivo</div>
       </div>
     </div>
-    <table class="table"><tbody>
-      ${visible.map(([k, v]) => html`<tr key=${k}><td style=${{ color: 'var(--muted)', width: '46%' }}>${k}</td><td class="bold mono">${v}</td></tr>`)}
-    </tbody></table>
-    ${showAll && html`<div class="small faint" style=${{ marginTop: '8px' }}>Progresso por disciplina: ${discProgress}.</div>`}
-  </div>`;
+    <div class="card card-pad" style=${{ borderColor: 'var(--accent)', boxShadow: '0 0 0 1px var(--accent-soft)' }}>
+      <div class="card-title" style=${{ color: 'var(--accent-hi)' }}>${Icon('checkCircle', 13)} Login efetuado — todos os seus dados foram carregados</div>
+      <div class="row" style=${{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+        <div>
+          <b style=${{ fontSize: '15px' }}>Bem-vinda(o), ${name}!</b>
+          <div class="small faint">${sess && sess.guest ? 'Sessão de convidado — crie uma conta para guardar o progresso com login.' : 'Sessão iniciada em ' + fmtDateTime(sess && sess.issuedAt) + '.'}</div>
+        </div>
+        <${Btn} size="xs" icon=${showAll ? 'chevL' : 'chevD'} onClick=${() => setShowAll(!showAll)}>${showAll ? 'Mostrar menos' : 'Ver todos os dados'}<//>
+      </div>
+      <div class="table-wrap"><table class="table"><tbody>
+        ${visible.map(([k, v]) => html`<tr key=${k}><td style=${{ color: 'var(--muted)', width: '46%' }}>${k}</td><td class="bold mono">${v}</td></tr>`)}
+      </tbody></table></div>
+      ${showAll && html`<div class="small faint" style=${{ marginTop: '8px' }}>Progresso por disciplina: ${discProgress}.</div>`}
+    </div>`;
 }
 
 /* Conta ativa exibida no rodapé da navegação lateral. */
