@@ -1553,6 +1553,24 @@ html[data-theme="dark"] .sidebar{--side-bg:#20232c;--side-ink:#f1eee7;--side-mut
 
 .schedule-page .panel-heading .sub{max-width:none;text-wrap:balance}
 .schedule-page .panel-heading .panel-copy{min-width:0}
+.review-guide { margin-top:16px; container-type:inline-size; }
+.review-guide h2 { font-size:17px; font-weight:650; letter-spacing:-.025em; margin:0 0 4px; }
+.review-guide ol { list-style:none; padding:0; margin:0; }
+.review-guide li { display:grid; grid-template-columns:32px 1fr auto; gap:12px; align-items:center; padding:16px 0; }
+.review-guide li + li { border-top:1px solid var(--border); }
+.review-guide li:last-child { padding-bottom:0; }
+.review-guide .guide-number { display:grid; place-items:center; height:32px; border-radius:50%; background:#d7f0e9; color:#155649; font-weight:650; }
+html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:#bef1de; }
+.review-guide h3 { margin:0; font-size:14px; font-weight:650; }
+.review-guide p { margin:2px 0 0; font-size:13px; color:var(--muted); }
+.guide-times { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; font-variant-numeric:tabular-nums; }
+.guide-times span { display:grid; gap:2px; text-align:center; min-width:80px; padding:6px 8px; background:var(--surface2); border-radius:8px; color:var(--muted); }
+.guide-times strong { color:var(--text); font-weight:600; }
+@container (max-width: 720px) {
+  .review-guide li { grid-template-columns:32px 1fr; align-items:start; gap:8px 12px; }
+  .guide-times { grid-column:2; }
+  .guide-times span { min-width:60px; padding:6px 4px; flex:1; max-width:90px; }
+}
 </style>
 </head>
 <body>
@@ -4110,6 +4128,32 @@ const SubjectDetail = ({ id, onClose, navigate }) => {
    ============================================================ */
 'use strict';
 
+function ReviewGuide({ intervals }) {
+  const stages = DATA.meta.reviewProtocolPDF;
+  const groups = [
+    { title: 'Primeiro contato', detail: 'Assista à aula ou leia o material e faça um resumo ou mapa mental.', steps: [0] },
+    { title: 'Prática com questões', detail: 'Resolva questões e atualize seu resumo ou mapa mental.', steps: [1, 2, 3] },
+    { title: 'Correção de erros', detail: 'Refaça as questões que errou.', steps: [4] },
+    { title: 'Releitura', detail: 'Revise seu resumo ou mapa mental.', steps: [5, 6, 7] },
+  ];
+  return html`<section class="card card-pad review-guide" aria-labelledby="review-guide-title">
+    <h2 id="review-guide-title">Como revisar</h2>
+    <ol>
+      ${groups.map(({ title, detail, steps }, index) => html`<li key=${title}>
+        <span class="guide-number" aria-hidden="true">${index + 1}</span>
+        <div><h3>${title}</h3><p>${detail}</p></div>
+        <div class="guide-times">
+          ${steps.map(step => {
+            const days = intervals[step - 1];
+            const when = step === 0 ? 'Na aula' : days === 1 ? '24 horas' : `${days} dias`;
+            return html`<span key=${step}>${when}<strong>${stages[step].minutes} min</strong></span>`;
+          })}
+        </div>
+      </li>`)}
+    </ol>
+  </section>`;
+}
+
 function Revisoes({ navigate }) {
   const s = useStore();
   const [tab, setTab] = useState('hoje');
@@ -4118,7 +4162,7 @@ function Revisoes({ navigate }) {
     hoje: buckets.hoje, atrasadas: buckets.atrasadas, proximas: buckets.proximas, concluidas: buckets.concluidas,
   };
   const total = buckets.hoje.length + buckets.atrasadas.length + buckets.proximas.length + buckets.concluidas.length;
-  const intervalLabels = s.settings.intervals.map((d, i) => s.settings.reviewLabels[i]).join(' · ');
+  const intervalLabels = s.settings.intervals.map(days => days === 1 ? '24h' : `${days}d`).join(' · ');
   const tabDefs = [
     ['hoje', 'Hoje', buckets.hoje.length],
     ['atrasadas', 'Atrasadas', buckets.atrasadas.length],
@@ -4169,7 +4213,7 @@ function Revisoes({ navigate }) {
 
   return html`
     <div>
-      <${PanelHeading} path="/revisoes" title="Revisões Espaçadas" description=${`Cada assunto concluído volta para revisão nos prazos ${intervalLabels}. Ajuste os intervalos em Configurações.`}>
+      <${PanelHeading} path="/revisoes" title="Revisões" description=${`Cada assunto concluído volta para revisão nos prazos ${intervalLabels}. Ajuste os intervalos em Configurações.`}>
       <div class="row wrap review-summary">
           <span class="badge warn">${buckets.hoje.length} hoje</span>
           <span class=${'badge ' + (buckets.atrasadas.length ? 'bad' : 'muted')}>${buckets.atrasadas.length} atrasadas</span>
@@ -4206,18 +4250,7 @@ function Revisoes({ navigate }) {
         })}
       </div>
 
-      <div class="card card-pad" style=${{ marginTop: '16px' }}>
-        <div class="card-title">${Icon('book', 13)} Protocolo de Revisão do Planejativo (PDF · p. 22)</div>
-        <div class="table-wrap"><table class="table">
-          <thead><tr><th>Etapa</th><th>Prazo</th><th>Tempo sugerido</th><th>Técnica sugerida</th></tr></thead>
-          <tbody>
-            ${DATA.meta.reviewProtocolPDF.map(p => html`<tr key=${p.stage}>
-              <td class="bold small">${p.stage}</td><td class="mono small">${p.after}</td><td class="mono small">${p.minutes}min</td><td class="small muted">${p.technique}</td>
-            </tr>`)}
-          </tbody>
-        </table></div>
-        <div class="small faint" style=${{ marginTop: '10px' }}>${'Obs. do PDF: com pouco tempo, priorize as revisões de 24h, 7d e 30d. O PDF sugere 120d; por definição do seu plano, o intervalo padrão aqui é 90d (ajustável em Configurações). Uma revisão só é contada como realizada quando você a conclui explicitamente.'}</div>
-      </div>
+      <${ReviewGuide} intervals=${s.settings.intervals}/>
     </div>`;
 }
 
