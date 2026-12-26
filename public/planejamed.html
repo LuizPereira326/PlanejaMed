@@ -5335,7 +5335,11 @@ function App() {
   const NavList = () => html`<nav aria-label="Navegação principal" style=${{ display: 'contents' }}>
     ${NAV_SECTIONS.map(([label, items]) => html`<div key=${label} style=${{ display: 'contents' }}>
       <div class="nav-section">${label}</div>
-      ${items.map(p => html`<a key=${p} class=${'nav-item' + (path === p ? ' active' : '')} href=${'#' + p} aria-current=${path === p ? 'page' : undefined} onClick=${event => { setMenu(false); if (p === '/mentor') { event.preventDefault(); openMentor(); } }}>
+      ${items.map(p => html`<a key=${p} class=${'nav-item' + (path === p ? ' active' : '')}
+        href=${p === '/mentor' ? '/?mentor=1' : '#' + p}
+        target=${p === '/mentor' ? '_blank' : undefined}
+        rel=${p === '/mentor' ? 'noopener noreferrer' : undefined}
+        aria-current=${path === p ? 'page' : undefined} onClick=${() => setMenu(false)}>
         ${Icon(ROUTES[p].icon, 16)}${ROUTES[p].title}
         ${p === '/questoes' && s.pendingTests.length>0 && html`<span class="nav-badge">${s.pendingTests.length}</span>`}
         ${p === '/revisoes' && revBadge > 0 && html`<span class="nav-badge">${revBadge}</span>`}
