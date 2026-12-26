@@ -431,8 +431,8 @@
 .mentor-rail button,.mentor-top .rail-toggle,.mentor-history .history-close { width:39px; height:39px; flex:none; }
 .mentor-rail svg { width:19px; height:19px; stroke-width:1.7; }
 .mentor-workspace .mentor-rail button:first-child { color:var(--study-teal); margin-bottom:6px; }
-.mentor-rail button:first-child svg { width:24px; height:24px; stroke-width:2.3; }
-.mentor-workspace .mentor-rail button:nth-child(3),.mentor-workspace .mentor-more { background:var(--study-tint); color:var(--study-teal-deep); }
+.mentor-rail button:first-child svg { width:21px; height:21px; stroke-width:1.9; }
+.mentor-workspace .mentor-rail .mentor-new,.mentor-workspace .mentor-more { background:var(--study-tint); color:var(--study-teal-deep); }
 .mentor-rail button:last-child { margin-top:auto; }
 .mentor-workspace :where(.mentor-rail,.mentor-top,.mentor-shortcuts,.mentor-prompts,#mentor-tools) button:hover:not(:disabled),
 .mentor-history .history-close:hover { background:var(--study-tint); color:var(--study-teal-deep); }
