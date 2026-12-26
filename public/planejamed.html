@@ -1553,6 +1553,8 @@ html[data-theme="dark"] .sidebar{--side-bg:#20232c;--side-ink:#f1eee7;--side-mut
 .dashboard-heading .dashboard-heading-mark:after{border-color:color-mix(in srgb,var(--sky) 8%,transparent)}
 .dashboard-heading .dashboard-heading-mark svg{width:65%;height:auto}
 .dashboard-heading .sky-lines{opacity:.09}
+
+.timer-stage.is-idle{--stage:#253e66;--stage-soft:#c9d9ef;--stage-line:#ffffff36;--tick:#d8e7ff;background:linear-gradient(115deg,#253e66,#365b87)}
 </style>
 </head>
 <body>
@@ -4938,7 +4940,7 @@ function Cronometro({ navigate }) {
           ${nextSubject ? html`
             <span class="timer-disc" style=${{ '--disc': discColor(nextSubject.discipline) }}>${nextSubject.discipline}</span>
             <h2>${nextSubject.printed} ${nextSubject.name}</h2>`
-          : html`<p>Nenhuma sessão ativa</p>`}
+          : null}
           <div class="timer-actions">
             <button type="button" class="btn primary" disabled=${!nextSubject} onClick=${guard('iniciar', start)}>${Icon('play', 14)} Iniciar</button>
           </div>`}
