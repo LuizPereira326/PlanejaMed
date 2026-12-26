@@ -948,3 +948,66 @@ html:has(.study-shell),body:has(.study-shell) { margin:0;overflow:hidden;overscr
   .studying .session-area {padding-top:8px}
   .studying .mentor-active-lesson {padding:16px 14px;border-radius:17px}
 }
+
+/* Mentor — leitura e diálogo */
+.mentor-workspace {
+  --mentor-orbit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23def4eb'/%3E%3Cellipse cx='32' cy='32' rx='39' ry='15' transform='rotate(-43 32 32)' fill='none' stroke='%23096b55' stroke-width='1.4'/%3E%3Cpath fill='%23096b55' d='M32 16Q33 30 46 32Q33 34 32 48Q31 34 18 32Q31 30 32 16'/%3E%3C/svg%3E");
+  --mentor-green:#0c6b56;
+  --mentor-indent:40px;
+}
+.study-shell[data-theme="light"] .mentor-workspace {
+  --study-ink:#102f27; --study-muted:#526c64; --study-paper:#f5faf8;
+  --study-teal:#0b725b; --study-teal-deep:#09634e; --study-line:#d8e8e1;
+}
+.study-workspace .mentor-workspace .mentor-main, .mentor-workspace .mentor-top { background:var(--study-surface); }
+.mentor-workspace .mentor-title { color:var(--study-teal-deep); font-weight:600; }
+.mentor-intro::before, .from-assistant .message-author::before {
+  content:""; display:block; flex:none; width:46px; height:46px; background:var(--mentor-orbit) center/contain no-repeat;
+}
+.mentor-intro::before { width:72px; height:72px; margin:0 auto 20px; }
+.mentor-intro h1 { font:400 clamp(32px,3.5vw,48px)/1.1 var(--study-serif); letter-spacing:-.035em; }
+.mentor-workspace .mentor-prompts button { border-radius:16px; }
+.mentor-prompts svg:last-child { opacity:.65; }
+.mentor-workspace .mentor-panel .mentor-form { border-color:var(--study-line); box-shadow:0 4px 20px #10382b0c; }
+.mentor-workspace .mentor-panel .mentor-form:focus-within { border-color:var(--study-teal); box-shadow:0 0 0 3px var(--study-tint); }
+.mentor-panel:not(.mentor-start,.studying) { max-width:1060px; }
+.mentor-panel:not(.mentor-start) .mentor-form { width:100%; max-width:840px; margin-inline:auto; }
+.mentor-messages { padding-block:32px; }
+.chat-message:not(:last-child) { margin-bottom:38px; }
+.from-assistant { max-width:820px; }
+.from-assistant .message-bubble, .from-user .message-bubble:not(:has(.form-receipt)) {
+  padding:0; background:none; border:none; box-shadow:none;
+}
+.from-assistant .message-author {
+  gap:12px; color:var(--study-teal); font-size:17px; font-weight:600; margin-bottom:16px;
+}
+.from-assistant .message-author svg { display:none; }
+.from-assistant .message-author::after { content:""; flex:1; height:1px; background:var(--study-line); margin-left:4px; }
+.from-assistant .message-text, .from-assistant .lesson-choices { margin-left:var(--mentor-indent); }
+.from-assistant .message-text { color:var(--study-muted); font-size:16px; line-height:1.65; }
+.from-assistant .message-text > p:first-child {
+  font:400 clamp(23px,2vw,31px)/1.22 var(--study-serif); letter-spacing:-.018em;
+  color:var(--study-ink); margin-bottom:16px;
+}
+.from-assistant .message-text > p:first-child:last-child { margin-bottom:0; }
+.from-assistant .message-text strong { color:var(--study-ink); font-weight:600; }
+.from-assistant .lesson-choices { margin-top:20px; }
+.lesson-choices .suggestion { min-height:44px; border-radius:100px; padding:10px 17px; font-size:14px; font-weight:500; }
+.lesson-choices .practice-invite-link { border:1px solid var(--study-teal); color:var(--study-teal); gap:12px; font-weight:600; }
+.lesson-choices .practice-invite-link:hover { background:var(--study-tint); }
+.mentor-messages .from-user:not(:has(.form-receipt)) { max-width:min(72%,490px); }
+.from-user .message-author { justify-content:flex-end; font-size:13px; font-weight:400; margin:0 2px 7px; }
+.from-user .message-text:not(:has(.form-receipt)) {
+  color:white; background:var(--mentor-green); padding:17px 22px;
+  border-radius:24px; line-height:1.5; box-shadow:0 5px 12px #092e2114;
+}
+@media(max-width:640px) {
+  .mentor-workspace { --mentor-indent:0px; }
+  .mentor-intro::before { width:54px; height:54px; margin-bottom:14px; }
+  .from-assistant .message-author::before { width:36px; height:36px; }
+  .from-assistant .message-author { font-size:15px; gap:8px; margin-bottom:10px; }
+  .mentor-messages .from-user:not(:has(.form-receipt)) { max-width:88%; }
+  .from-user .message-text:not(:has(.form-receipt)) { padding:13px 17px; border-radius:19px; }
+  .chat-message:not(:last-child) { margin-bottom:26px; }
+  .mentor-messages { padding-block:18px; }
+}
