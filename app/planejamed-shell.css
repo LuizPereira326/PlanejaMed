@@ -9,6 +9,7 @@
   --study-tint: #e0f1ec;
   --study-button-text: #fff;
   --header-height: 62px;
+  --study-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, "Times New Roman", serif;
   min-height: 100dvh;
   color: var(--study-ink);
   background: var(--study-paper);
@@ -467,7 +468,7 @@
 .mentor-start > :first-child, .mentor-start > .mentor-messages:first-child + .mentor-intro { margin-top:auto; }
 .mentor-start > :last-child { margin-bottom:auto; }
 .mentor-intro { text-align:center; padding:14px 0 30px; }
-.mentor-intro h1 { margin:0; font-size:clamp(26px,3vw,34px); font-weight:720; letter-spacing:-.045em; line-height:1.18; text-wrap:balance; }
+.mentor-intro h1 { margin:0; font-family:var(--study-serif); font-size:clamp(30px,3.2vw,44px); font-weight:640; letter-spacing:-.03em; line-height:1.06; text-wrap:balance; }
 .mentor-intro p { margin:12px auto 0; color:var(--study-muted); font-size:15px; line-height:1.55; text-wrap:balance; }
 .mentor-panel .mentor-form {
   padding:18px 14px 12px; border-radius:26px; position:relative; z-index:1;

@@ -10,7 +10,7 @@
 .practice-panel { border:1px solid var(--study-line); border-radius:16px; background:var(--study-surface); box-shadow:0 3px 15px #173b3508; min-width:0; }
 .practice-setup { width:min(590px,100%); margin:12px auto; padding:32px; }
 .practice-section-icon,.practice-result-icon { display:grid; place-items:center; width:48px; height:48px; background:var(--study-tint); color:var(--study-teal-deep); border-radius:13px; margin-bottom:15px; }
-.practice-setup h1,.practice-result-panel h1 { color:var(--study-ink); font-size:29px; font-weight:750; letter-spacing:-.04em; margin:0 0 8px; }
+.practice-setup h1,.practice-result-panel h1 { color:var(--study-ink); font-family:var(--study-serif); font-size:clamp(30px,3vw,38px); font-weight:640; letter-spacing:-.03em; line-height:1.06; text-wrap:balance; margin:0 0 10px; }
 .practice-muted { color:var(--study-muted); font-size:13px; line-height:1.6; }
 .practice-form { display:grid; gap:8px; margin-top:26px; }
 .practice-form label,.practice-form legend { font-size:12px; font-weight:670; color:var(--study-ink); margin-top:8px; }
