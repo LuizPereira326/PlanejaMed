@@ -585,9 +585,10 @@ html[data-theme="dark"] .schedule-week { --week-tint: 24%; --week-ink: 24%; }
 .wk-symbol svg { width:24px; height:24px; }
 .wk-block:has(.wk-status) .wk-symbol { grid-row:1; }
 .wk-block:has(.wk-status) .wk-symbol svg { width:20px; height:20px; }
-.wk-status { grid-area:2/2; justify-self:center; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; background:var(--text); color:var(--surface); }
-.wk-status.wk-pending { background:#ffda86; border:1px solid #996013; }
-html[data-theme="dark"] .wk-status.wk-pending { background:#ae741e; border-color:#ffda86; }
+.wk-status { grid-area:2/2; justify-self:center; display:grid; place-items:center; color:var(--text); opacity:.32; }
+.wk-block.done .wk-status { color:#08783e; opacity:1; }
+.wk-block.done .wk-status svg { stroke-width:3.2; }
+html[data-theme="dark"] .wk-block.done .wk-status { color:#64efa2; }
 .schedule-week .wk-block.skipped { opacity:1; outline:1px dashed var(--muted); outline-offset:-2px; }
 .wk-metrics { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; margin:12px 4px 0; font-size:12px; color:var(--muted); }
 .wk-metrics-count { font-weight:650; color:var(--text); }
@@ -3897,8 +3898,7 @@ const WeekView = ({ days, today, navigate, preview=false }) => {
                 <span class="wk-symbol" aria-hidden="true">${Icon(activityIcons[item.label] || (item.kind === 'retake' ? 'rotate' : 'book'), 17)}</span>
                 <span class="wk-block-label">${item.label || 'Sem disciplina'}</span>
                 <span class="wk-block-detail">${item.kind === 'redacao' ? `Bloco ${item.idx + 1} · ` : html`<span aria-hidden="true">${Icon('clock', 12)}</span>`}${item.minutes} min${item.moved ? ' · '+fmtDateShort(item.moved.date) : ''}</span>
-                ${!preview && !!item.done && html`<span class="wk-status" role="img" aria-label="Concluída">${Icon('check', 12)}</span>`}
-                ${!preview && !item.done && !item.skip && html`<span class="wk-status wk-pending" role="img" aria-label="Pendente"></span>`}
+                ${!preview && (!!item.done || !item.skip) && html`<span class="wk-status" role="img" aria-label=${item.done ? 'Concluída' : 'Pendente'}>${Icon('check', 18)}</span>`}
               </li>`)}
             </ol>
             ${paused && expanded && html`<${Btn} size="xs" variant="ghost" style=${{ width: '100%', marginTop: '6px' }} onClick=${() => setShowPaused(p => ({ ...p, [d]: false }))}>Recolher<//>`}
