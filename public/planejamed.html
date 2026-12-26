@@ -1471,6 +1471,50 @@ html[data-theme="dark"] .switch::after { background: var(--accent-text); box-sha
 .timer-goal b { display:block; height:100%; background:var(--accent); }
 @media (max-width:980px) { .timer-stage, .timer-below { grid-template-columns:minmax(0,1fr); } .timer-stage { gap:24px; padding:24px; } }
 @media (prefers-reduced-motion:reduce) { .timer-actions .btn:active { transform:none; } }
+
+.dashboard-heading {display:flex;align-items:center;justify-content:space-between;gap:20px;}
+.dashboard-heading-mark {display:grid;place-items:center;border-radius:50%;}
+.dashboard-heading {
+  --sky:#c5f1e5;--horizon:#145452;
+  position:relative;isolation:isolate;overflow:hidden;min-height:clamp(166px,13vw,194px);
+  padding:clamp(24px,2.4vw,34px);border:none;border-radius:16px;color:#fff;
+  background:linear-gradient(102deg,var(--banner-start,#1c3440) 6%,var(--horizon) 96%);
+  margin-bottom:16px;
+}
+.dashboard-heading[data-period=morning] {--banner-start:#26514f;--sky:#fff1bb;--horizon:#216866}
+.dashboard-heading[data-period=afternoon] {--banner-start:#23464b;--sky:#ffe0b6;--horizon:#1b575c}
+.dashboard-heading .sky-lines {position:absolute;inset:0 0 0 auto;width:44%;height:100%;color:var(--sky);opacity:.48;z-index:-1;pointer-events:none}
+.dashboard-heading-copy {flex:1;min-width:0;overflow-wrap:anywhere}
+.dashboard-date {display:flex;align-items:center;gap:8px;color:#cee2de;font-size:13px;font-weight:400;line-height:1.45;margin:0 0 12px}
+.dashboard-date svg {flex:none}
+.dashboard-heading h1 {
+  font-family:inherit;
+  font-size:clamp(32px,2.8vw,40px);font-weight:600;line-height:1.15;
+  color:#fffdf7;margin:0 0 10px;letter-spacing:-.035em;text-wrap:balance;
+}
+.dashboard-heading .sub {color:#e0ebe8;font-size:15px;font-weight:400;line-height:1.55;text-wrap:balance;max-width:min(76ch,72%)}
+.dashboard-heading-mark {
+  flex:0 0 auto;width:clamp(60px,5vw,74px);height:auto;aspect-ratio:1;margin:0 5.4% 0 0;
+  background:color-mix(in srgb,var(--sky) 9%,var(--horizon));
+  border:1px solid #e4fffa42;color:var(--sky);
+}
+.dashboard-heading[data-period="night"] .dashboard-heading-mark {
+  color:#075650;
+  border-color:#e4fff7cc;
+  background:radial-gradient(circle at 38% 32%,#defff6,#a9f1e2 68%,#7ad9cd);
+  box-shadow:inset 0 0 10px #fff9,0 0 0 5px #d6fff52b,0 0 0 11px #9cffe616,
+    0 0 26px 6px #6bffe970,0 0 78px 22px #20d9bc44;
+}
+@media(max-width:540px){
+  .dashboard-heading[data-period="night"] .dashboard-heading-mark {
+    box-shadow:inset 0 0 6px #fffb,0 0 0 4px #d6fff526,0 0 0 8px #9cffe614,
+      0 0 24px 5px #53ffde59;
+  }
+}
+.dashboard-heading-mark svg {width:49%;height:auto;stroke-width:1.65}
+
+@media(max-width:760px){.dashboard-heading{padding:23px;min-height:176px;border-radius:18px;margin-bottom:14px}.dashboard-heading-mark{width:50px;margin:0 9px}.dashboard-heading .sub{max-width:100%;font-size:14px}}
+@media(max-width:540px){.dashboard-heading{padding:20px;display:block}.dashboard-heading h1{font-size:32px;padding-right:58px}.dashboard-heading-mark{position:absolute;top:50px;right:20px;margin:0;width:42px}.dashboard-date{font-size:12px;gap:6px}.dashboard-heading .sky-lines{opacity:.55}}
 </style>
 </head>
 <body>
@@ -3372,6 +3416,7 @@ function Dashboard({ navigate }) {
     window.addEventListener('focus', update);
     return () => {clearInterval(id);window.removeEventListener('focus', update)};
   }, []);
+  const period = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'night';
   const greet = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   const dateLabel = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const donePct = g.total ? (g.done / g.total) * 100 : 0;
@@ -3398,8 +3443,29 @@ function Dashboard({ navigate }) {
     </div>`;
 
   return html`
-    <${PanelHeading} path="/" title=${`${greet}${name ? ', ' + name : ''}`} meta=${scheduleStartOf(s) ? dateLabel : 'Não iniciado'}
-      description=${!scheduleStartOf(s) ? (!s.meta.initialPlan ? 'Organize seu plano com o Mentor IA antes de começar.' : 'Cronograma aprovado. Inicie uma atividade quando estiver pronto.') : day.dow === 0 && !day.items.length ? 'Seu dia de descanso.' : daily.total === daily.done ? 'Todas as atividades de hoje concluídas.' : html`<${DashboardEncouragement}/>`}><//>
+    <div class="hero-greet dashboard-heading" data-period=${period}>
+      <svg class="sky-lines" aria-hidden="true" viewBox="0 0 580 240" preserveAspectRatio="none" fill="none">
+        <defs>
+          <linearGradient id="sky-ribbon" x1="0%" x2="100%"><stop stopColor="currentColor" stopOpacity="0"/><stop offset=".68" stopColor="currentColor" stopOpacity=".7"/><stop offset="1" stopColor="currentColor" stopOpacity=".22"/></linearGradient>
+        </defs>
+        <g stroke="url(#sky-ribbon)" strokeWidth=".85">
+          <path d="M0 240 C310 240 368 180 580 105"/>
+          <path d="M120 235 Q340 235 450 181 T610 153"/>
+          <path d="M100 -20 C170 180 406 163 620 93"/>
+          <path d="M270 265 Q450 163 600 173"/>
+        </g>
+        <g fill="currentColor">
+          <path d="M339 53l1.6 6.4L347 61l-6.4 1.6L339 69l-1.6-6.4L331 61l6.4-1.6zM509 155l1.2 4.8L515 161l-4.8 1.2L509 167l-1.2-4.8L503 161l4.8-1.2z"/>
+          <circle cx="183" cy="145" r="1.3"/><circle cx="308" cy="185" r="1.5"/><circle cx="475" cy="29" r="1.1"/><circle cx="222" cy="46" r="1.4"/><circle cx="144" cy="83" r=".9"/>
+        </g>
+      </svg>
+      <div class="dashboard-heading-copy">
+        <p class="dashboard-date">${Icon('calendar', 15)} ${dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</p>
+        <h1>${greet}${name ? ', ' + name : ''}</h1>
+        <div class="sub">${!scheduleStartOf(s) ? (!s.meta.initialPlan ? 'Organize seu plano com o Mentor IA antes de começar.' : 'Cronograma aprovado. Inicie uma atividade quando estiver pronto.') : day.dow === 0 && !day.items.length ? 'Seu dia de descanso.' : daily.total === daily.done ? 'Todas as atividades de hoje concluídas.' : html`<${DashboardEncouragement}/>`}</div>
+      </div>
+      <div class="dashboard-heading-mark" aria-hidden="true">${Icon(hour < 18 ? 'sun' : 'moon', 32)}</div>
+    </div>
 
     <${ReorgBanner}/>
 
