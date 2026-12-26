@@ -12,6 +12,7 @@
 <style>
 /* ============ PlanejaMed 2026 — design system ============ */
 :root {
+  --mentor-orbit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23def4eb'/%3E%3Cellipse cx='32' cy='32' rx='39' ry='15' transform='rotate(-43 32 32)' fill='none' stroke='%23096b55' stroke-width='1.4'/%3E%3Cpath fill='%23096b55' d='M32 16Q33 30 46 32Q33 34 32 48Q31 34 18 32Q31 30 32 16'/%3E%3C/svg%3E");
   --bg: #f7f7f8; --surface: #ffffff; --surface2: #f1f1f3; --border: #e4e4e7; --border2: #d4d4d8;
   --text: #18181b; --muted: #71717a; --faint: #a1a1aa;
   --accent: #0d9488; --accent-hi: #0f766e; --accent-soft: rgba(13, 148, 136, .09); --accent-text: #ffffff;
@@ -1410,19 +1411,38 @@ html[data-theme="dark"] .switch::after { background: var(--accent-text); box-sha
 .panel-heading .btn { min-height:44px; padding:12px 16px; border-radius:8px; font-size:14px; }
 .panel-heading .btn:focus-visible { outline:3px solid var(--text); outline-offset:4px; }
 .panel-heading .btn:active:not(:disabled) { transform:translateY(1px); }
-.panel-heading .review-summary {
-  display:grid; grid-template-columns:repeat(4,auto); gap:12px; justify-items:start;
-  align-items:center; padding:16px; border-radius:var(--r); background:var(--surface);
-  box-shadow:var(--shadow);
+.panel-actions:has(.review-summary) { flex:1 0 100%; }
+.review-summary {
+  container-type:inline-size; width:100%; border:1px solid var(--border); border-radius:18px;
+  background:var(--surface); box-shadow:var(--shadow);
 }
-.panel-heading .review-summary .badge {
-  padding:0; background:none; font-size:12px; line-height:1.5;
-  font-weight:600; color:var(--muted); white-space:normal;
+.review-summary-body { display:flex; align-items:center; gap:24px; padding:20px 24px; }
+.review-summary dl { flex:1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0; }
+.review-summary dl > div { padding-inline:clamp(12px,2.4cqi,32px); }
+.review-summary dl > div:first-child { padding-left:0; }
+.review-summary dl > div + div { border-left:1px solid var(--border); }
+.review-summary dt { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:13px; font-weight:500; }
+.review-summary dt svg { flex:none; }
+.review-summary dd { margin:6px 0 0; font-size:26px; font-weight:650; line-height:1.1; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+.review-summary .today dd,.review-summary .today svg,.review-summary .completed svg { color:var(--accent-hi); }
+.review-summary .overdue dd,.review-summary .overdue svg { color:var(--bad); }
+.panel-heading .review-summary .btn {
+  border:1px solid transparent; border-radius:12px; background:var(--accent-soft);
+  color:var(--accent-hi); gap:10px; box-shadow:none; white-space:normal; line-height:1.4;
 }
-.panel-heading .review-summary .badge.warn { color:color-mix(in srgb,var(--warn) 60%,var(--text)); }
-.panel-heading .review-summary .badge.ok { color:color-mix(in srgb,var(--ok) 60%,var(--text)); }
-.panel-heading .review-summary .badge.bad {color:color-mix(in srgb,var(--bad) 65%,var(--text));}
-.panel-heading .review-summary .btn { grid-column:1/-1; width:100%; }
+.review-summary .btn::before { content:""; width:24px; height:24px; flex:none; background:var(--mentor-orbit) center/contain no-repeat; }
+.panel-heading .review-summary .btn:hover { background:color-mix(in srgb,var(--accent) 16%,var(--surface)); border-color:var(--accent); }
+@container (max-width:900px) {
+  .review-summary-body { flex-direction:column; align-items:stretch; padding:18px; gap:18px; }
+}
+@container (max-width:510px) {
+  .review-summary dl { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:18px; }
+  .review-summary dl > div:nth-child(odd) { border:0; padding-left:0; }
+  .review-summary dl > div:nth-child(even) { padding:0 0 0 14px; }
+  .review-summary dt { font-size:12px; gap:5px; }
+  .review-summary dd { font-size:23px; }
+  .panel-heading .review-summary .btn { font-size:13px; padding:10px 8px; gap:6px; }
+}
 .panel-heading .rep-head-note {
   background:var(--surface); border-radius:var(--r); padding:16px 20px;
   gap:12px; color:var(--text); font-weight:600; font-size:14px; box-shadow:var(--shadow);
@@ -1436,7 +1456,6 @@ html[data-theme="dark"] .switch::after { background: var(--accent-text); box-sha
   .panel-actions > .row, .panel-heading .btn { width:100%; }
 }
 @media(max-width:440px) {
-  .panel-heading .review-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 16px; padding:12px; }
   .panel-heading .btn { white-space:normal; text-align:center; padding-inline:12px; }
 }
 /* ========== cronômetro: relógio de bancada (cores próprias, iguais nos dois temas) ========== */
@@ -1517,7 +1536,7 @@ html[data-theme="dark"] .switch::after { background: var(--accent-text); box-sha
 .sidebar{--side-bg:#faf7ef;--side-ink:#171b30;--side-muted:#62616b;--side-active:#d7f0e9;--side-shadow:#7451d8;background:var(--side-bg);color:var(--side-ink);border-right:1px solid var(--side-ink);padding:0 14px 14px;gap:3px}
 html[data-theme="dark"] .sidebar{--side-bg:#20232c;--side-ink:#f1eee7;--side-muted:#b7b5bf;--side-active:#304c48;--side-shadow:#8d73dc}
 .sidebar .brand{display:flex;align-items:center;gap:10px;padding:24px 10px;margin:0 -14px 8px;border-bottom:1px solid var(--side-ink);padding-left:20px}
-.sidebar .brand-symbol{width:40px;height:40px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23def4eb'/%3E%3Cellipse cx='32' cy='32' rx='39' ry='15' transform='rotate(-43 32 32)' fill='none' stroke='%23096b55' stroke-width='1.4'/%3E%3Cpath fill='%23096b55' d='M32 16Q33 30 46 32Q33 34 32 48Q31 34 18 32Q31 30 32 16'/%3E%3C/svg%3E") center/contain no-repeat}
+.sidebar .brand-symbol{width:40px;height:40px;flex:none;background:var(--mentor-orbit) center/contain no-repeat}
 .sidebar .brand b{font-size:16px;font-weight:750;letter-spacing:-.04em;line-height:1.3;color:var(--side-ink)}
 .sidebar .brand span{font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.02em;color:var(--side-muted);margin-top:3px}
 .sidebar .nav-section{font-family:ui-monospace,monospace;font-size:12px;font-weight:500;color:var(--side-muted);padding:19px 12px 7px}
@@ -4223,12 +4242,16 @@ function Revisoes({ navigate }) {
   return html`
     <div>
       <${PanelHeading} path="/revisoes" title="Revisões" description=${`Cada assunto concluído volta para revisão nos prazos ${intervalLabels}. Ajuste os intervalos em Configurações.`}>
-      <div class="row wrap review-summary">
-          <span class="badge warn">${buckets.hoje.length} hoje</span>
-          <span class=${'badge ' + (buckets.atrasadas.length ? 'bad' : 'muted')}>${buckets.atrasadas.length} atrasadas</span>
-          <span class="badge muted">${buckets.proximas.length} agendadas</span>
-          <span class="badge ok">${buckets.concluidas.length} concluídas</span>
-          <${Btn} size="sm" icon="rotate" onClick=${()=>requestMentorSchedule('reviews')}>Organizar revisões com Mentor IA<//>
+        <div class="review-summary">
+          <div class="review-summary-body">
+            <dl aria-label="Resumo das revisões">
+              <div class="today"><dt>${Icon('clock',16)} Hoje</dt><dd>${buckets.hoje.length}</dd></div>
+              <div class=${buckets.atrasadas.length ? 'overdue' : ''}><dt>${Icon('alert',16)} Atrasadas</dt><dd>${buckets.atrasadas.length}</dd></div>
+              <div><dt>${Icon('calendar',16)} Agendadas</dt><dd>${buckets.proximas.length}</dd></div>
+              <div class="completed"><dt>${Icon('checkCircle',16)} Concluídas</dt><dd>${buckets.concluidas.length}</dd></div>
+            </dl>
+            <${Btn} onClick=${()=>requestMentorSchedule('reviews')}>Organizar revisões com Mentor IA<//>
+          </div>
         </div>
     <//>
 
