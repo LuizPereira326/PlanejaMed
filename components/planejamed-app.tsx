@@ -5,7 +5,7 @@ import { MentorSidePanel,shortcuts,type Shortcut,type ReviewPreview } from './me
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, LayoutDashboard, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, Settings, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
 import { pendingTestFrom, type PendingTest, appendLessonFollowUp, emptyHistory, restorePlannerHistory, removeConversation, upsertConversation, HISTORY_KEY, type Conversation, type MentorHistory, type SaveResult } from '@/lib/mentor-history'
 import { hasOverdueReminder, suggestOverdueRecovery, type ScheduleProposal } from '@/lib/mentor-schedule'
 import type { MentorContext, MentorLesson } from '@/lib/mentor-context'
@@ -320,6 +320,18 @@ export default function PlanejaMedApp() {
     if(type) plannerRef.current?.contentWindow?.postMessage({type},window.location.origin)
     setActiveView('planner')
   }
+  function openSettings() {
+    const planner = plannerRef.current?.contentWindow
+    if (!planner) return
+    historyDialog.current?.close()
+    planner.location.hash = '#/config'
+    openPlanner()
+  }
+  const settingsButton = (
+    <button type="button" title="Configurações" aria-label="Configurações" onClick={openSettings}>
+      <Settings size={19} aria-hidden="true"/>
+    </button>
+  )
   const activeConversation = history.conversations.find(c => c.id === history.activeId)
   const onboardingNeeded=requiresInitialPlan(context)
   const today = context?.week.find(d => d.date === context.date)
@@ -336,14 +348,13 @@ export default function PlanejaMedApp() {
         <div className="workspace-view planner-frame-wrap" hidden={activeView !== 'planner'}><iframe ref={plannerRef} onLoad={syncPlannerTheme} className="planner-frame" src="/planejamed.html" title="Sistema de planejamento de estudos PlanejaMed 2026" /></div>
         <section className="workspace-view mentor-area mentor-workspace" aria-label="Mentor IA" hidden={activeView !== 'mentor'}>
           <nav className="mentor-rail" aria-label="Navegação do Mentor">
-            <button type="button" title="PlanejaMed" aria-label="Voltar ao PlanejaMed" onClick={()=>openPlanner('planejamed:open-overview')}><BookOpen/></button>
-            <button type="button" title="Conversas" aria-label="Abrir histórico" aria-haspopup="dialog" onClick={()=>historyDialog.current?.showModal()}><PanelLeft/></button>
-            <button type="button" title="Iniciar conversa" aria-label="Iniciar conversa" disabled={busy||lessonBusy||initialBusy||!hydrated} onClick={()=>selectConversation(newId())}><SquarePen/></button>
-            <button type="button" title="Visão geral" aria-label="Visão geral" onClick={()=>openPlanner('planejamed:open-overview')}><LayoutDashboard/></button>
+            <button type="button" title="Expandir lateral" aria-label="Expandir lateral" aria-controls="mentor-history" aria-haspopup="dialog" onClick={()=>historyDialog.current?.showModal()}><PanelLeft/></button>
+            <button className="mentor-new" type="button" title="Iniciar conversa" aria-label="Iniciar conversa" disabled={busy||lessonBusy||initialBusy||!hydrated} onClick={()=>selectConversation(newId())}><SquarePen/></button>
+            {settingsButton}
           </nav>
-          <dialog onClose={()=>setDeletingId(null)} ref={historyDialog} className="mentor-history" aria-label="Histórico de conversas"
+          <dialog id="mentor-history" onClose={()=>setDeletingId(null)} ref={historyDialog} className="mentor-history" aria-label="Histórico de conversas"
             onClick={event=>{if(event.target===event.currentTarget && event.clientX>event.currentTarget.getBoundingClientRect().right)historyDialog.current?.close()}}>
-            <div className="history-heading"><span><History size={17} aria-hidden="true" /> Conversas</span><button type="button" className="history-close" aria-label="Fechar histórico" onClick={() => historyDialog.current?.close()}><X size={19}/></button></div>
+            <div className="history-heading"><span><History size={17} aria-hidden="true" /> Conversas</span><button type="button" className="history-close" aria-label="Recolher lateral" title="Recolher lateral" onClick={() => historyDialog.current?.close()}><PanelLeft size={19}/></button></div>
             <button className="history-new" type="button" disabled={busy || lessonBusy || initialBusy || !hydrated} onClick={() => selectConversation(newId())}><Plus size={18} aria-hidden="true"/> Iniciar conversa</button>
             <div className="history-list">
               {history.conversations.length === 0 ? <p className="history-empty">Suas conversas aparecerão aqui.</p> : history.conversations.map(c =>
@@ -368,6 +379,7 @@ export default function PlanejaMedApp() {
               )}
             </div>
             {storageError && <p className="history-error" role="alert">{storageError}</p>}
+            <button type="button" className="history-new" onClick={openSettings}><Settings size={18} aria-hidden="true"/> Configurações</button>
           </dialog>
           <div className="mentor-main">
             <div className="mentor-top">
