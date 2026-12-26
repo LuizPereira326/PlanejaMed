@@ -3591,7 +3591,7 @@ function Dashboard({ navigate }) {
                 <span class="plan-calendar-sheet">${Array.from({length:15},(_,i)=>html`<i key=${i}></i>`)}</span>
               </div>
               <div class="plan-copy"><h2>Seu plano ainda não foi montado</h2><p class="small muted">A grade de hoje é apenas a referência original do Planejativo, não o seu cronograma. Converse com o Mentor IA para montar e aprovar sua primeira semana — as aulas do dia passam a aparecer aqui.</p></div>
-              <${Btn} variant="primary" onClick=${() => openMentor()}>Montar com o Mentor IA ${Icon('arrowR',16)}<//>
+              <${MentorLink} className="btn primary">Montar com o Mentor IA ${Icon('arrowR',16)}<//>
             </section>`
           : html`
             ${mobile ? html`<${StudySummary} daily=${daily} totals=${totals} subjects=${subjects} navigate=${navigate}/>`
@@ -5287,8 +5287,12 @@ const ROUTES = {
   '/relatorios': { title: 'Relatórios', icon: 'chart', comp: Relatorios },
   '/config': { title: 'Configurações', icon: 'settings', comp: Configuracoes },
 };
+function MentorLink({ className, onClick, children }) {
+  return html`<a class=${className} href="/?mentor=1" target="_blank" rel="noopener noreferrer" onClick=${onClick}>${children}</a>`;
+}
+
 const NAV_SECTIONS = [
-  ['Estudo', ['/', '/cronograma', '/cronometro', '/revisoes', '/mentor']],
+  ['Estudo', ['/', '/cronograma', '/cronometro', '/revisoes']],
   ['Conteúdo', ['/biblioteca', '/redacao', '/flashcards', '/anotacoes']],
   ['Acompanhamento', ['/questoes', '/relatorios']],
   ['Sistema', ['/config']],
@@ -5366,12 +5370,13 @@ function App() {
   useEffect(() => { document.querySelector('.content')?.scrollTo(0, 0); window.scrollTo(0, 0); checkReviewNotification(s); }, [path]);
 
   const NavList = () => html`<nav aria-label="Navegação principal" style=${{ display: 'contents' }}>
+    <${MentorLink} className="nav-item" onClick=${() => setMenu(false)}>
+      ${Icon(ROUTES['/mentor'].icon, 16)}${ROUTES['/mentor'].title}
+    <//>
     ${NAV_SECTIONS.map(([label, items]) => html`<div key=${label} style=${{ display: 'contents' }}>
       <div class="nav-section">${label}</div>
       ${items.map(p => html`<a key=${p} class=${'nav-item' + (path === p ? ' active' : '')}
-        href=${p === '/mentor' ? '/?mentor=1' : '#' + p}
-        target=${p === '/mentor' ? '_blank' : undefined}
-        rel=${p === '/mentor' ? 'noopener noreferrer' : undefined}
+        href=${'#' + p}
         aria-current=${path === p ? 'page' : undefined} onClick=${() => setMenu(false)}>
         ${Icon(ROUTES[p].icon, 16)}${ROUTES[p].title}
         ${p === '/questoes' && s.pendingTests.length>0 && html`<span class="nav-badge">${s.pendingTests.length}</span>`}
