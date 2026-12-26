@@ -1541,6 +1541,18 @@ html[data-theme="dark"] .sidebar{--side-bg:#20232c;--side-ink:#f1eee7;--side-mut
 .dashboard-heading .dashboard-heading-mark:after{inset:-28px}
 @media(max-width:760px){.dashboard-heading{padding:24px;grid-template-columns:minmax(0,1fr) 64px;gap:16px}.dashboard-heading .dashboard-heading-mark{width:56px}}
 @media(max-width:540px){.dashboard-heading{padding:20px;grid-template-columns:minmax(0,1fr) 44px;gap:12px}.dashboard-heading .dashboard-heading-mark{width:44px;margin-top:24px}.dashboard-heading .dashboard-heading-mark:before{inset:-8px}.dashboard-heading .dashboard-heading-mark:after{inset:-16px}}
+
+.dashboard-heading[data-period=morning]{--banner-start:#386d98;--horizon:#83b9d5;--sky:#ffe4a0;--greeting-light:#ffe4a024}
+.dashboard-heading[data-period=afternoon]{--banner-start:#164a83;--horizon:#327eb7;--sky:#ffdb65;--greeting-light:#ffdb6524}
+.dashboard-heading[data-period=night]{--banner-start:#141e38;--horizon:#303f66;--sky:#e4eaff;--greeting-light:#e4eaff20}
+.dashboard-heading{background:linear-gradient(105deg,var(--banner-start),var(--horizon));}
+.dashboard-heading .dashboard-date{color:#f0f5fc}
+.dashboard-heading .sub{color:#f0f5fc}
+.dashboard-heading .dashboard-heading-mark{background:color-mix(in srgb,var(--sky) 8%,transparent);border-color:color-mix(in srgb,var(--sky) 20%,transparent);color:var(--sky)}
+.dashboard-heading .dashboard-heading-mark:before{border-color:color-mix(in srgb,var(--sky) 15%,transparent)}
+.dashboard-heading .dashboard-heading-mark:after{border-color:color-mix(in srgb,var(--sky) 8%,transparent)}
+.dashboard-heading .dashboard-heading-mark svg{width:65%;height:auto}
+.dashboard-heading .sky-lines{opacity:.09}
 </style>
 </head>
 <body>
@@ -3540,7 +3552,7 @@ function Dashboard({ navigate }) {
         <h1>${greet}${name ? ', ' + name : ''}</h1>
         <div class="sub">${!scheduleStartOf(s) ? (!s.meta.initialPlan ? 'Organize seu plano com o Mentor IA antes de começar.' : 'Cronograma aprovado. Inicie uma atividade quando estiver pronto.') : day.dow === 0 && !day.items.length ? 'Seu dia de descanso.' : daily.total === daily.done ? 'Todas as atividades de hoje concluídas.' : html`<${DashboardEncouragement}/>`}</div>
       </div>
-      <div class="dashboard-heading-mark" aria-hidden="true">${Icon(hour < 18 ? 'sun' : 'moon', 32)}</div>
+      <div class="dashboard-heading-mark" aria-hidden="true">${hour < 18 ? html`<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="9" fill="currentColor"/>${Array.from({length:8},(_,i)=>html`<line key=${i} x1="24" y1="10" x2="24" y2="5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" transform=${'rotate('+i*45+' 24 24)'}/>` )}</svg>` : html`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M28 7 A18 18 0 1 0 41 32 A16 16 0 0 1 28 7" fill="currentColor"/></svg>`}</div>
     </div>
 
     <${ReorgBanner}/>
