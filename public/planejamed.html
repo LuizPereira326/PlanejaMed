@@ -538,7 +538,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   font-variant-numeric: tabular-nums;
 }
 html[data-theme="dark"] .schedule-week { --week-tint: 24%; --week-ink: 24%; }
-.schedule-intro { display:grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); align-items:center; gap:32px; margin: 0 0 24px; }
+.schedule-intro { display:grid; grid-template-columns: minmax(0, 1fr); align-items:center; gap:32px; margin: 0 0 24px; }
 .schedule-intro .panel-heading { margin:0; }
 .schedule-intro .panel-heading h1 { font-size:clamp(28px, 4.6cqi, 44px); }
 .schedule-intro .schedule-start-state { background:var(--surface); padding:16px; border:0; margin:0; border-radius:var(--week-radius); gap:16px; box-shadow:var(--shadow); }
@@ -1557,6 +1557,9 @@ html[data-theme="dark"] .sidebar{--side-bg:#20232c;--side-ink:#f1eee7;--side-mut
 .timer-stage.is-idle{--stage:#cde9d9;--stage-soft:#31594a;--stage-line:#31594a55;--tick:#28664e;background:linear-gradient(115deg,#cde9d9,#e1f2d8);color:#173e30}
 .timer-stage.is-idle .timer-actions .btn.primary:not(:disabled){background:#28664e;color:#fff;border-color:#28664e}
 .timer-stage.is-idle .timer-clock{color:#173e30}
+
+.schedule-page .panel-heading .sub{max-width:none;text-wrap:balance}
+.schedule-page .panel-heading .panel-copy{min-width:0}
 </style>
 </head>
 <body>
