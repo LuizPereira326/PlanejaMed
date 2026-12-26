@@ -1579,37 +1579,6 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
   .guide-times span { min-width:60px; padding:6px 4px; flex:1; max-width:90px; }
 }
 
-/* PlanejaMed — identidade dos painéis */
-:root {
-  --reading-serif:Georgia,"Times New Roman",serif;
-}
-html:not([data-theme="dark"]),html:not([data-theme="dark"]):has(.dashboard-kpis-top) {
-  --bg:#fff; --surface:#fff; --surface2:#f4f9f6; --text:#102f27; --muted:#526b63; --faint:#60746d;
-  --border:#dce9e3; --border2:#c7e1d7; --accent:#0c6b56; --accent-hi:#08634f;
-  --accent-soft:#e4f5ee; --accent-text:#fff; --shadow:0 3px 14px #14362906;
-}
-.dashboard-kpis-top .k-extra { font-family:inherit; letter-spacing:0; }
-.main .panel-section { font-size:14px; text-transform:none; letter-spacing:0; font-weight:600; }
-.main .panel-heading h1,.dashboard-start-state h2 {
-  font-family:var(--reading-serif); font-weight:400; letter-spacing:-.03em; line-height:1.1; color:var(--text);
-}
-.main .panel-heading h1::after { content:none; }
-.dashboard-kpis.dashboard-kpis-top { border-radius:18px; }
-html:not([data-theme="dark"]) .dashboard-kpis-top .kpi .k-value { color:var(--text); }
-.dashboard-kpis-top .kpi .k-value { font:400 32px/1.1 var(--reading-serif); font-variant-numeric:lining-nums; }
-.dashboard-kpis-top .k-label svg { color:var(--accent-hi); }
-.main .card,.main .dashboard-start-state { border-radius:18px; }
-.main .dashboard-start-state { background:var(--surface); }
-.main .dashboard-start-state::before { content:none; }
-.main .btn.primary,.main .btn.ghost { border-radius:100px; }
-.main .dashboard-start-state .btn.primary,.main .panel-heading .btn.primary {
-  background:var(--surface); color:var(--accent-hi); border:1px solid var(--accent-hi); border-radius:100px;
-  box-shadow:none; font-weight:600; padding:11px 18px;
-}
-.main .dashboard-start-state .btn.primary:hover,.main .panel-heading .btn.primary:hover { background:var(--accent-soft); filter:none; }
-@media(max-width:540px) {
-  .dashboard-kpis-top .kpi .k-value { font-size:25px; }
-}
 </style>
 </head>
 <body>
@@ -3567,6 +3536,7 @@ function Dashboard({ navigate }) {
   const record = longestStudyStreak(s);
 
   const daily = getDailyStudyProgress(day.items.filter(item => !(item.kind === 'revisao' && !item.done && !item.skip && !dueReviewsOn(s, today).length)));
+  const needsInitialPlan = !s.meta.initialPlan && initialPlanNeeded(s);
   const mobile = useSyncExternalStore(subscribeMobile, () => mobileScreen?.matches ?? false);
   const subjects = html`<${HBars} items=${DISC.map(d => ({ label: d, color: discColor(d), value: ds[d].done, max: ds[d].total }))} barLabel=${subjectFraction}/>`;
   const completion = donePct.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
@@ -3624,7 +3594,7 @@ function Dashboard({ navigate }) {
     <div class="dashboard-grid">
       <section class="dashboard-primary" aria-label="Plano do dia e atividades">
         <div class="card day-plan">
-          ${!s.meta.initialPlan && initialPlanNeeded(s) ? html`
+          ${needsInitialPlan ? html`
             <section class="card-pad schedule-start-state dashboard-start-state" aria-label="Plano ainda não montado">
               <div class="plan-calendar" aria-hidden="true">
                 <span class="plan-calendar-sheet">${Array.from({length:15},(_,i)=>html`<i key=${i}></i>`)}</span>
@@ -3643,7 +3613,7 @@ function Dashboard({ navigate }) {
 
       </section>
 
-      ${!mobile && html`<aside class="dashboard-secondary" aria-label="Progresso">
+      ${(!mobile || needsInitialPlan) && html`<aside class="dashboard-secondary" aria-label="Progresso">
         <div class="card card-pad">
           <div class="card-title">${Icon('grad', 15)} Progresso do cronograma</div>
           ${totals}
