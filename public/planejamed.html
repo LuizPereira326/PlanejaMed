@@ -91,9 +91,6 @@ html[data-theme="dark"] .nav-item.active { color: var(--accent); }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); }
 .card-pad { padding: 16px 18px; }
 .card-title { font-size: 13px; font-weight: 650; color: var(--muted); display: flex; align-items: center; gap: 8px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: .05em; font-size: 11px; }
-.page-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
-.page-h h1 { font-size: 21px; }
-.page-h .sub { color: var(--muted); margin-top: 3px; font-size: 13px; }
 .btn {
   display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 8px; font-weight: 600;
   font-size: 13px; border: 1px solid var(--border2); background: var(--surface); color: var(--text);
@@ -181,7 +178,6 @@ html[data-theme="dark"] .chip.on { color: var(--accent); }
 .bold { font-weight: 650; }
 
 /* ---------- dashboard ---------- */
-.hero-greet h1 { font-size: 24px; letter-spacing: -0.02em; }
 .today-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); margin-bottom: 8px; transition: border-color .15s; }
 .today-item:hover { border-color: var(--border2); }
 .today-item.done { opacity: .55; }
@@ -292,7 +288,6 @@ html[data-theme="dark"] .wk-col.today .wk-head { color: var(--accent); }
   .menu-btn { display: grid; }
   .topbar { padding: 0 14px; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
-  .page-h h1 { font-size: 18.5px; }
   .today-item .t-time { display: none; }
   .modal { max-height: 94vh; }
   .timer-display { font-size: 44px; }
@@ -355,10 +350,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .topbar { height: 52px; padding: 0 26px; }
 .topbar .crumb { color: var(--muted); font-size: 13px; font-weight: 600; }
 .content { max-width: 1320px; padding: 28px 28px 64px; animation: none; }
-.page-h { margin-bottom: 24px; align-items: center; }
-.page-h h1 { font-size: clamp(23px, 2.3vw, 30px); line-height: 1.15; letter-spacing: -.035em; font-weight: 700; }
-.hero-greet h1 { font-size: clamp(27px, 3.2vw, 36px); }
-.page-h .sub { font-size: 13px; margin-top: 7px; }
 .card { box-shadow: var(--shadow); }
 .card-pad { padding: 18px; }
 .card-title { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--text); font-weight: 650; margin-bottom: 14px; }
@@ -470,10 +461,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .sidebar.open { visibility: visible; }
   .topbar { padding: 0 14px; height: 49px; }
   .content { padding: 20px 14px 40px; }
-  .page-h { margin-bottom: 18px; }
-  .page-h h1 { font-size: 24px; }
-  .hero-greet h1 { font-size: 28px; }
-  .page-h .sub { font-size: 12px; }
   .dashboard-grid, .dashboard-primary, .dashboard-secondary { gap: 14px; }
   .dashboard-secondary { grid-template-columns: 1fr; }
   .day-plan { padding: 0; }
@@ -525,19 +512,10 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   max-width: 1480px;
   margin-inline: auto;
 }
-.schedule-header { gap: 18px 24px; align-items: flex-end; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--schedule-line); }
-.schedule-heading { flex: 1 1 470px; min-width: 0; }
-.schedule-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-hi); margin-bottom: 8px; }
-.schedule-kicker::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--accent) 16%, transparent); }
-.schedule-header h1 { font-family: var(--font-title); font-size: clamp(28px, 2.8vw, 36px); letter-spacing: -.02em; font-weight: 640; }
-.schedule-heading .sub { line-height: 1.5; max-width: 78ch; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
 .schedule-tabs { flex: 0 0 auto; border: 1px solid var(--schedule-line); padding: 3px; gap: 3px; border-radius: 12px; background: var(--surface2); overflow: visible; }
 .schedule-tabs .tab { min-height: 34px; padding: 6px 16px; border: 1px solid transparent; border-radius: 9px; line-height: 1.3; font-weight: 600; transition: background .15s ease, color .15s ease, box-shadow .15s ease; }
 .schedule-tabs .tab.active { background: var(--accent-soft); color: var(--accent-hi); border-color: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent); }
 .schedule-tabs .tab:not(.active):hover { background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--text); }
-.schedule-header .btn.primary { border-radius: 8px; box-shadow: 0 1px 3px color-mix(in srgb, var(--accent) 26%, transparent); transition: box-shadow .15s ease, transform .15s ease; }
-.schedule-header .btn.primary:hover { box-shadow: 0 3px 9px color-mix(in srgb, var(--accent) 32%, transparent); transform: translateY(-1px); }
-.schedule-header .btn.primary:active { transform: translateY(0); }
 .schedule-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 18px; }
 .schedule-date-controls { display: inline-flex; align-items: center; flex-shrink: 0; border: 1px solid var(--schedule-line); border-radius: 8px; background: var(--surface); }
 .schedule-date-controls .btn { min-height: 38px; min-width: 38px; padding: 6px 11px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--muted); }
@@ -558,11 +536,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 }
 html[data-theme="dark"] .schedule-week { --week-tint: 24%; --week-ink: 24%; }
 .schedule-intro { display:grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); align-items:center; gap:32px; margin: 0 0 24px; }
-.schedule-intro .schedule-header { padding:0; margin:0; border:0; }
-.schedule-intro .schedule-kicker { color:var(--muted); font-size:12px; letter-spacing:.12em; margin:0 0 8px; }
-.schedule-intro .schedule-kicker::before { content:none; }
-.schedule-intro .schedule-header h1 { font-size:40px; line-height:1.1; letter-spacing:-.035em; }
-.schedule-intro .sub { text-wrap:balance; font-size:14px; margin-top:8px; }
+.schedule-intro .panel-heading { margin:0; }
 .schedule-intro .schedule-start-state { background:var(--surface); padding:16px; border:0; margin:0; border-radius:var(--week-radius); gap:16px; box-shadow:var(--shadow); }
 .schedule-intro .schedule-start-icon { color:var(--text); background:var(--surface2); border-radius:var(--week-radius); }
 .schedule-intro h2 { font-size:16px; margin-bottom:4px; }
@@ -645,14 +619,14 @@ html[data-theme="dark"] .schedule-week { --week-tint: 24%; --week-ink: 24%; }
   .schedule-week .wk-grid { row-gap:16px; }
 }
 @container schedule (max-width:700px) {
-  .schedule-header { gap:16px; margin-bottom:16px; }
-  .schedule-heading { flex-basis:100%; }
+  .panel-heading { gap:14px 20px; margin-bottom:20px; }
+  .panel-copy { flex-basis:100%; }
   .schedule-tabs { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
   .schedule-tabs .tab { min-width:0; min-height:44px; padding-inline:4px; font-size:12px; }
   .schedule-date-controls .btn { min-height:44px; }
   .schedule-week .wk-grid { grid-template-columns:repeat(2,minmax(0,1fr)); padding:8px; }
   .schedule-week .wk-rest-day { grid-column:1 / -1; }
-  .schedule-intro .schedule-header h1 { font-size:36px; }
+  .schedule-intro .panel-heading h1 { font-size:36px; }
   .schedule-intro .schedule-start-icon { width:40px; height:40px; flex-basis:40px; }
   .schedule-intro .btn.primary { width:100%; }
   .schedule-intro .schedule-start-state p { font-size:12px; }
@@ -692,12 +666,9 @@ html[data-theme="dark"] .schedule-week { --week-tint: 24%; --week-ink: 24%; }
 .list-view .today-item:last-child, .list-view div:last-child .today-item:last-child { border-bottom: none; }
 
 /* Dashboard: activity-first overview, with metrics occupying a single clear row. */
-.dashboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 24px; margin-bottom: 18px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; background: var(--surface); }
+.dashboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .dashboard-heading-copy { min-width: 0; }
-.dashboard-date { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 600; margin: 0 0 8px; }
-.dashboard-heading h1 { font-size: clamp(26px, 3vw, 34px); line-height: 1.2; font-weight: 700; letter-spacing: -.04em; margin: 0 0 5px; overflow-wrap: anywhere; }
-.dashboard-heading .sub { color: var(--muted); font-size: 13px; }
-.dashboard-heading-mark { color: var(--accent-hi); display: grid; place-items: center; flex: 0 0 60px; height: 60px; background: var(--accent-soft); border-radius: 50%; }
+.dashboard-heading-mark { display: grid; place-items: center; border-radius: 50%; }
 .dashboard-grid .dashboard-secondary .card { box-shadow: none; }
 /* Flashcard creation: scope layout and interaction tokens to the inline panel. */
 .flashcard-create {
@@ -996,14 +967,15 @@ html[data-theme="dark"] .flashcard-create {
 .dashboard-heading[data-period=afternoon] {--banner-start:#23464b;--sky:#ffe0b6;--horizon:#1b575c}
 .dashboard-heading .sky-lines {position:absolute;inset:0 0 0 auto;width:44%;height:100%;color:var(--sky);opacity:.48;z-index:-1;pointer-events:none}
 .dashboard-heading-copy {flex:1;min-width:0;overflow-wrap:anywhere}
-.dashboard-date {display:flex;align-items:center;gap:8px;color:#cee2de;font-size:13px;font-weight:400;line-height:1.45;margin:0 0 12px}
-.dashboard-date svg {flex:none}
+.dashboard-heading .panel-section {margin:0 0 12px;color:#e0ebe8;font-size:11px;letter-spacing:.1em;flex-wrap:wrap;row-gap:2px}
+.dashboard-heading .panel-section::before {background:var(--sky);box-shadow:0 0 0 3.5px color-mix(in srgb,var(--sky) 22%,transparent)}
+.dashboard-heading .panel-section-sep {color:color-mix(in srgb,#e0ebe8 60%,transparent)}
 .dashboard-heading h1 {
-  font-family:inherit;
-  font-size:clamp(32px,2.8vw,40px);font-weight:600;line-height:1.15;
-  color:#fffdf7;margin:0 0 10px;letter-spacing:-.035em;text-wrap:balance;
+  font-family:var(--font-title);
+  font-size:40px;font-weight:640;line-height:1.08;
+  color:#fffdf7;margin:0;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere;
 }
-.dashboard-heading .sub {color:#e0ebe8;font-size:15px;font-weight:400;line-height:1.55;text-wrap:balance;max-width:min(76ch,72%)}
+.dashboard-heading .sub {color:#e0ebe8;font-size:15px;font-weight:400;line-height:1.55;text-wrap:balance;max-width:min(76ch,72%);margin:10px 0 0}
 .dashboard-heading-mark {
   flex:0 0 auto;width:clamp(60px,5vw,74px);height:auto;aspect-ratio:1;margin:0 5.4% 0 0;
   background:color-mix(in srgb,var(--sky) 9%,var(--horizon));
@@ -1105,6 +1077,7 @@ html:not([data-theme="dark"]):has(.dashboard-kpis-top) {--bg:#eef2f1}
 }
 @media(max-width:760px){
   .dashboard-heading {padding:23px;min-height:176px;border-radius:18px;margin-bottom:14px}
+  .dashboard-heading h1 {font-size:36px}
   .dashboard-heading-mark {width:50px;margin:0 9px}
   .dashboard-heading .sub {max-width:100%;font-size:14px}
   .dashboard-kpis.dashboard-kpis-top {margin-bottom:16px}
@@ -1117,7 +1090,7 @@ html:not([data-theme="dark"]):has(.dashboard-kpis-top) {--bg:#eef2f1}
   .dashboard-heading h1 {font-size:32px;padding-right:58px}
   .dashboard-heading-mark {position:absolute;top:50px;right:20px;margin:0;width:42px}
   .dashboard-heading .sub {max-width:100%;font-size:14px}
-  .dashboard-date {font-size:12px;gap:6px}
+  .dashboard-heading .panel-section {gap:7px}
   .dashboard-heading .sky-lines {opacity:.55}
   .plan-summary .btn {padding:6px 9px}
 }
@@ -1384,9 +1357,6 @@ progress.focus-bar { width: 100%; height: 6px; accent-color: var(--accent); }
 :root { --ok-strong: #047857; --bad-strong: #b91c1c; }
 html[data-theme="dark"] { --ok-strong: #34d399; --bad-strong: #f87171; }
 
-.cfg-pulse { display: block; width: 240px; height: 24px; margin-top: 12px; color: var(--accent); opacity: .85; }
-html[data-theme="dark"] .cfg-pulse { opacity: .95; }
-
 .cfg-ficha { padding: 24px 28px 28px; }
 @media (max-width: 720px) { .cfg-ficha { padding: 16px; } }
 
@@ -1461,20 +1431,25 @@ html[data-theme="dark"] .switch::after { background: var(--accent-text); box-sha
 /* Aberturas de conteúdo e acompanhamento seguem a escala do cronograma. */
 .panel-heading {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
-  gap:16px 32px; margin:0 0 24px; font-variant-numeric:tabular-nums;
+  gap:16px 32px; margin:0 0 28px; font-variant-numeric:tabular-nums;
 }
 .panel-copy { flex:1 1 480px; min-width:0; }
 .panel-section {
-  margin:0 0 8px; color:var(--muted); font-size:12px; line-height:1.5;
-  letter-spacing:.12em; text-transform:uppercase; font-weight:700;
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px;
+  margin:0 0 10px; color:var(--accent-hi); font-size:11px; line-height:1.45;
+  letter-spacing:.1em; text-transform:uppercase; font-weight:700;
+}
+.panel-section::before {
+  content:""; flex:none; width:7px; height:7px; border-radius:2px;
+  background:var(--accent); box-shadow:0 0 0 3.5px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .panel-heading h1 {
   margin:0; font-family:var(--font-title); font-size:40px; font-weight:640;
-  letter-spacing:-.035em; line-height:1.1; color:var(--text); text-wrap:balance;
+  letter-spacing:-.035em; line-height:1.08; color:var(--text); text-wrap:balance;
 }
 .panel-heading .sub {
-  margin:8px 0 0; font-size:14px; line-height:1.5; color:var(--muted);
-  text-wrap:pretty; max-width:88ch;
+  margin:10px 0 0; font-size:15px; line-height:1.55; color:var(--muted);
+  text-wrap:pretty; max-width:68ch;
 }
 .panel-heading > .row { gap:8px; max-width:100%; }
 .panel-heading .btn { min-height:44px; padding:12px 16px; border-radius:8px; font-size:14px; }
@@ -1499,9 +1474,9 @@ html[data-theme="dark"] .switch::after { background: var(--accent-text); box-sha
 }
 .panel-heading .rep-head-note svg { width:20px; height:20px; color:var(--muted); }
 @media(max-width:760px) {
-  .panel-heading { margin-bottom:20px; }
+  .panel-heading { gap:14px 20px; margin-bottom:22px; }
   .panel-heading h1 { font-size:36px; }
-  .panel-heading .sub { text-wrap:balance; }
+  .panel-heading .sub { font-size:14px; }
   .panel-heading > .row, .panel-heading .btn { width:100%; }
 }
 @media(max-width:440px) {
@@ -1510,10 +1485,6 @@ html[data-theme="dark"] .switch::after { background: var(--accent-text); box-sha
 }
 /* ========== cronômetro: relógio de bancada (cores próprias, iguais nos dois temas) ========== */
 .timer-page { --stage:#0b3b34; --stage-soft:#b7ddd2; --stage-line:#3d6b62; --tick:#f2c14e; max-width:1264px; margin-inline:auto; }
-.timer-head { margin-bottom:24px; }
-.timer-head p { margin:0; font-size:13px; font-weight:700; color:var(--muted); }
-.timer-head h1 { margin:0; font-size:32px; line-height:1.2; }
-.timer-head div { color:var(--muted); }
 .timer-stage { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:40px; align-items:center; padding:40px; border-radius:20px; background:var(--stage); color:#fff; }
 .timer-face { min-width:0; container-type:inline-size; }
 .timer-state { display:inline-flex; align-items:center; gap:8px; padding:4px 12px; border:1px solid var(--stage-soft); border-radius:8px; font-weight:700; }
@@ -3492,9 +3463,13 @@ function Dashboard({ navigate }) {
         </g>
       </svg>
       <div class="dashboard-heading-copy">
-        <p class="dashboard-date">${Icon('calendar', 15)} ${scheduleStartOf(s) ? dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1) : 'Estudo não iniciado'}</p>
+        <div class="panel-section">
+          <span>Estudo</span>
+          <span class="panel-section-sep" aria-hidden="true">·</span>
+          <span>${scheduleStartOf(s) ? dateLabel : 'Não iniciado'}</span>
+        </div>
         <h1>${greet}${name ? ', ' + name : ''}</h1>
-        <div class="sub">${!scheduleStartOf(s) ? (!s.meta.initialPlan ? 'Organize seu plano com o Mentor IA antes de começar.' : 'Cronograma aprovado. Inicie uma atividade quando estiver pronto.') : day.dow === 0 && !day.items.length ? 'Seu dia de descanso.' : daily.total === daily.done ? 'Todas as atividades de hoje concluídas.' : html`<${DashboardEncouragement}/>`}</div>
+        <p class="sub">${!scheduleStartOf(s) ? (!s.meta.initialPlan ? 'Organize seu plano com o Mentor IA antes de começar.' : 'Cronograma aprovado. Inicie uma atividade quando estiver pronto.') : day.dow === 0 && !day.items.length ? 'Seu dia de descanso.' : daily.total === daily.done ? 'Todas as atividades de hoje concluídas.' : html`<${DashboardEncouragement}/>`}</p>
       </div>
       <div class="dashboard-heading-mark" aria-hidden="true">${Icon(hour < 18 ? 'sun' : 'moon', 32)}</div>
     </div>
@@ -3684,11 +3659,12 @@ function Cronograma({ navigate }) {
     else setAnchor(addDays(anchor, dir * 7));
   };
   const jumpToday = () => setAnchor(today);
+  const scheduleSummary = `Sua semana combina blocos de ${BLOCK_MIN.disciplina} min por disciplina, ${BLOCK_MIN.revisao} min de revisão e pausas de ${BLOCK_MIN.intervalo} min.`;
 
   // Estado "não montado": sem plano aprovado e sem estudo iniciado. Quem já aprovou o plano (mesmo sem começar) vê a semana real.
   if (!started && !s.meta.initialPlan) return html`<section class="schedule-page" aria-labelledby="schedule-title">
     <div class="schedule-intro">
-    <div class="page-h schedule-header"><div class="schedule-heading"><div class="schedule-kicker">Prescrição semanal do Planejativo</div><h1 id="schedule-title">Cronograma Semanal</h1><div class="sub">60min por disciplina · 40min de revisão · intervalos de 10min</div></div></div>
+    <${PanelHeading} path="/cronograma" title="Cronograma Semanal" titleId="schedule-title" description=${scheduleSummary}><//>
     <${ScheduleNotStarted} navigate=${navigate}/>
     </div>
     <${WeekView} days=${Array.from({length:7},(_,i)=>addDays(weekStart(today),i))} today=${today} navigate=${navigate} preview=${true}/>
@@ -3701,12 +3677,7 @@ function Cronograma({ navigate }) {
   return html`
     <section class="schedule-page" aria-labelledby="schedule-title">
       <${ReorgBanner}/>
-      <div class="page-h schedule-header">
-        <div class="schedule-heading">
-          <div class="schedule-kicker">Prescrição semanal do Planejativo</div>
-          <h1 id="schedule-title">Cronograma Semanal</h1>
-          <div class="sub">${BLOCK_MIN.disciplina}min por disciplina · ${BLOCK_MIN.revisao}min de revisão · intervalos de ${BLOCK_MIN.intervalo}min</div>
-        </div>
+      <${PanelHeading} path="/cronograma" title="Cronograma Semanal" titleId="schedule-title" description=${scheduleSummary}>
         <div class="row" style=${{ gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <${Btn} size="sm" variant="primary" icon="rotate" onClick=${()=>requestMentorSchedule()}>Reorganizar com Mentor IA<//>
           ${s.meta.scheduleUndo && s.meta.scheduleUndo.fingerprint===scheduleFingerprint(s) && !timerOccupied(s) && html`<${Btn} size="sm" variant="ghost" onClick=${()=>{if(undoScheduleProposal()) {setUndoError('');toast('Proposta desfeita.');}else setUndoError('O planejamento mudou; não é seguro desfazer.');}}>Desfazer<//>`}
@@ -3715,7 +3686,7 @@ function Cronograma({ navigate }) {
               html`<button type="button" key=${v} class=${'tab' + (view === v ? ' active' : '')} aria-pressed=${view === v} onClick=${() => setView(v)}>${l}</button>`)}
           </div>
         </div>
-      </div>
+      <//>
 
       <div class="schedule-toolbar" aria-label="Navegação temporal">
         <div class="schedule-date-controls" role="group" aria-label="Selecionar período">
@@ -3900,13 +3871,13 @@ const ListView = ({ anchor, today, navigate }) => {
    ============================================================ */
 'use strict';
 
-function PanelHeading({ path, title, description, children }) {
+function PanelHeading({ path, title, titleId, description, children }) {
   const group = NAV_SECTIONS.find(([, paths]) => paths.includes(path));
   return html`<header class="panel-heading">
     <div class="panel-copy">
       ${group && html`<div class="panel-section" aria-hidden="true">${group[0]}</div>`}
-      <h1>${title}</h1>
-      <div class="sub">${description}</div>
+      <h1 id=${titleId || undefined}>${title}</h1>
+      <p class="sub">${description}</p>
     </div>
     ${children}
   </header>`;
@@ -3936,7 +3907,7 @@ function Biblioteca({ navigate }) {
   const totalShown = DISC.reduce((a, d) => a + (byDisc[d] || []).filter(filterFn).length, 0);
 
   return html`
-    <${PanelHeading} path="/biblioteca" title="Biblioteca de Assuntos" description=${`${SUBJECTS.length} assuntos · ${DISC.length} disciplinas · extraídos integralmente do PDF (ordem e numeração originais)`}><//>
+    <${PanelHeading} path="/biblioteca" title="Biblioteca de Assuntos" description=${`${SUBJECTS.length} assuntos de ${DISC.length} disciplinas, na ordem e numeração originais do material do Planejativo.`}><//>
 
     <div class="lib-toolbar">
       <div class="search-box grow">
@@ -4137,7 +4108,7 @@ function Revisoes({ navigate }) {
 
   return html`
     <div>
-      <${PanelHeading} path="/revisoes" title="Revisões Espaçadas" description=${`Criadas quando um assunto é concluído · intervalos: ${intervalLabels} (configuráveis)`}>
+      <${PanelHeading} path="/revisoes" title="Revisões Espaçadas" description=${`Cada assunto concluído volta para revisão nos prazos ${intervalLabels}. Ajuste os intervalos em Configurações.`}>
       <div class="row wrap review-summary">
           <span class="badge warn">${buckets.hoje.length} hoje</span>
           <span class=${'badge ' + (buckets.atrasadas.length ? 'bad' : 'muted')}>${buckets.atrasadas.length} atrasadas</span>
@@ -4213,7 +4184,7 @@ function Redacao({ navigate }) {
     .map(p => ({ label: p.label, value: p.value }));
 
   return html`
-    <${PanelHeading} path="/redacao" title="Redação" description=${`${THEMES.length} propostas dos “Casos Clínicos: Redação” (PDF p. 84) · treino sugerido aos sábados · notas de 0 a 200 por competência`}><//>
+    <${PanelHeading} path="/redacao" title="Redação" description=${`${THEMES.length} propostas dos “Casos Clínicos: Redação”, com treino sugerido aos sábados e notas de 0 a 200 por competência.`}><//>
 
     <div class="kpis" style=${{ marginBottom: '16px' }}>
       <${Kpi} icon="pen" label="Realizadas" value=${`${done.length}/${THEMES.length}`} extra="temas treinados"/>
@@ -4428,7 +4399,7 @@ function renderQuestions(s) {
   return html`
     <div class="questions-page">
       <${FocusReport}/>
-      <${PanelHeading} path="/questoes" title="Questões e Desempenho" description=${`Acompanhe as questões e os acertos registrados pelo Mentor IA e pelos testes`}>
+      <${PanelHeading} path="/questoes" title="Questões e Desempenho" description="Questões resolvidas, acertos e evolução por disciplina, a partir dos registros do Mentor IA e dos testes.">
       <div class="row wrap"><a class="btn primary" href="/questoes" target="_blank" rel="noopener noreferrer">${Icon('checklist',15)} Fazer questões</a><${Btn} icon="arrowR" onClick=${openMentor}>Registrar com Mentor IA<//></div>
     <//>
       <section class="questions-kpis" aria-label="Resumo do desempenho">
@@ -4604,7 +4575,7 @@ function Flashcards() {
 
   if (studying && card) {
     return html`<div>
-      <${PanelHeading} path="/flashcards" title="Flashcards — estudo" description=${`${due.length} cartão(ões) para revisar hoje`}>
+      <${PanelHeading} path="/flashcards" title="Flashcards — estudo" description=${due.length === 1 ? '1 cartão para revisar hoje.' : `${due.length} cartões para revisar hoje.`}>
       <${Btn} variant="ghost" onClick=${() => { setStudying(false); setFlipped(false); }}>Sair do estudo<//>
     <//>
       ${card.visualAssetId?html`<${VisualStudyCard} key=${card.id} card=${card} flipped=${flipped} onFlip=${()=>setFlipped(f=>!f)}/>`:html`<div class="fc-stage" onClick=${()=>setFlipped(f=>!f)}>
@@ -4625,7 +4596,7 @@ function Flashcards() {
   }
 
   return html`
-    <${PanelHeading} path="/flashcards" title="Flashcards" description=${`Cadastro livre associado a disciplinas e assuntos · revisão espaçada em caixas (1–32 dias)`}>
+    <${PanelHeading} path="/flashcards" title="Flashcards" description="Crie cartões de texto ou imagem e revise no ritmo da repetição espaçada, em caixas de 1 a 32 dias.">
       ${due.length > 0 && html`<${Btn} variant="primary" icon="play" onClick=${() => setStudying(true)}>Estudar ${due.length} para hoje<//>`}
     <//>
 
@@ -4713,7 +4684,7 @@ function Anotacoes() {
 
   return html`
   <div class="notes-page">
-    <${PanelHeading} path="/anotacoes" title="Caderno de Anotações" description=${`Organizado por disciplina e assunto · também é possível anotar direto na página de cada assunto (Biblioteca)`}><//>
+    <${PanelHeading} path="/anotacoes" title="Caderno de Anotações" description="Suas anotações por disciplina e assunto. Você também pode anotar direto na página de cada assunto."><//>
     <div class="grid split-grid" style=${{ gridTemplateColumns: 'minmax(300px, 1fr) minmax(0, 1.4fr)', alignItems: 'start' }}>
       <div class="card card-pad note-form">
         <div class="card-title">${Icon('plus', 13)} Nova anotação</div>
@@ -4856,11 +4827,8 @@ function Cronometro({ navigate }) {
   const discard = () => confirmDialog('Descartar esta sessão sem registrar?', discardTimer);
 
   return html`<div class="timer-page">
-    <header class="timer-head">
-      <p>Estudo</p>
-      <h1>Cronômetro de Estudos</h1>
-      <div>${lesson ? 'Aula guiada pelo Mentor IA' : 'Registre seu tempo de estudo. As pausas ficam fora da contagem.'}</div>
-    </header>
+    <${PanelHeading} path="/cronometro" title="Cronômetro de Estudos"
+      description=${lesson ? 'Aula guiada pelo Mentor IA. As pausas ficam fora da contagem.' : 'Registre o tempo de estudo focado. As pausas ficam fora da contagem.'}><//>
 
     <section class=${`timer-stage is-${phase}`} aria-label="Sessão de estudo">
       <div class="timer-face">
@@ -4972,7 +4940,7 @@ function Relatorios({ navigate }) {
   const reviewsTotal = Object.keys(s.reviews).length;
 
   return html`
-    <${PanelHeading} path="/relatorios" title="Relatórios" description=${`Estatísticas geradas a partir do que foi efetivamente realizado`}>
+    <${PanelHeading} path="/relatorios" title="Relatórios" description="Horas estudadas, assuntos concluídos, questões e redações reunidos a partir do que você realizou.">
       <span class="badge muted rep-head-note">${Icon('clock', 13)} ${fmtMin(g.minutesTotal)} estudados</span>
     <//>
     <${FocusReport}/>
@@ -5108,24 +5076,9 @@ function Configuracoes() {
   };
 
   return html`
-    <div class="page-h">
-      <div>
-        <h1>Configurações</h1>
-        <div class="sub">Personalize metas, tema, notificações e gerencie seus dados</div>
-        <svg class="cfg-pulse" viewBox="0 0 260 26" width="240" height="24" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="cfg-pulse-fade" x1="0" x2="1">
-              <stop offset="0" stopColor="currentColor" stopOpacity="0"/>
-              <stop offset=".18" stopColor="currentColor" stopOpacity=".9"/>
-              <stop offset=".82" stopColor="currentColor" stopOpacity=".9"/>
-              <stop offset="1" stopColor="currentColor" stopOpacity="0"/>
-            </linearGradient>
-          </defs>
-          <path d="M0 13h30l3-3 3 3h8l2 2 3-13 3 13 2-2h10l4-4 4 4h12l3-3 3 3h8l2 2 3-13 3 13 2-2h10l4-4 4 4h134" stroke="url(#cfg-pulse-fade)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
+    <${PanelHeading} path="/config" title="Configurações" description="Defina metas, tema e notificações, e exporte ou restaure seus dados.">
       <${Btn} variant="primary" icon="check" onClick=${saveSettings}>Salvar configurações<//>
-    </div>
+    <//>
 
     <div class="card cfg-ficha">
       <${CfgRule} n=${1} label="Perfil e metas"/>
