@@ -1496,6 +1496,17 @@ html[data-theme="dark"] .switch::after { background: var(--accent-text); box-sha
 .dashboard-heading .dashboard-heading-mark svg{width:42%;height:auto;stroke-width:1.45}
 @media(max-width:760px){.dashboard-heading{padding:24px;min-height:176px;grid-template-columns:minmax(0,1fr) 80px;gap:16px}.dashboard-heading .dashboard-heading-mark{width:64px}.dashboard-heading .dashboard-heading-mark:before{inset:-12px}.dashboard-heading .dashboard-heading-mark:after{inset:-24px}.dashboard-heading h1{font-size:36px}}
 @media(max-width:540px){.dashboard-heading{padding:24px;grid-template-columns:minmax(0,1fr) 44px;gap:12px;border-radius:16px}.dashboard-heading h1{font-size:36px;padding:0}.dashboard-heading .sub{font-size:14px}.dashboard-heading .dashboard-heading-mark{width:44px;align-self:start;margin-top:28px}.dashboard-heading .dashboard-heading-mark:before{inset:-8px}.dashboard-heading .dashboard-heading-mark:after{inset:-16px}.dashboard-heading .sky-lines{width:60%;opacity:.15}}
+
+.dashboard-heading .greeting-spotlight{display:none;position:absolute;left:0;top:0;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:-1;opacity:0;background:radial-gradient(circle,var(--greeting-light,#a6e4c91c),transparent 68%);transition:opacity 220ms ease}
+.dashboard-heading[data-period=morning]{--greeting-light:#b8f3df24}
+.dashboard-heading[data-period=afternoon]{--greeting-light:#f4d8a824}
+.dashboard-heading[data-period=night]{--greeting-light:#a8cde71c}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+.dashboard-heading .greeting-spotlight{display:block}
+.dashboard-heading[data-reactive=true] .greeting-spotlight{opacity:1;will-change:transform,opacity}
+.dashboard-heading .dashboard-heading-mark,.dashboard-heading .sky-lines{transition:transform 180ms ease-out}
+}
+@media (prefers-reduced-motion:reduce){.dashboard-heading .greeting-spotlight{display:none}.dashboard-heading .dashboard-heading-mark,.dashboard-heading .sky-lines{transform:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -3384,6 +3395,55 @@ function StudySummary({ daily, totals, subjects, navigate }) {
 }
 
 function Dashboard({ navigate }) {
+  const greetingRef = useRef(null);
+  useEffect(() => {
+    const panel = greetingRef.current;
+    if (!panel) return;
+    const media = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    const light = panel.querySelector('.greeting-spotlight');
+    const mark = panel.querySelector('.dashboard-heading-mark');
+    const sky = panel.querySelector('.sky-lines');
+    if (!light || !mark || !sky) return;
+    let frame = 0, x = 0, y = 0;
+    const reset = () => {
+      cancelAnimationFrame(frame); frame = 0;
+      panel.removeAttribute('data-reactive');
+      mark.style.transform = '';
+      sky.style.transform = '';
+    };
+    const move = event => {
+      if (!media.matches || event.pointerType !== 'mouse') return;
+      x = event.clientX; y = event.clientY;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const rect = panel.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const px = Math.max(0, Math.min(rect.width, x - rect.left));
+        const py = Math.max(0, Math.min(rect.height, y - rect.top));
+        const dx = (px / rect.width * 2 - 1) * 4;
+        const dy = (py / rect.height * 2 - 1) * 4;
+        light.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0) translate(-50%,-50%)';
+        mark.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
+        sky.style.transform = 'translate3d(' + dx / 2 + 'px,' + dy / 2 + 'px,0)';
+        panel.setAttribute('data-reactive','true');
+      });
+    };
+    panel.addEventListener('pointermove', move, {passive:true});
+    panel.addEventListener('pointerleave', reset);
+    panel.addEventListener('pointercancel', reset);
+    media.addEventListener('change', reset);
+    window.addEventListener('blur', reset);
+    return () => {
+      reset();
+      panel.removeEventListener('pointermove', move);
+      panel.removeEventListener('pointerleave', reset);
+      panel.removeEventListener('pointercancel', reset);
+      media.removeEventListener('change', reset);
+      window.removeEventListener('blur', reset);
+    };
+  }, []);
+
   const s = useStore();
   const g = useMemo(() => globalStats(s), [s]);
   const ds = useMemo(() => discStats(s), [s]);
@@ -3424,7 +3484,8 @@ function Dashboard({ navigate }) {
     </div>`;
 
   return html`
-    <div class="hero-greet dashboard-heading" data-period=${period}>
+    <div class="hero-greet dashboard-heading" data-period=${period} ref=${greetingRef}>
+      <div class="greeting-spotlight" aria-hidden="true"></div>
       <svg class="sky-lines" aria-hidden="true" viewBox="0 0 580 240" preserveAspectRatio="none" fill="none">
         <defs>
           <linearGradient id="sky-ribbon" x1="0%" x2="100%"><stop stopColor="currentColor" stopOpacity="0"/><stop offset=".68" stopColor="currentColor" stopOpacity=".7"/><stop offset="1" stopColor="currentColor" stopOpacity=".22"/></linearGradient>
