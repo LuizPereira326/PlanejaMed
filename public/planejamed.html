@@ -585,8 +585,8 @@ html[data-theme="dark"] .schedule-week { --week-tint: 24%; --week-ink: 24%; }
 .wk-symbol svg { width:24px; height:24px; }
 .wk-block:has(.wk-status) .wk-symbol { grid-row:1; }
 .wk-block:has(.wk-status) .wk-symbol svg { width:20px; height:20px; }
-.wk-status { grid-area:2/2; justify-self:center; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; border:1px solid var(--muted); }
-.done .wk-status { background:var(--text); color:var(--surface); border:none; }
+.wk-status { grid-area:2/2; justify-self:center; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; background:var(--text); color:var(--surface); }
+.wk-pending { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .schedule-week .wk-block.skipped { opacity:1; outline:1px dashed var(--muted); outline-offset:-2px; }
 .wk-metrics { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; margin:12px 4px 0; font-size:12px; color:var(--muted); }
 .wk-metrics-count { font-weight:650; color:var(--text); }
@@ -636,8 +636,6 @@ html[data-theme="dark"] .schedule-week { --week-tint: 24%; --week-ink: 24%; }
   .schedule-intro .schedule-start-state p { font-size:12px; }
   .schedule-intro .schedule-start-state { padding:12px; gap:8px; }
   .schedule-week .wk-block { min-height:56px; }
-  .wk-block-detail svg { width:18px; height:18px; vertical-align:-4px; margin-right:5px; }
-  .wk-block-detail svg path { stroke-width:2.6; }
   .schedule-week .wk-grid { row-gap:12px; }
 }
 @container schedule (max-width:344px) {
@@ -3898,7 +3896,8 @@ const WeekView = ({ days, today, navigate, preview=false }) => {
                 <span class="wk-symbol" aria-hidden="true">${Icon(activityIcons[item.label] || (item.kind === 'retake' ? 'rotate' : 'book'), 17)}</span>
                 <span class="wk-block-label">${item.label || 'Sem disciplina'}</span>
                 <span class="wk-block-detail">${item.kind === 'redacao' ? `Bloco ${item.idx + 1} · ` : html`<span aria-hidden="true">${Icon('clock', 12)}</span>`}${item.minutes} min${item.moved ? ' · '+fmtDateShort(item.moved.date) : ''}</span>
-                ${!preview && (!item.skip || item.done) && html`<span class="wk-status" role="img" aria-label=${item.done ? 'Concluída' : 'Pendente'}>${item.done && Icon('check', 12)}</span>`}
+                ${!preview && !!item.done && html`<span class="wk-status" role="img" aria-label="Concluída">${Icon('check', 12)}</span>`}
+                ${!preview && !item.done && !item.skip && html`<span class="wk-pending">Pendente</span>`}
               </li>`)}
             </ol>
             ${paused && expanded && html`<${Btn} size="xs" variant="ghost" style=${{ width: '100%', marginTop: '6px' }} onClick=${() => setShowPaused(p => ({ ...p, [d]: false }))}>Recolher<//>`}
