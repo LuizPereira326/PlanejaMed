@@ -84,8 +84,7 @@ html[data-theme="dark"] .theme-toggle svg:last-child { display: block; }
 .icon-btn:hover { background: var(--surface2); color: var(--text); }
 .content { padding: 24px 28px 90px; max-width: 1180px; width: 100%; margin: 0 auto; animation: fadeUp .18s ease; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.menu-btn { display: none; }
-.backdrop { display: none; }
+.mobile-topbar, dialog.sidebar.mobile-drawer:not([open]) { display:none; }
 
 /* ---------- componentes ---------- */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); }
@@ -282,16 +281,26 @@ html[data-theme="dark"] .wk-col.today .wk-head { color: var(--accent); }
   .disc-bar .d-name { width: 120px; }
 }
 @media (max-width: 760px) {
-  .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-105%); transition: transform .22s ease; box-shadow: var(--shadow-lg); }
-  .sidebar.open { transform: none; }
-  .backdrop { display: block; position: fixed; inset: 0; background: rgba(8,10,12,.45); z-index: 35; animation: fadeUp .15s ease; }
-  .menu-btn {
-    display: grid; position: fixed; z-index: 30; left: 14px; bottom: calc(16px + env(safe-area-inset-bottom));
-    width: 44px; height: 44px; border-radius: 50%; background: var(--surface); color: var(--text);
-    border: 1px solid var(--border); box-shadow: var(--shadow-lg);
+  .mobile-topbar {
+    display:flex; align-items:center; gap:8px; position:sticky; top:0; z-index:30;
+    min-height:56px; padding:calc(6px + env(safe-area-inset-top, 0px)) 10px 6px;
+    background:var(--surface); color:var(--text); border-bottom:1px solid var(--border);
   }
-  .menu-btn:hover { background: var(--surface2); }
-  .main .content { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .mobile-title { flex:1; min-width:0; font-size:15px; line-height:1.3; font-weight:600; overflow-wrap:break-word; }
+  .mobile-topbar .icon-btn,.sidebar .drawer-close {
+    flex:none; width:44px; height:44px; color:var(--accent-hi); touch-action:manipulation;
+  }
+  .mobile-topbar .menu-btn { background:var(--accent-soft); border-radius:12px; }
+  .sidebar .drawer-close { margin-left:auto; }
+  dialog.sidebar.mobile-drawer {
+    position:fixed; inset:0 auto 0 0; margin:0; border:0; max-width:none; max-height:none;
+    width:min(310px,90vw); height:100%; height:100dvh; overscroll-behavior:contain;
+    padding-bottom:calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-drawer::backdrop { background:rgba(5,27,23,.42); }
+  html:has(.mobile-drawer[open]) { overflow:hidden; }
+  .app .mobile-drawer .nav-item { min-height:44px; touch-action:manipulation; }
+  .app .mobile-drawer .brand { padding:12px; gap:6px; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .today-item .t-time { display: none; }
   .modal { max-height: 94vh; }
@@ -460,8 +469,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .dashboard-secondary { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 760px) {
-  .sidebar { height: 100dvh; width: min(var(--sidebar-w), 88vw); visibility: hidden; }
-  .sidebar.open { visibility: visible; }
   .content { padding: 20px 14px 40px; }
   .dashboard-grid, .dashboard-primary, .dashboard-secondary { gap: 14px; }
   .dashboard-secondary { grid-template-columns: 1fr; }
@@ -5412,12 +5419,18 @@ function App() {
     if(path === '/mentor') { navigate('/'); openMentor(); }
   },[path]);
   const [menu, setMenu] = useState(false);
-  useEffect(() => {
-    if (!menu) return;
-    const closeMenu = e => { if (e.key === 'Escape') setMenu(false); };
-    document.addEventListener('keydown', closeMenu);
-    return () => document.removeEventListener('keydown', closeMenu);
-  }, [menu]);
+  const mobile = useSyncExternalStore(subscribeMobile, () => mobileScreen?.matches ?? false);
+  const drawer = useRef(null);
+  function openMenu() {
+    if (!drawer.current || drawer.current.open) return;
+    drawer.current.showModal();
+    setMenu(true);
+  }
+  function closeMenu() {
+    drawer.current?.close();
+    setMenu(false);
+  }
+  useEffect(() => { closeMenu(); }, [path, mobile]);
   const route = ROUTES[path];
   const Comp = route.comp;
   const buckets = useMemo(() => reviewBuckets(s), [s]);
@@ -5431,14 +5444,14 @@ function App() {
   useEffect(() => { document.querySelector('.content')?.scrollTo(0, 0); window.scrollTo(0, 0); checkReviewNotification(s); }, [path]);
 
   const NavList = () => html`<nav aria-label="Navegação principal" style=${{ display: 'contents' }}>
-    <${MentorLink} className="nav-item" onClick=${() => setMenu(false)}>
+    <${MentorLink} className="nav-item" onClick=${closeMenu}>
       ${Icon(ROUTES['/mentor'].icon, 16)}${ROUTES['/mentor'].title}
     <//>
     ${NAV_SECTIONS.map(([label, items]) => html`<div key=${label} style=${{ display: 'contents' }}>
       <div class="nav-section">${label}</div>
       ${items.map(p => html`<a key=${p} class=${'nav-item' + (path === p ? ' active' : '')}
         href=${'#' + p}
-        aria-current=${path === p ? 'page' : undefined} onClick=${() => setMenu(false)}>
+        aria-current=${path === p ? 'page' : undefined} onClick=${closeMenu}>
         ${Icon(ROUTES[p].icon, 16)}${ROUTES[p].title}
         ${p === '/questoes' && s.pendingTests.length>0 && html`<span class="nav-badge">${s.pendingTests.length}</span>`}
         ${p === '/revisoes' && revBadge > 0 && html`<span class="nav-badge">${revBadge}</span>`}
@@ -5446,23 +5459,35 @@ function App() {
     </div>`)}
   </nav>`;
 
-  return html`<div class="app">
-    <aside class=${'sidebar' + (menu ? ' open' : '')}>
+  const themeButton = html`<button class="icon-btn theme-toggle" aria-label="Alternar tema" title="Alternar tema" onClick=${() => updateSettings({ theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark' })}>
+          ${Icon('moon', 18)}${Icon('sun', 18)}
+        </button>`;
+  const sidebarContent = html`<${React.Fragment}>
       <div class="brand">
         <div class="brand-symbol" aria-hidden="true">${Icon('grad',22)}</div>
         <div><b>PlanejaMed 2026</b><span>ENEM · Medicina</span></div>
-        <button class="icon-btn theme-toggle" aria-label="Alternar tema" title="Alternar tema" onClick=${() => updateSettings({ theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark' })}>
-          ${Icon('moon', 18)}${Icon('sun', 18)}
-        </button>
+        ${mobile ? html`<button type="button" class="icon-btn drawer-close" aria-label="Fechar menu" onClick=${closeMenu}>${Icon('x', 22)}</button>` : themeButton}
       </div>
-      <${TimerPill} navigate=${target => { setMenu(false); navigate(target); }}/>
+      ${!mobile && html`<${TimerPill} navigate=${navigate}/>`}
       <${NavList}/>
       <div class="sidebar-foot"><div class="sidebar-progress"><div class="sidebar-progress-label">${Icon('chart',16)} <span>Seu progresso: ${Math.round(globalStats(s).total ? 100 * globalStats(s).done / globalStats(s).total : 0)}%</span></div><div class="sidebar-progress-track" role="progressbar" aria-label="Progresso do cronograma" aria-valuenow=${Math.round(globalStats(s).total ? 100 * globalStats(s).done / globalStats(s).total : 0)} aria-valuemin="0" aria-valuemax="100"><div style=${{width:(globalStats(s).total ? 100 * globalStats(s).done / globalStats(s).total : 0)+'%'}}></div></div></div></div>
 
-    </aside>
-    ${menu && html`<div class="backdrop" onClick=${() => setMenu(false)}></div>`}
+    <//>`;
+
+  return html`<div class="app">
+    ${mobile ? html`<dialog ref=${drawer} id="mobile-navigation" class="sidebar mobile-drawer"
+      aria-label="Menu principal" onClose=${() => setMenu(false)}
+      onClick=${event => {
+        if (event.target === event.currentTarget && event.clientX >= event.currentTarget.getBoundingClientRect().right) closeMenu();
+      }}>${sidebarContent}</dialog>` : html`<aside class="sidebar">${sidebarContent}</aside>`}
+
     <div class="main">
-      <button class="icon-btn menu-btn" onClick=${() => setMenu(!menu)} aria-expanded=${menu} aria-label="Abrir menu">${Icon('menu', 18)}</button>
+      ${mobile && html`<header class="mobile-topbar">
+        <button type="button" class="icon-btn menu-btn" onClick=${openMenu} aria-controls="mobile-navigation" aria-haspopup="dialog" aria-expanded=${menu} aria-label="Abrir menu">${Icon('menu', 23)}</button>
+        <span class="mobile-title">${route.title}</span>
+        <${TimerPill} navigate=${navigate}/>
+        ${themeButton}
+      </header>`}
       <main class="content" aria-label=${route.title} key=${path}>
         <${ErrorBoundary} key=${path}>
           <${Comp} navigate=${navigate}/>
