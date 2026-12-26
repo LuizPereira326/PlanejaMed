@@ -3719,11 +3719,6 @@ const ReorgBanner = () => {
     <div class="reorg-banner-actions"><${Btn} variant="primary" icon="rotate" onClick=${()=>requestMentorSchedule('overdue')}>${report.stale||report.needsRecovery?'Ver proposta de recuperação':'Ver orientação do Mentor'}<//></div>
   </section>`;
 };
-const ScheduleNotStarted = ({navigate}) => html`<section class="card card-pad schedule-start-state">
-  <div class="schedule-start-icon">${Icon('calendar',24)}</div>
-  <div class="grow"><h2>Estudo não iniciado</h2><p class="small muted">A semana abaixo é apenas a referência original. Converse com o Mentor para montar e aprovar seu cronograma personalizado.</p></div>
-  <${Btn} variant="primary" icon="play" onClick=${()=>navigate('/')}>Começar estudos<//>
-</section>`;
 
 function Cronograma({ navigate }) {
   const s = useStore();
@@ -3750,7 +3745,6 @@ function Cronograma({ navigate }) {
   if (!started && !s.meta.initialPlan) return html`<section class="schedule-page" aria-labelledby="schedule-title">
     <div class="schedule-intro">
     <${PanelHeading} path="/cronograma" title="Cronograma Semanal" titleId="schedule-title" description=${scheduleSummary}><//>
-    <${ScheduleNotStarted} navigate=${navigate}/>
     </div>
     <${WeekView} days=${Array.from({length:7},(_,i)=>addDays(weekStart(today),i))} today=${today} navigate=${navigate} preview=${true}/>
   </section>`;
