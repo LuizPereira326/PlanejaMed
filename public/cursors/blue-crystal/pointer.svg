@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 104 104">
+<defs><clipPath id="shape"><path d="M30 49 V14 Q30 5 38 5 Q46 5 46 14 V35 Q55 28 61 39 Q71 33 77 44 Q88 39 89 52 V65 Q89 77 78 87 V98 H38 V87 L17 61 Q10 50 18 46 Q24 43 30 49 Z"/></clipPath></defs>
+<g clip-path="url(#shape)">
+<path d="M30 49 V14 Q30 5 38 5 Q46 5 46 14 V35 Q55 28 61 39 Q71 33 77 44 Q88 39 89 52 V65 Q89 77 78 87 V98 H38 V87 L17 61 Q10 50 18 46 Q24 43 30 49 Z" fill="#DCEEFF"/>
+<path d="M30 0 L46 0 L30 49 Z" fill="#EDF7FF"/>
+<path d="M46 0 L46 58 L30 49 Z" fill="#DCEEFF"/>
+<path d="M46 30 L65 30 L46 58 Z" fill="#EDF7FF"/>
+<path d="M65 30 L80 38 L46 58 Z" fill="#DCEEFF"/>
+<path d="M80 38 L95 40 L80 70 L46 58 Z" fill="#DCEEFF"/>
+<path d="M10 40 L30 49 L46 58 L38 87 Z" fill="#DCEEFF"/>
+<path d="M46 58 L80 70 L38 87 Z" fill="#CDE6FF"/>
+<path d="M80 70 L95 65 L78 98 L38 87 Z" fill="#BBD9FF"/>
+<path d="M38 87 H78 V98 H38 Z" fill="#4285EF"/>
+</g><path d="M30 49 V14 Q30 5 38 5 Q46 5 46 14 V35 Q55 28 61 39 Q71 33 77 44 Q88 39 89 52 V65 Q89 77 78 87 V98 H38 V87 L17 61 Q10 50 18 46 Q24 43 30 49 Z" fill="none" stroke="#172554" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M46 35 V49 M61 39 V51 M77 44 V55" fill="none" stroke="#172554" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

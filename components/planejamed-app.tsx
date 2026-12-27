@@ -17,6 +17,7 @@ import { ActiveLessonCard, StudyBlockCard } from '@/components/mentor-study-card
 import { StudyResourcesCard } from '@/components/mentor-study-resources'
 import { validateResourceSelection } from '@/lib/study-resources'
 import { practiceHref, validatePracticeSpec, type PracticeSpec } from '@/lib/practice'
+import { applyCursorPreference, isCursorPreference } from '@/lib/cursor'
 
 const suggestions = [
   'Como começamos hoje?',
@@ -97,6 +98,7 @@ export default function PlanejaMedApp() {
       const restored = restorePlannerHistory(localStorage)
       setHistory({ ...restored, activeId: restored.activeId || newId() })
     } catch { setStorageError('Não consegui carregar o histórico deste navegador. O histórico anterior foi preservado.'); setHistory({ ...emptyHistory(), activeId:newId() }) }
+    applyCursorPreference(localStorage)
     setHydrated(true)
   }, [])
   // Do not overwrite a stored history if reading it failed.
@@ -135,6 +137,8 @@ export default function PlanejaMedApp() {
         setActiveView('mentor')
       } else if (data?.type === 'planejamed:open-mentor') {
         setActiveView('mentor')
+      } else if (data?.type === 'planejamed:cursor' && isCursorPreference(data.cursor)) {
+        document.documentElement.dataset.cursor = data.cursor
       } else if (data?.type === 'planejamed:study-context' && typeof data.requestId === 'string') {
         const request = contextRequests.current.get(data.requestId)
         if (!request) return

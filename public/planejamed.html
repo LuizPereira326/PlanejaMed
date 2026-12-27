@@ -1600,6 +1600,23 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
   .guide-times span { min-width:60px; padding:6px 4px; flex:1; max-width:90px; }
 }
 
+/* ---------- cursor do PlanejaMed (azul ou rosa; só com ponteiro fino/mouse) ---------- */
+@media (hover:hover) and (pointer:fine) {
+  html[data-cursor="azul"] *, html[data-cursor="azul"] { cursor: url("/cursors/blue-crystal/arrow.svg") 1 1, auto !important; }
+  html[data-cursor="rosa"] *, html[data-cursor="rosa"] { cursor: url("/cursors/rose-crystal/arrow.svg") 1 1, auto !important; }
+  html[data-cursor="azul"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html[data-cursor="azul"] textarea { cursor: text !important; }
+  html[data-cursor="rosa"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html[data-cursor="rosa"] textarea { cursor: text !important; }
+  html[data-cursor="azul"] a, html[data-cursor="azul"] button, html[data-cursor="azul"] select,
+  html[data-cursor="azul"] label, html[data-cursor="azul"] summary, html[data-cursor="azul"] [role="button"],
+  html[data-cursor="azul"] [aria-pressed], html[data-cursor="azul"] [role="switch"],
+  html[data-cursor="azul"] [role="tab"], html[data-cursor="azul"] [onclick] { cursor: url("/cursors/blue-crystal/pointer.svg") 12 2, pointer !important; }
+  html[data-cursor="rosa"] a, html[data-cursor="rosa"] button, html[data-cursor="rosa"] select,
+  html[data-cursor="rosa"] label, html[data-cursor="rosa"] summary, html[data-cursor="rosa"] [role="button"],
+  html[data-cursor="rosa"] [aria-pressed], html[data-cursor="rosa"] [role="switch"],
+  html[data-cursor="rosa"] [role="tab"], html[data-cursor="rosa"] [onclick] { cursor: url("/cursors/rose-crystal/pointer.svg") 12 2, pointer !important; }
+}
 </style>
 </head>
 <body>
@@ -1973,6 +1990,7 @@ const LS_PREFIX = 'planejamed.';
 const SLICES = ['settings', 'subjects', 'reviews', 'plan', 'sessions', 'timer', 'questions', 'pendingTests', 'essays', 'flashcards', 'notes', 'activity', 'meta'];
 const DEFAULT_SETTINGS = {
   name: '', theme: 'system', startDate: null, dailyGoalMin: 300,
+  cursor: 'azul', // cursor do PlanejaMed: 'azul' | 'rosa' | 'system' (cursor do sistema)
   examDate: '', // opcional: data oficial informada pelo estudante
   intervals: [1, 7, 15, 30, 60, 90, 180], // dias (24h,7d,15d,30d,60d,90d,180d)
   reviewLabels: ['24h', '7d', '15d', '30d', '60d', '90d', '180d'],
@@ -5255,6 +5273,11 @@ function Configuracoes() {
             ${[['system', 'monitor', 'Seguir o sistema'], ['light', 'sun', 'Claro'], ['dark', 'moon', 'Escuro']].map(([v, ic, l]) =>
               html`<button key=${v} type="button" class=${'cfg-seg-btn' + (form.theme === v ? ' on' : '')} aria-pressed=${form.theme === v} onClick=${() => set('theme', v)}>${Icon(ic, 14)}<span>${l}</span></button>`)}
           </div>
+          <div class="cfg-seg" role="group" aria-label="Cor do cursor">
+            ${[['system', 'monitor', 'Cursor padrão'], ['azul', 'checklist', 'Azul'], ['rosa', 'heart', 'Rosa']].map(([v, ic, l]) =>
+              html`<button key=${v} type="button" class=${'cfg-seg-btn' + ((form.cursor || 'azul') === v ? ' on' : '')} aria-pressed=${(form.cursor || 'azul') === v} onClick=${() => set('cursor', v)}>${Icon(ic, 14)}<span>${l}</span></button>`)}
+          </div>
+          <p class="cfg-note">O cursor do PlanejaMed aparece em computadores com mouse (seta e mão em cristal). Em celulares e em telas de toque o cursor padrão do dispositivo é mantido.</p>
         </div>
         <div class="cfg-group cfg-group-col">
           <div class="cfg-group-title">${Icon('bell', 13)} Notificações</div>
@@ -5354,6 +5377,15 @@ function applyTheme(theme) {
   }
 }
 
+/* ---------- cursor (azul ou rosa, escolhido nas Configurações) ---------- */
+function applyCursor(cursor) {
+  const value = cursor === 'rosa' ? 'rosa' : cursor === 'azul' ? 'azul' : 'system';
+  document.documentElement.setAttribute('data-cursor', value);
+  if (window.parent !== window && window.location.origin !== 'null') {
+    window.parent.postMessage({ type: 'planejamed:cursor', cursor: value }, window.location.origin);
+  }
+}
+
 /* ---------- notificação de revisões (uma vez por dia) ---------- */
 function checkReviewNotification(s) {
   if (!s.settings.notifReviews || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
@@ -5403,6 +5435,7 @@ function App() {
   const revBadge = buckets.hoje.length + buckets.atrasadas.length;
 
   useEffect(() => { applyTheme(s.settings.theme); }, [s.settings.theme]);
+  useEffect(() => { applyCursor(s.settings.cursor); }, [s.settings.cursor]);
   useEffect(() => {
     const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
     if (mq) { const f = () => applyTheme(s.settings.theme); mq.addEventListener && mq.addEventListener('change', f); return () => mq.removeEventListener && mq.removeEventListener('change', f); }
@@ -5551,6 +5584,7 @@ window.addEventListener('message', event => {
   else if (event.data?.type === 'planejamed:open-schedule') navigate('/cronograma');
 });
 applyTheme(getState().settings.theme);
+applyCursor(getState().settings.cursor);
 const root = ReactDOM.createRoot(document.getElementById('root'));
 </script>
 <script src="/study-focus.js"></script>

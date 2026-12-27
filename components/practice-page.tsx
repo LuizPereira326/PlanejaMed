@@ -3,6 +3,7 @@
 import { useEffect,useRef,useState } from 'react'
 import { ArrowLeft,ArrowRight,BookOpen,Check,CheckCircle2,ChevronRight,ClipboardList,ExternalLink,LoaderCircle,RotateCcw,Target,X } from 'lucide-react'
 import { difficulties,enqueuePracticeResult,finishPractice,parsePracticeSeed,parseStoredSession,practiceCounts,practiceDisciplines,practiceScore,practiceSubjects,recordPracticeAnswer,RESULT_PREFIX,SESSION_PREFIX,savePracticeSnapshot,validatePracticeQuestions,validatePracticeSpec,type Difficulty,type PracticeSeed,type PracticeSession } from '@/lib/practice'
+import { applyCursorPreference } from '@/lib/cursor'
 
 const levels:Record<Difficulty,string>={basico:'Fundamentos',intermediario:'Intermediário',enem:'Estilo ENEM'}
 const letters=['A','B','C','D','E']
@@ -35,6 +36,7 @@ export default function PracticePage(){
       const settings=JSON.parse(localStorage.getItem('planejamed.settings')||'{}')
       const dark=settings.theme==='dark'||(settings.theme!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches)
       setTheme(dark?'dark':'light')
+      applyCursorPreference(localStorage)
       const params=new URLSearchParams(window.location.search)
       const next=parsePracticeSeed(params,freshId())
       if(!params.has('id')&&!params.has('disciplina')){
