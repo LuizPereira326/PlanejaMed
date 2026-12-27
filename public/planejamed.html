@@ -5393,10 +5393,10 @@ function flashcardGenerationRequest(generation, format='text') {
   return { request: { discipline, subjectId, topic, count, format } };
 }
 
-async function requestFlashcardImage(discipline,side,text) {
+async function requestFlashcardImage(discipline,side,text,card) {
   const token=await window.parent.pmAccessToken?.();
   if(!token)throw Error('Entre na sua conta para gerar imagens.');
-  const response=await fetch('/api/mentor/flashcard-image',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({discipline,side,text})});
+  const response=await fetch('/api/mentor/flashcard-image',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({discipline,side,text,question:card.front,answer:card.back})});
   if(!response.ok){const data=await response.json().catch(()=>null);throw Error(data?.error||'Não foi possível gerar esta imagem.');}
   const blob=await response.blob();
   if(!['image/png','image/jpeg','image/webp'].includes(blob.type)||!blob.size||blob.size>4_000_000)throw Error('A imagem recebida é inválida.');
@@ -5409,7 +5409,7 @@ async function generateMissingFaces(draft) {
   const card=draft.cards[0],faces={...draft.faces},errors=[];
   for(const side of ['front','back']) {
     if(faces[side])continue;
-    try { faces[side]=await requestFlashcardImage(draft.discipline,side,card[side]); }
+    try { faces[side]=await requestFlashcardImage(draft.discipline,side,card[side],card); }
     catch(error) { errors.push((side==='front'?'Frente: ':'Verso: ')+(error?.message||'Falha na geração.')); }
   }
   return {draft:{...draft,faces},error:errors.join(' ')};
@@ -5897,7 +5897,7 @@ function Flashcards() {
           ${generated.format==='visual'?html`<section class="fc-generated" aria-label="Prévia do flashcard com imagens">
             <div class="row wrap" style=${{justifyContent:'space-between',alignItems:'center'}}><h3>Flashcard com imagens</h3><span class="small muted">Confira antes de salvar</span></div>
             <${VisualGeneratedPreview} key=${generated.cards[0].front} draft=${generated}/>
-            <p class="small muted">A IA pode escrever incorretamente dentro da imagem. Confira o conteúdo e o texto antes de salvar.</p>
+            <p class="small muted">Confira se a ilustração representa corretamente o conceito antes de salvar.</p>
             ${validVisualAssets(generated.faces)?html`<${Btn} variant="primary" icon="check" disabled=${busy} onClick=${saveGenerated}>${saving?'Salvando…':'Salvar flashcard com imagens'}<//>`:html`<${Btn} variant="primary" disabled=${busy} onClick=${retryVisual}>Gerar imagem que falta<//>`}
           </section>`:html`<section class="fc-generated" aria-label="Prévia dos flashcards gerados">
             <div class="row wrap" style=${{justifyContent:'space-between', alignItems:'center'}}><h3>${generated.cards.length === 1 ? '1 cartão gerado' : `${generated.cards.length} cartões gerados`}</h3><span class="small muted">Confira antes de salvar</span></div>
