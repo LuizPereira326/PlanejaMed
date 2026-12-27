@@ -1824,17 +1824,60 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
 .fc-deck-icon { display:grid; place-items:center; width:36px; height:36px; background:color-mix(in srgb,var(--surface) 72%,transparent); border-radius:10px; }
 .fc-deck strong { font-size:17px; line-height:1.25; letter-spacing:-.02em; }
 .fc-deck-foot,.fc-saved-meta { margin-top:auto; font-size:12px; font-weight:500; font-variant-numeric:tabular-nums; }
-.fc-saved { background:var(--surface); border-color:var(--border); }
-.fc-saved .fc-deck-top { font-size:13px; font-weight:600; }
-.fc-saved .fc-deck-top span { background:var(--deck-paper); padding:4px 8px; border-radius:8px; }
-.fc-saved h3 { color:var(--text); font-size:16px; overflow-wrap:anywhere; margin:0 0 16px; white-space:pre-wrap; }
-.fc-saved-meta { border-top:1px solid var(--border); padding-top:12px; color:var(--muted); }
-.fc-saved-meta .due { font-weight:700; color:var(--text); }
+.fc-library-grid.saved {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,312px),1fr));
+  gap:30px 22px; align-items:start; padding:8px 0 26px;
+}
+.fc-library-grid.saved:has(> :only-child) { grid-template-columns:minmax(0,420px); justify-content:center; }
+.fc-saved {
+  --edge:color-mix(in srgb,var(--subject-color) 24%,var(--surface));
+  position:relative; isolation:isolate; padding:0; border:0; border-radius:21px;
+  width:100%; max-width:430px; justify-self:center;
+  box-shadow:0 14px 26px -14px color-mix(in srgb,var(--subject-color) 26%,transparent);
+}
+.fc-saved::before,.fc-saved::after {
+  content:""; position:absolute; inset:14px 16px -10px; border-radius:18px; z-index:-1;
+  border:1px solid var(--edge); background:var(--deck-paper);
+}
+.fc-saved::after { inset:8px 8px -5px; background:var(--surface); }
+.fc-flip {
+  width:100%; display:flex; flex-direction:column; align-items:stretch; border-radius:inherit;
+  background:var(--surface); border:1px solid var(--edge); overflow:hidden; color:var(--text);
+}
+.fc-flip:focus-visible { outline:3px solid var(--subject-color); outline-offset:3px; }
+.fc-saved .icon-btn { position:absolute; top:14px; right:14px; width:36px; height:36px; color:var(--deck-ink); }
+.fc-saved .icon-btn:hover { background:var(--surface); color:var(--bad); }
+.fc-sheet {
+  display:flex; flex-direction:column; align-items:center; gap:18px; padding:18px 20px 22px;
+  background:linear-gradient(150deg,var(--deck-paper),color-mix(in srgb,var(--subject-color) 3%,var(--surface)));
+}
+.fc-sheet-name { display:flex; align-items:center; gap:8px; align-self:stretch; padding-right:34px; color:var(--deck-ink); font-size:13px; font-weight:650; text-align:left; }
+.fc-sheet-name svg { flex:none; background:var(--surface); width:30px; height:30px; padding:6px; border-radius:10px; }
+.fc-sheet-copy { display:grid; place-items:center; align-content:center; min-height:134px; width:100%; gap:12px; }
+.fc-sheet-label { color:var(--deck-ink); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.16em; }
+.fc-sheet-text { font:700 26px/1.22 var(--font-title); letter-spacing:-.025em; white-space:pre-wrap; overflow-wrap:anywhere; max-width:100%; }
+.fc-sheet-text.long { font-family:inherit; font-size:16px; font-weight:500; line-height:1.5; letter-spacing:0; }
+.fc-sheet-copy img { width:min(100%,290px); height:auto; border-radius:10px; }
+.fc-turn { display:inline-flex; align-items:center; gap:7px; padding:8px 15px; background:var(--surface); color:var(--deck-ink); border:1px solid var(--edge); border-radius:30px; font-size:12px; font-weight:650; }
+.fc-flip:hover .fc-turn { background:var(--deck-ink); color:var(--surface); }
+.fc-saved-meta { padding:15px 18px; text-align:left; font-size:11px; color:var(--muted); }
+.fc-saved-meta > span { display:grid; gap:5px; }
+.fc-saved-meta > span:last-child { text-align:right; }
+.fc-saved-meta strong,.fc-bars { display:flex; align-items:center; gap:5px; color:var(--text); font-size:12px; }
+.fc-saved-meta strong.due { color:var(--accent-hi); }
+.fc-bars { gap:3px; height:18px; }
+.fc-bars i { width:12px; height:5px; border-radius:4px; background:var(--edge); }
+.fc-bars i.on { background:var(--subject-color); }
+@media (prefers-reduced-motion:no-preference) {
+  .fc-saved { transition:transform .18s ease; }
+  .fc-saved:has(.fc-flip:hover) { transform:translateY(-3px); }
+  .fc-sheet-copy { animation:fc-reveal .26s ease-out; }
+  @keyframes fc-reveal { from { opacity:.25; transform:perspective(580px) rotateY(-45deg); } }
+}
 html[data-theme="dark"] .fc-library { --deck-tint:20%; }
 html[data-theme="dark"] .fc-deck { background:color-mix(in srgb,var(--subject-color) var(--deck-tint),var(--surface)); }
 @container (max-width:520px) {
   .fc-library-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-  .fc-library-grid.saved { grid-template-columns:1fr; }
   .fc-deck { padding:12px; min-height:144px; gap:10px; }
   .fc-deck strong { font-size:15px; }
   .fc-library-head h2 { width:100%; font-size:24px; }
@@ -5401,6 +5444,46 @@ function FlashcardChest({ onOpen }) {
   </button>`;
 }
 
+function SavedFlashcard({card, due}) {
+  const [back,setBack] = useState(false);
+  const [images,setImages] = useState(null);
+  const holder = useRef(null);
+  const asset = card.visualAssetId;
+  useEffect(()=>{
+    if (!asset) return;
+    let active=true;
+    const load=()=>loadVisualAssets([asset]).then(data=>{
+      if(active)setImages(data[asset] || false);
+    }).catch(()=>{if(active)setImages(false);});
+    // Evita carregar a coleção inteira de imagens ao abrir uma matéria.
+    const observer = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load();}
+    },{rootMargin:'300px'}) : null;
+    if(observer)observer.observe(holder.current);else load();
+    return ()=>{active=false;observer?.disconnect();};
+  },[asset]);
+  const name = card.discipline || 'Geral';
+  const side = back ? 'back' : 'front';
+  const copy = card[side];
+  return html`<article class="fc-saved" ref=${holder} style=${{'--subject-color':discColor(name)}}>
+    <button type="button" class="fc-flip" onClick=${()=>setBack(value=>!value)}>
+      <span class="fc-sheet">
+        <span class="fc-sheet-name">${SUBJECT_SYMBOLS[name] ? html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${SUBJECT_SYMBOLS[name]}/></svg>` : Icon('layers',18)}${name}</span>
+        <span class="fc-sheet-copy" key=${side} aria-live="polite">
+          <span class="fc-sheet-label">${back?'Resposta':'Pergunta'}</span>
+          ${images ? html`<img src=${images[side]} alt=${copy}/>` : html`<span class=${'fc-sheet-text'+(copy.length>95?' long':'')}>${copy}</span>`}
+        </span>
+        <span class="fc-turn">${Icon('rotate',15)}${back?'Ver pergunta':'Virar cartão'}</span>
+      </span>
+      <span class="fc-saved-meta">
+        <span>Caixa ${card.box} de 6<span class="fc-bars" aria-hidden="true">${[1,2,3,4,5,6].map(i=>html`<i key=${i} class=${i<=card.box?'on':''}></i>`)}</span></span>
+        <span>Próxima revisão<strong class=${due?'due':''}>${Icon('calendar',14)}${fmtDate(card.nextReview)}</strong></span>
+      </span>
+    </button>
+    <button class="icon-btn" type="button" aria-label=${'Excluir flashcard: '+card.front} onClick=${() => confirmDialog('Excluir flashcard?', () => deleteCard(card.id))}>${Icon('trash',16)}</button>
+  </article>`;
+}
+
 function FlashcardCollection({ cards, today, onCreate }) {
   const [filter, setFilter] = useState(null);
   const title = useRef(null);
@@ -5435,13 +5518,7 @@ function FlashcardCollection({ cards, today, onCreate }) {
         </button>`;
       })}
     </div>` : visibleCards.length ? html`<div class="fc-library-grid saved">
-      ${visibleCards.slice().reverse().map(c => html`<article key=${c.id} class="fc-saved" style=${{'--subject-color':discColor(c.discipline)}}>
-        <div class="fc-deck-top"><span>${c.discipline || 'Geral'}</span>
-          <button class="icon-btn" type="button" aria-label=${'Excluir flashcard: '+c.front} onClick=${() => confirmDialog('Excluir flashcard?', () => deleteCard(c.id))}>${Icon('trash',15)}</button>
-        </div>
-        <h3>${c.visualAssetId ? html`<span class="fc-visual-tag">Imagem</span>` : null}${c.front}</h3>
-        <div class="fc-saved-meta"><span>Caixa ${c.box}/6</span><span class=${isDue(c) ? 'due' : ''}>Próx. revisão ${fmtDate(c.nextReview)}</span></div>
-      </article>`)}
+      ${visibleCards.slice().reverse().map(c=>html`<${SavedFlashcard} key=${c.id} card=${c} due=${isDue(c)}/>`)}
     </div>` : html`<div class="card card-pad"><${Empty} icon="layers" title="Nenhum flashcard ainda">Use “Novo flashcard” para criar o primeiro cartão.<//></div>`}
   </section>`;
 }
