@@ -5406,11 +5406,12 @@ async function requestFlashcardImage(discipline,side,text) {
   return data;
 }
 async function generateMissingFaces(draft) {
-  const card=draft.cards[0],faces={...draft.faces};
-  const missing=['front','back'].filter(side=>!faces[side]);
-  const results=await Promise.allSettled(missing.map(side=>requestFlashcardImage(draft.discipline,side,card[side])));
-  const errors=[];
-  results.forEach((result,index)=>{const side=missing[index];if(result.status==='fulfilled')faces[side]=result.value;else errors.push((side==='front'?'Frente: ':'Verso: ')+(result.reason?.message||'Falha na geração.'));});
+  const card=draft.cards[0],faces={...draft.faces},errors=[];
+  for(const side of ['front','back']) {
+    if(faces[side])continue;
+    try { faces[side]=await requestFlashcardImage(draft.discipline,side,card[side]); }
+    catch(error) { errors.push((side==='front'?'Frente: ':'Verso: ')+(error?.message||'Falha na geração.')); }
+  }
   return {draft:{...draft,faces},error:errors.join(' ')};
 }
 function SlidingFlashcard({image,copy,label}) {
