@@ -65,6 +65,7 @@ declare global {
     pmPrefix:string
     pmDatabase:string
     pmAccount:()=>void
+    pmAccessToken?:()=>Promise<string|null>
     pmEmail:string
   }
 }
