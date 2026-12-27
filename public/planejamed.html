@@ -1643,6 +1643,15 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
 .lib-subject-caption { display:inline-flex; align-items:center; gap:7px; pointer-events:none; }
 .lib-browser .lib-content .lib-choice.active { background:var(--text); color:var(--surface); font-weight:700; }
 .lib-browser .lib-arrow { border-radius:999px; }
+.lib-browser > .lib-switcher .lib-arrow {
+  width:32px; height:32px; min-height:32px; padding:0; border-radius:9px;
+  color:var(--text); background:color-mix(in srgb,var(--disc) 10%,var(--surface));
+  border-color:color-mix(in srgb,var(--disc) 24%,var(--surface)); box-shadow:none;
+}
+.lib-browser > .lib-switcher .lib-arrow:hover:not(:disabled) {
+  background:color-mix(in srgb,var(--disc) 19%,var(--surface));
+}
+.lib-browser > .lib-switcher .lib-arrow svg { pointer-events:none; }
 .lib-browser .lib-progress { display:grid; grid-template-columns:auto 1fr auto; gap:4px 16px; align-items:end; padding:24px; border:0;
   background:color-mix(in srgb,var(--disc) 10%,var(--surface)); font-family:var(--font-title); font-size:32px; line-height:1.1; }
 .lib-browser .lib-progress > .disc-dot, .lib-browser .lib-progress > .grow { display:none; }
@@ -4228,7 +4237,7 @@ function Biblioteca({ navigate }) {
 
     ${totalShown === 0 && html`<div class="card"><${Empty} icon="search" title="Nenhum assunto encontrado">${'Ajuste a busca ou os filtros.'}<//></div>`}
     ${d && html`<div class="card lib-browser" style=${{ '--disc': discColor(d) }}>
-      <${LibrarySwitcher} label="Disciplinas" renderItem=${subjectTab} items=${available} value=${d} onChange=${changeDisc}/>
+      <${LibrarySwitcher} label="Disciplinas" showArrows=${true} renderItem=${subjectTab} items=${available} value=${d} onChange=${changeDisc}/>
       <div class="lib-reveal">
       <div class="unit-head lib-progress" tabIndex=${0} aria-label=${d + ': mostrar blocos de assuntos'}>
         <span class="disc-dot" style=${{ background: discColor(d) }}></span>${d}
@@ -4307,7 +4316,7 @@ function subjectTab(name) {
   return html`<span class="lib-subject-caption"><svg class="lib-subject-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${SUBJECT_SYMBOLS[name]}/></svg>${name}</span>`;
 }
 
-function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel}) {
+function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel, showArrows = false}) {
   const rail=useRef(null);
   const index=items.indexOf(value);
   useEffect(() => {
@@ -4315,7 +4324,7 @@ function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel}
     if(el && active) el.scrollTo({left:active.offsetLeft-(el.clientWidth-active.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   },[value]);
   return html`<div class="lib-switcher" aria-label=${label}>
-    <button type="button" class="btn sm lib-arrow" aria-label=${label+' anterior'} disabled=${index<=0} onClick=${()=>onChange(items[index-1])}>‹</button>
+    <button type="button" class="btn sm lib-arrow" aria-label=${label+' anterior'} disabled=${index<=0} onClick=${()=>onChange(items[index-1])}>${showArrows ? Icon('arrowR', 18, {transform:'rotate(180deg)'}) : '‹'}</button>
     <div class="lib-switcher-main"><div class="lib-switcher-label small muted">${label} · ${index+1}/${items.length}</div>
       <${LibrarySwipeArea} items=${items} value=${value} onChange=${onChange}>
         <div class="lib-rail" ref=${rail}>
@@ -4323,7 +4332,7 @@ function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel}
         </div>
       <//>
     </div>
-    <button type="button" class="btn sm lib-arrow" aria-label=${label+' seguinte'} disabled=${index>=items.length-1} onClick=${()=>onChange(items[index+1])}>›</button>
+    <button type="button" class="btn sm lib-arrow" aria-label=${label+' seguinte'} disabled=${index>=items.length-1} onClick=${()=>onChange(items[index+1])}>${showArrows ? Icon('arrowR', 18) : '›'}</button>
   </div>`;
 }
 
