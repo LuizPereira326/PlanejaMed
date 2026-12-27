@@ -1035,6 +1035,9 @@ html:has(.study-shell),body:has(.study-shell) { margin:0;overflow:hidden;overscr
   font-size:14px; font-weight:500; line-height:1.5; color:var(--study-muted);
   overflow-wrap:anywhere;
 }
+.mentor-terminal > span:last-child {
+  min-width:0; white-space:normal; overflow-wrap:anywhere; line-height:1.55;
+}
 .mentor-terminal > span:first-child {
   flex:none; display:grid; place-items:center; width:25px; height:25px;
   border-radius:7px; background:color-mix(in srgb,var(--study-muted) 9%,var(--study-surface));

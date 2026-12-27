@@ -423,7 +423,7 @@ function guideActivity(message: UIMessage, streaming: boolean) {
   const reading = streaming && !message.parts.slice(index+1).some(p => p.type === 'text' && p.text.trim())
   if (!names.length && !(reading && pending)) return null
   const description = (part.input as { atividade?: unknown } | undefined)?.atividade
-  const activity = typeof description === 'string' ? description.replace(/\s+/g,' ').trim().slice(0,120) : ''
+  const activity = typeof description === 'string' ? description.replace(/\s+/g,' ').trim() : ''
   if (!activity && !reading) return null
   // O histórico pode incluir a abertura na própria frase do modelo.
   const action = activity.replace(/^Acessando o terminal(?: e\b)?\s*/i,'').trim()
