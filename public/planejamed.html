@@ -1963,6 +1963,11 @@ html[data-theme="dark"] .fc-deck { background:color-mix(in srgb,var(--subject-co
 .fc-saved-visual.showing-text .fc-saved-image { transform:translateX(-100%); }
 .fc-saved-visual.showing-text .fc-saved-copy { transform:translateX(0); }
 @media (prefers-reduced-motion:reduce) { .fc-saved-image,.fc-saved-copy { transition:none; } }
+.fc-collection-panel.fc-preview-panel { display:block; align-self:start; padding:20px; min-width:0; }
+.fc-preview-panel .fc-generated { margin:0; padding:0; border:0; }
+.fc-preview-panel .fc-visual-study { margin:0; }
+.fc-preview-panel .fc-generated h3 { font-size:17px; }
+.fc-preview-loading { min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -5472,11 +5477,37 @@ function FlashcardDiscipline({ value, onChange, automatic, source, disabled = fa
   </div>`;
 }
 
-function FlashcardCollectionCard({onOpen}) {
-  return html`<button type="button" class="fc-library-entry" onClick=${onOpen}>
-    <span class="fc-library-entry-icon">${Icon('layers',24)}</span>
-    <span><strong>Meus flashcards</strong><small>Acesse sua coleção e revise seus cartões.</small></span>
-    ${Icon('arrowR',18)}
+function FlashcardChest({ onOpen }) {
+  const key = useRef(null);
+  const reset = event => event.currentTarget.classList.remove('tracking');
+  const follow = event => {
+    const target = event.currentTarget;
+    const image = key.current;
+    if (event.pointerType !== 'mouse' || !image?.naturalWidth || !target.firstElementChild.naturalWidth) {
+      reset(event);
+      return;
+    }
+    const bounds = target.getBoundingClientRect();
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    // O centro da fechadura é (366,174) no viewBox recortado do baú.
+    const dx = bounds.width * (366 - 48) / 712 - x;
+    const dy = bounds.height * (174 - 52) / 524 - y;
+    const distance = Math.hypot(dx, dy);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const proximity = reduced ? Number(distance < 10) : Math.max(0, Math.min(1, (36 - distance) / 28));
+    const tilt = proximity * proximity * (3 - 2 * proximity);
+    const snap = Math.max(0, Math.min(1, (12 - distance) / 7));
+    // A ponta da chave fica em (32,56) no SVG de 64 unidades, renderizado em 48 px.
+    image.style.transform = `translate(${x + dx * snap - 24}px, ${y + dy * snap - 42}px) rotate(${-42 * tilt}deg) scale(${1 - .14 * snap})`;
+    target.classList.add('tracking');
+  };
+  return html`<button type="button" class="fc-collection-link" onClick=${onOpen}>
+    <span class="fc-chest-target" onPointerEnter=${follow} onPointerMove=${follow} onPointerLeave=${reset} onPointerCancel=${reset}>
+      <img src="/flashcard-chest.svg" alt="" width="712" height="524"/>
+      <img ref=${key} class="fc-key" src="/cursors/flashcard-key.svg" alt="" width="48" height="48"/>
+    </span>
+    <span>Abrir cards ${Icon('arrowR',18)}</span>
   </button>`;
 }
 
@@ -5857,12 +5888,17 @@ function Flashcards() {
             ${generating&&html`<p class="fc-generation-status" role="status">${generationStatus}</p>`}
             ${generationError && html`<p class="fc-error" role="alert">${generationError}</p>`}
           </form>
-          ${generated?.format==='visual'?html`<section class="fc-generated" aria-label="Prévia do flashcard com imagens">
+
+        `}
+      </section>
+      <section class=${'card '+(generating||generated?'fc-collection-panel fc-preview-panel':'fc-collection-panel')} aria-label="Coleção e prévia dos flashcards">
+        ${generating&&!generated?html`<div class="fc-preview-loading" role="status"><span class="fc-spinner"/>${generationStatus||'Gerando flashcard…'}</div>`:generated?html`
+          ${generated.format==='visual'?html`<section class="fc-generated" aria-label="Prévia do flashcard com imagens">
             <div class="row wrap" style=${{justifyContent:'space-between',alignItems:'center'}}><h3>Flashcard com imagens</h3><span class="small muted">Confira antes de salvar</span></div>
             <${VisualGeneratedPreview} key=${generated.cards[0].front} draft=${generated}/>
             <p class="small muted">A IA pode escrever incorretamente dentro da imagem. Confira o conteúdo e o texto antes de salvar.</p>
             ${validVisualAssets(generated.faces)?html`<${Btn} variant="primary" icon="check" disabled=${busy} onClick=${saveGenerated}>${saving?'Salvando…':'Salvar flashcard com imagens'}<//>`:html`<${Btn} variant="primary" disabled=${busy} onClick=${retryVisual}>Gerar imagem que falta<//>`}
-          </section>`:generated&&html`<section class="fc-generated" aria-label="Prévia dos flashcards gerados">
+          </section>`:html`<section class="fc-generated" aria-label="Prévia dos flashcards gerados">
             <div class="row wrap" style=${{justifyContent:'space-between', alignItems:'center'}}><h3>${generated.cards.length === 1 ? '1 cartão gerado' : `${generated.cards.length} cartões gerados`}</h3><span class="small muted">Confira antes de salvar</span></div>
             ${generated.cards.map((c, i) => html`<div class="fc-preview-card" key=${i}>
               <label class="small bold" htmlFor=${`fc-front-${i}`}>Pergunta ${i+1}</label><textarea id=${`fc-front-${i}`} class="textarea" rows="2" value=${c.front} onInput=${e => setGenerated(g => ({ ...g, cards: g.cards.map((card, index) => index === i ? { ...card, front: e.target.value } : card) }))}/>
@@ -5870,10 +5906,7 @@ function Flashcards() {
             </div>`)}
             <${Btn} variant="primary" icon="check" disabled=${busy||generated.cards.some(c => !c.front.trim() || !c.back.trim())} onClick=${saveGenerated}>${generated.cards.length === 1 ? 'Salvar flashcard' : `Salvar ${generated.cards.length} flashcards`}<//>
           </section>`}
-        `}
-      </section>
-      <section class="card fc-collection-panel" aria-label="Meus flashcards">
-        <${FlashcardCollectionCard} onOpen=${() => setCollectionOpen(true)}/>
+        `:html`<${FlashcardChest} onOpen=${() => setCollectionOpen(true)}/>`}
       </section>
     </div>`}`;
 }
