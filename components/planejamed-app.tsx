@@ -425,15 +425,33 @@ function guideActivity(message: UIMessage, streaming: boolean) {
   return { names, reading }
 }
 
+const guideTopics: Record<string,string> = {
+  'procrastinacao.md':'procrastinação',
+  'motivacao.md':'motivação',
+  'planejamento.md':'planejamento',
+  'revisoes.md':'revisões',
+  'tecnicas-de-estudo.md':'técnicas de estudo',
+  'dificuldade-aprendizado.md':'dificuldades de aprendizagem',
+  'simulados.md':'simulados',
+}
+
 function GuideActivity({activity}: {activity: NonNullable<ReturnType<typeof guideActivity>>}) {
   const { names, reading } = activity
-  const subject = names.length === 2 ? 'dois guias do Mentor' : 'um guia do Mentor'
-  const label = reading ? 'Consultando ' + subject : names.length === 2 ? 'Dois guias consultados' : 'Um guia consultado'
-  const line = <><SquareTerminal size={15} strokeWidth={1.5} aria-hidden="true"/><span role="status">{label}</span></>
+  const topics = names.map(name => guideTopics[name] ?? name.slice(0,-3).replace(/[-_]+/g,' ')).join(' e ')
+  const label = reading ? 'Consultando guias…' : names.length === 1 ? 'Guia' : 'Guias'
+  const line = <>
+    <span className="guide-symbol" aria-hidden="true"><SquareTerminal size={16} strokeWidth={1.7}/></span>
+    <span className="guide-description" role="status">
+      <span className="guide-state">{label}</span>
+      {topics && <span className="guide-topics">{topics.charAt(0).toLocaleUpperCase('pt-BR') + topics.slice(1)}</span>}
+    </span>
+  </>
   if (!names.length) return <div className="mentor-guide" data-reading={reading}>{line}</div>
   return <details className="mentor-guide" data-reading={reading}>
-    <summary title="Ver arquivos consultados">{line}</summary>
-    {names.map(name => <code key={name}>{name}</code>)}
+    <summary>{line}<ChevronDown className="guide-toggle" size={15} aria-hidden="true"/></summary>
+    <div className="guide-files">
+      {names.map(name => <code key={name}><BookOpen size={14} aria-hidden="true"/>{name}</code>)}
+    </div>
   </details>
 }
 
