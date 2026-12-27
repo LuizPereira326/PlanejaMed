@@ -34,3 +34,20 @@ await settle()
 assert.deepEqual(cards().slice(-2).map(c => c.subjectId), [36,15])
 assert.deepEqual(run("JSON.parse(localStorage.getItem(LS_PREFIX+'flashcards'))"), cards())
 console.log('✓ Assuntos, ambiguidade, disciplina, prioridade manual, exclusão, revisão, lote e persistência')
+
+const infer = run('inferFlashcardFields')
+const blank = {front:'',back:'',discipline:'',subjectId:''}
+const examples = []
+const inferred = infer({...blank,front:'O que é mitose?'},examples)
+assert.equal(inferred.discipline, bio)
+assert.equal(inferred.subjectId,85)
+assert.equal(inferred.autoSubject,true)
+assert.equal(infer({...inferred,front:'Qual a fórmula de Bhaskara?'},examples).subjectId,10)
+assert.equal(infer({...inferred,front:''},examples).discipline,'')
+assert.equal(infer({...blank,topic:'Leis de Newton'},examples).subjectId,251)
+assert.equal(infer({...blank,back:'Fotossíntese'},examples).subjectId,80)
+assert.equal(infer({...blank,front:'Guerra Fria'},examples).subjectId,'')
+const chosen = {...blank,discipline:math,front:'Mitose'}
+assert.equal(infer(chosen,examples),chosen)
+assert.equal(infer({...chosen,subjectId:1},examples).subjectId,1)
+console.log('✓ Sugestão de disciplina e assunto, edição, campos vazios, ambiguidade e escolha manual')

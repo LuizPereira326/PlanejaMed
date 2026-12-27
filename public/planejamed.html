@@ -3150,9 +3150,9 @@ const BOX_GAPS = [1, 2, 4, 8, 16, 32]; // dias por caixa (Leitner)
 function validFlashcard(card,discipline,subjectId) {
   return DISC.includes(discipline) && (subjectId == null || SUBJECT_BY_ID[subjectId]?.discipline === discipline) && !!card && typeof card.front === 'string' && typeof card.back === 'string' && !!card.front.trim() && !!card.back.trim();
 }
-function flashcardRecord(card,discipline,subjectId,id) {
+function flashcardRecord(card,discipline,subjectId,id,autoSubject=false) {
   const today=todayISO();
-  return {id,front:card.front.trim(),back:card.back.trim(),discipline,subjectId:subjectId||null,box:1,createdAt:new Date().toISOString(),lastReview:null,nextReview:today};
+  return {id,...(autoSubject ? {autoSubject:true} : {}),front:card.front.trim(),back:card.back.trim(),discipline,subjectId:subjectId||null,box:1,createdAt:new Date().toISOString(),lastReview:null,nextReview:today};
 }
 function newFlashcardId() {
   return 'f'+(typeof crypto!=='undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2));
@@ -3171,56 +3171,62 @@ const subjectVocabulary = {
   'Movimento uniforme': 'mru',
   'Movimento variado': 'mruv muv aceleração',
   'Leis de Newton': 'inércia ação reação força resultante',
+  'Ácidos nucleicos': 'DNA RNA nucleotídeos',
+  'Introdução à citologia e Modelos celulares': 'célula procarionte eucarionte',
+  'Era Napoleônica e Congresso de Viena': 'napoleão bonaparte',
+  'Classes gramaticais': 'substantivo adjetivo advérbio preposição conjunção pronome numeral interjeição',
   'Revolução Francesa': 'bastilha jacobinos girondinos',
 };
-const subjectStopWords = new Set('que quem quando onde por para qual quais como uma uns das dos nos nas sao ser tem sua seu com sem esse essa isso entre sobre explique defina cite exemplo exemplos diferenca significa geral visao introducao'.split(' '));
+const subjectStopWords = new Set('que quem quando onde por para qual quais como uma uns das dos nos nas sao ser tem sua seu com sem esse essa isso entre sobre explique defina cite exemplo exemplos diferenca significa geral visao introducao formula formulas calcular exemplo resposta pergunta'.split(' '));
 function subjectTerms(text, discipline) {
   const normalized = text.slice(0,4000).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const terms = (normalized.match(/[a-z0-9]+/g) || [])
     .filter(t => t.length >= 3 && !subjectStopWords.has(t))
     .map(t => t.replace(/oes$/, 'ao').replace(/ais$/, 'al').replace(/([aeiou])s$/, '$1'));
-  if (discipline === 'Português') {
+  if (!discipline || discipline === 'Português') {
     for (const [,word] of normalized.matchAll(/\bpalavra\s+["'“]?(que|se)\b/g)) terms.push('palavra'+word);
   }
-  if (discipline === 'Matemática') {
+  if (!discipline || discipline === 'Matemática') {
     if (normalized.includes('%')) terms.push('porcento');
-    if (normalized.includes('+')) terms.push('sinalpositivo');
+    if (/\d\s*\+\s*\d|\s\+(?:\s|$|\?)/.test(normalized)) terms.push('sinalpositivo');
   }
   return new Set(terms);
 }
 function buildSubjectClassifier(discipline, cards) {
-  const candidates = SUBJECTS.filter(s => s.discipline === discipline);
+  const candidates = discipline ? SUBJECTS.filter(s => s.discipline === discipline) : SUBJECTS;
   const byId = new Map(candidates.map(s => [s.id, s]));
-  const samples = candidates.map(s => ({id:s.id, terms:subjectTerms(s.name,discipline), title:true}));
+  const samples = candidates.map(s => ({id:s.id, terms:subjectTerms(s.name,discipline)}));
   for (const s of candidates) {
     if (subjectVocabulary[s.name]) samples.push({id:s.id, terms:subjectTerms(subjectVocabulary[s.name],discipline)});
   }
   for (const c of cards) {
-    if (c.discipline === discipline && byId.has(c.subjectId) && !c.autoSubject) {
+    if (!c.autoSubject && byId.has(c.subjectId) && byId.get(c.subjectId).discipline === c.discipline) {
       samples.push({id:c.subjectId, example:true, terms:subjectTerms(c.front+' '+c.back,discipline)});
     }
   }
-  const frequency = new Map();
+  // Um termo repetido em exemplos do mesmo assunto continua distintivo.
+  const owners = new Map();
   for (const sample of samples) for (const term of sample.terms) {
-    frequency.set(term,(frequency.get(term)||0)+1);
+    if (!owners.has(term)) owners.set(term,new Set());
+    owners.get(term).add(sample.id);
   }
-  const weight = term => Math.log(1 + samples.length / frequency.get(term)) ** 2;
+  const weight = term => Math.log(1 + candidates.length / owners.get(term).size) ** 2;
   const norm = terms => Math.sqrt([...terms].reduce((sum,t) => sum+weight(t),0));
   for (const sample of samples) sample.norm = norm(sample.terms);
   return card => {
     const question = subjectTerms(card.front,discipline);
     const words = new Set([...question, ...subjectTerms(card.back,discipline)]);
-    const known = [...words].filter(t => frequency.has(t));
+    const known = [...words].filter(t => owners.has(t));
     if (!known.length) return null;
     const length = norm(known);
     const scores = new Map();
     for (const sample of samples) {
       const hits = known.filter(t => sample.terms.has(t));
       if (!hits.length) continue;
-      const distinct = hits.some(t => frequency.get(t) === 1);
+      const distinct = hits.some(t => owners.get(t).size === 1);
       if (hits.length === 1 && (sample.example || (!distinct && sample.terms.size > 1))) continue;
       const similarity = norm(hits) ** 2 / (length * sample.norm);
-      const score = hits.length === 1 && distinct && sample.title ? Math.max(similarity,.58) : similarity;
+      const score = hits.length === 1 && distinct && !sample.example ? Math.max(similarity,.58) : similarity;
       const relevance = hits.some(t => question.has(t)) ? 1.15 : 1;
       scores.set(sample.id,Math.max(scores.get(sample.id)||0,score * relevance));
     }
@@ -3229,6 +3235,41 @@ function buildSubjectClassifier(discipline, cards) {
     return best[0];
   };
 }
+// O índice fica em memória e é reutilizado enquanto a coleção não mudar.
+const flashcardIndex = new WeakMap();
+function inferFlashcardFields(draft, cards) {
+  if (!draft.autoSubject && (draft.discipline || draft.subjectId)) return draft;
+  const front = (draft.front || draft.topic || '').trim();
+  const back = (draft.back || '').trim();
+  let subject;
+  if (front || back) {
+    let classify = flashcardIndex.get(cards);
+    if (!classify) {
+      classify = buildSubjectClassifier(null, cards);
+      flashcardIndex.set(cards, classify);
+    }
+    subject = SUBJECT_BY_ID[classify({front, back})];
+  }
+  const subjectId = subject?.id || '';
+  if (draft.subjectId === subjectId) return draft;
+  return { ...draft, discipline:subject?.discipline || '', subjectId, autoSubject:!!subject };
+}
+
+function useFlashcardSuggestion(draft, setDraft, enabled) {
+  const lastResult = useRef(null);
+  useEffect(() => {
+    if (lastResult.current === draft) return;
+    if (!enabled || (!draft.autoSubject && (draft.discipline || draft.subjectId))) return;
+    if (!draft.autoSubject && !draft.front && !draft.back && !draft.topic) return;
+    const timer = setTimeout(() => {
+      const next = inferFlashcardFields(draft, getState().flashcards);
+      lastResult.current = next;
+      if (next !== draft) setDraft(current => current === draft ? next : current);
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [draft, setDraft, enabled]);
+}
+
 function classifySavedFlashcards(records) {
   if (!records.length || records[0].subjectId != null) return;
   const discipline = records[0].discipline;
@@ -3256,15 +3297,15 @@ function classifySavedFlashcards(records) {
     }
   },0);
 }
-function addCards(cards, discipline, subjectId) {
+function addCards(cards, discipline, subjectId, autoSubject=false) {
   if (!Array.isArray(cards) || cards.length < 1 || cards.length > 10 || cards.some(c=>!validFlashcard(c,discipline,subjectId))) return false;
-  const prefix=newFlashcardId(),records=cards.map((c,i)=>flashcardRecord(c,discipline,subjectId,prefix+'-'+i));
+  const prefix=newFlashcardId(),records=cards.map((c,i)=>flashcardRecord(c,discipline,subjectId,prefix+'-'+i,autoSubject));
   if (!commitStoredPatch({flashcards:[...getState().flashcards,...records]})) return false;
   classifySavedFlashcards(records);
   logEvent('flashcards', records.length === 1 ? 'Flashcard criado' : `${records.length} flashcards criados`);
   return true;
 }
-function addCard(front, back, discipline, subjectId) { return addCards([{ front, back }], discipline, subjectId ? Number(subjectId) : null); }
+function addCard(front, back, discipline, subjectId, autoSubject=false) { return addCards([{ front, back }], discipline, subjectId ? Number(subjectId) : null, autoSubject); }
 function updateCard(id, patch) { setState({ flashcards: getState().flashcards.map(c => c.id === id ? { ...c, ...patch } : c) }); }
 function validVisualImage(value) {
   return typeof value==='string' && value.length<=5_400_000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
@@ -3308,10 +3349,10 @@ function removeVisualAssets(ids) {
   if(!ids.length)return Promise.resolve();
   return visualAssetTransaction('readwrite',store=>{for(const id of new Set(ids))store.delete(id);});
 }
-async function addVisualCard(card,discipline,subjectId,assets) {
+async function addVisualCard(card,discipline,subjectId,assets,autoSubject=false) {
   if(!validFlashcard(card,discipline,subjectId)||!validVisualAssets(assets))return false;
   const id=newFlashcardId(),assetId=newFlashcardId();
-  const record={...flashcardRecord(card,discipline,subjectId,id),visualAssetId:assetId};
+  const record={...flashcardRecord(card,discipline,subjectId,id,autoSubject),visualAssetId:assetId};
   try {
     await writeVisualAssets({[assetId]:assets});
     if(!commitStoredPatch({flashcards:[...getState().flashcards,record]})){
@@ -5148,10 +5189,10 @@ function VisualStudyCard({card,flipped,onFlip}) {
 
 const isAndroid = navigator.userAgentData?.platform === 'Android' || /\bAndroid\b/i.test(navigator.userAgent);
 
-function FlashcardDiscipline({ value, onChange, disabled = false }) {
+function FlashcardDiscipline({ value, onChange, automatic, disabled = false }) {
   const position = DISC.indexOf(value) + 1;
   const choose = next => {
-    if (!disabled && next !== value) onChange(next);
+    if (!disabled && (automatic || next !== value)) onChange(next);
   };
   return html`<div class="lib-browser fc-subjects" role="group" aria-label="Disciplina" style=${{'--disc':value ? discColor(value) : 'var(--muted)'}}>
     <div class="fc-subject-heading">
@@ -5252,18 +5293,23 @@ function Flashcards() {
   const [generationError, setGenerationError] = useState('');
   const [generationStatus,setGenerationStatus]=useState('');
   const busy=generating||saving;
+  const [collectionOpen, setCollectionOpen] = useState(false);
+  useFlashcardSuggestion(form, setForm, !collectionOpen && creationMode === 'manual');
+  useFlashcardSuggestion(generation, setGeneration, !collectionOpen && creationMode !== 'manual' && !busy && !generated);
   const changeMode=mode=>{if(busy)return;setCreationMode(mode);setGenerated(null);setGenerationError('');};
   const generate = async e => {
     e.preventDefault();
     if (busy) return;
-    const {request,error}=flashcardGenerationRequest(generation,creationMode==='visual'?'visual':'text');
+    const resolved = inferFlashcardFields(generation, s.flashcards);
+    if (resolved !== generation) setGeneration(resolved);
+    const {request,error}=flashcardGenerationRequest(resolved,creationMode==='visual'?'visual':'text');
     if(error){setGenerationError(error);return;}
     setGenerated(null);setGenerationError('');setGenerating(true);setGenerationStatus('O Mentor está preparando o conteúdo.');
     try {
       const res=await fetch('/api/mentor/flashcards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
       const data=await res.json();
       if(!res.ok||!Array.isArray(data.cards)||data.cards.length!==request.count||data.cards.some(c=>!validFlashcard(c,request.discipline,request.subjectId)))throw Error(data.error||'Não foi possível gerar os flashcards.');
-      const draft={...request,cards:data.cards};
+      const draft={...request,cards:data.cards,autoSubject:resolved.autoSubject};
       if(request.format==='visual'){
         setGenerationStatus('Criando as imagens da frente e do verso. Isso pode demorar um pouco.');
         const result=await generateMissingFaces({...draft,faces:{}});
@@ -5284,14 +5330,13 @@ function Flashcards() {
     setSaving(true);
     try{
       const ok=generated.format==='visual'
-        ? await addVisualCard(generated.cards[0],generated.discipline,generated.subjectId,generated.faces)
-        : addCards(generated.cards,generated.discipline,generated.subjectId);
+        ? await addVisualCard(generated.cards[0],generated.discipline,generated.subjectId,generated.faces,generated.autoSubject)
+        : addCards(generated.cards,generated.discipline,generated.subjectId,generated.autoSubject);
       if(!ok){setGenerationError('Não foi possível confirmar o salvamento. Verifique o espaço do navegador.');return;}
       toast(generated.format==='visual'?'Flashcard visual criado.':generated.cards.length===1?'Flashcard criado.':`${generated.cards.length} flashcards criados.`);
       setGenerated(null);setGenerationError('');
     }finally{setSaving(false);}
   };
-  const [collectionOpen, setCollectionOpen] = useState(false);
   const returnToCreator = discipline => {
     if (DISC.includes(discipline) && !busy) {
       if (creationMode === 'manual' && !form.discipline && !form.front && !form.back) {
@@ -5312,8 +5357,9 @@ function Flashcards() {
   const submit = (e) => {
     e.preventDefault();
     if (!form.front.trim() || !form.back.trim()) return toast('Preencha pergunta e resposta.');
-    if (!form.discipline) return toast('Selecione a disciplina.');
-    if (!addCard(form.front.trim(), form.back.trim(), form.discipline, form.subjectId || null)) return toast('Não foi possível confirmar o salvamento.');
+    const resolved = inferFlashcardFields(form, s.flashcards);
+    if (!resolved.discipline) return toast('Selecione a disciplina.');
+    if (!addCard(form.front.trim(), form.back.trim(), resolved.discipline, resolved.subjectId || null, resolved.autoSubject)) return toast('Não foi possível confirmar o salvamento.');
     toast('Flashcard criado.');
     setForm({ front: '', back: '', discipline: '', subjectId: '' });
   };
@@ -5359,16 +5405,16 @@ function Flashcards() {
           </div>
         </header>
         ${creationMode === 'manual' ? html`<form onSubmit=${submit} class="flashcard-form">
-          <${FlashcardDiscipline} value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '' }))}/>
-          <${Field} label="Assunto (opcional)" htmlFor="fc-manual-subject"><${SubjectSelect} id="fc-manual-subject" discipline=${form.discipline || undefined} disabled=${!form.discipline} value=${form.subjectId ? Number(form.subjectId) : null} onChange=${v => setForm(f => ({ ...f, subjectId: v || '' }))} placeholder="Opcional"/><//>
+          <${FlashcardDiscipline} automatic=${form.autoSubject} value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '', autoSubject:false }))}/>
+          <${Field} label="Assunto (opcional)" htmlFor="fc-manual-subject"><${SubjectSelect} id="fc-manual-subject" discipline=${form.discipline || undefined} disabled=${!form.discipline} value=${form.subjectId ? Number(form.subjectId) : null} onChange=${v => setForm(f => ({ ...f, subjectId: v || '', autoSubject:false }))} placeholder="Opcional"/><//>
           <${Field} label="Pergunta / frente" htmlFor="fc-manual-front"><textarea id="fc-manual-front" class="textarea" rows="3" value=${form.front} onInput=${e => setForm(f => ({ ...f, front: e.target.value }))} placeholder="Ex.: O que diferencia mitose de meiose?"/><//>
           <${Field} label="Resposta / verso" htmlFor="fc-manual-back"><textarea id="fc-manual-back" class="textarea" rows="3" value=${form.back} onInput=${e => setForm(f => ({ ...f, back: e.target.value }))} placeholder="Ex.: mitose → 2 células iguais (2n); meiose → 4 células com metade do DNA (n)."/><//>
           <${Btn} type="submit" variant="primary" icon="plus">Criar flashcard<//>
         </form>` : html`
           <form onSubmit=${generate} class="flashcard-form" aria-busy=${busy}>
             <fieldset disabled=${busy} class="flashcard-generation-fields">
-              <${FlashcardDiscipline} disabled=${busy} value=${generation.discipline} onChange=${v => { setGeneration(f => ({ ...f, discipline: v, subjectId: '' })); setGenerated(null); setGenerationError(''); }}/>
-              <${Field} label="Assunto do cronograma (opcional)" htmlFor="fc-subject"><${SubjectSelect} id="fc-subject" describedBy="fc-subject-hint" disabled=${!generation.discipline} discipline=${generation.discipline || undefined} value=${generation.subjectId ? Number(generation.subjectId) : null} onChange=${v => { setGeneration(f => ({ ...f, subjectId: v || '' })); setGenerated(null); setGenerationError(''); }} placeholder="Selecione um assunto"/><small id="fc-subject-hint" class="fc-field-hint">Vincule a um assunto ou informe um tema livre abaixo.</small><//>
+              <${FlashcardDiscipline} automatic=${generation.autoSubject} disabled=${busy} value=${generation.discipline} onChange=${v => { setGeneration(f => ({ ...f, discipline: v, subjectId: '', autoSubject:false })); setGenerated(null); setGenerationError(''); }}/>
+              <${Field} label="Assunto do cronograma (opcional)" htmlFor="fc-subject"><${SubjectSelect} id="fc-subject" describedBy="fc-subject-hint" disabled=${!generation.discipline} discipline=${generation.discipline || undefined} value=${generation.subjectId ? Number(generation.subjectId) : null} onChange=${v => { setGeneration(f => ({ ...f, subjectId: v || '', autoSubject:false })); setGenerated(null); setGenerationError(''); }} placeholder="Selecione um assunto"/><small id="fc-subject-hint" class="fc-field-hint">Vincule a um assunto ou informe um tema livre abaixo.</small><//>
               <${Field} label="Tema ou foco da revisão" htmlFor="fc-topic"><textarea id="fc-topic" class="textarea" aria-describedby="fc-topic-count" value=${generation.topic} maxLength="600" rows="3" onInput=${e => { setGeneration(f => ({ ...f, topic: e.target.value })); setGenerated(null); setGenerationError(''); }} placeholder="Ex.: mitose e meiose, diferenças e fases"/><div class="fc-field-footer"><span id="fc-topic-count" class="fc-count">${generation.topic.length}/600 caracteres</span></div><//>
               <button class="btn primary fc-submit" type="submit" disabled=${busy}>${generating?html`<span class="fc-spinner" aria-hidden="true"/>`:Icon('layers', 17)}<span>${generating?'Gerando…':creationMode==='visual'?'Gerar flashcard visual':'Gerar flashcards'}</span></button>
             </fieldset>
