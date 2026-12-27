@@ -1793,7 +1793,17 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
 .fc-collection-link img { display:block; width:100%; height:auto; }
 .fc-collection-link span { display:flex; align-items:center; gap:10px; font-weight:600; font-size:15px; }
 .fc-collection-link:is(:hover,:focus-visible) span { color:var(--accent-hi); text-decoration:underline; text-underline-offset:4px; }
-.fc-collection-link:active { transform:translateY(2px); }
+.fc-collection-link .fc-chest-target { display:block; position:relative; width:100%; pointer-events:auto; }
+.fc-chest-target .fc-key {
+  position:absolute; left:0; top:0; width:48px; height:48px; pointer-events:none;
+  visibility:hidden; transform-origin:24px 42px; z-index:2;
+}
+.fc-chest-target > img { pointer-events:none; }
+@media (any-hover:hover) and (any-pointer:fine) {
+  html .fc-collection-link .fc-chest-target.tracking:hover { cursor:none !important; }
+  .fc-chest-target.tracking:hover .fc-key { visibility:visible; }
+}
+
 @media(max-width:900px) {
   .fc-workspace { grid-template-columns:minmax(0,1fr); max-width:520px; gap:16px; }
   .fc-collection-panel { grid-row:1; padding:16px; }
@@ -5018,6 +5028,40 @@ function VisualStudyCard({card,flipped,onFlip}) {
   </div>`;
 }
 
+function FlashcardChest({ onOpen }) {
+  const key = useRef(null);
+  const reset = event => event.currentTarget.classList.remove('tracking');
+  const follow = event => {
+    const target = event.currentTarget;
+    const image = key.current;
+    if (event.pointerType !== 'mouse' || !image?.naturalWidth || !target.firstElementChild.naturalWidth) {
+      reset(event);
+      return;
+    }
+    const bounds = target.getBoundingClientRect();
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    // O centro da fechadura é (366,174) no viewBox recortado do baú.
+    const dx = bounds.width * (366 - 48) / 712 - x;
+    const dy = bounds.height * (174 - 52) / 524 - y;
+    const distance = Math.hypot(dx, dy);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const proximity = reduced ? Number(distance < 10) : Math.max(0, Math.min(1, (36 - distance) / 28));
+    const tilt = proximity * proximity * (3 - 2 * proximity);
+    const snap = Math.max(0, Math.min(1, (12 - distance) / 7));
+    // A ponta da chave fica em (32,56) no SVG de 64 unidades, renderizado em 48 px.
+    image.style.transform = `translate(${x + dx * snap - 24}px, ${y + dy * snap - 42}px) rotate(${-42 * tilt}deg) scale(${1 - .14 * snap})`;
+    target.classList.add('tracking');
+  };
+  return html`<button type="button" class="fc-collection-link" onClick=${onOpen}>
+    <span class="fc-chest-target" onPointerEnter=${follow} onPointerMove=${follow} onPointerLeave=${reset} onPointerCancel=${reset}>
+      <img src="/flashcard-chest.svg" alt="" width="712" height="524"/>
+      <img ref=${key} class="fc-key" src="/cursors/flashcard-key.svg" alt="" width="48" height="48"/>
+    </span>
+    <span>Abrir matérias ${Icon('arrowR',18)}</span>
+  </button>`;
+}
+
 function FlashcardCollection({ cards, today, onCreate }) {
   const [filter, setFilter] = useState(null);
   const title = useRef(null);
@@ -5215,10 +5259,7 @@ function Flashcards() {
         `}
       </section>
       <section class="card fc-collection-panel" aria-label="Meus flashcards">
-        <button type="button" class="fc-collection-link" onClick=${() => setCollectionOpen(true)}>
-          <img src="/flashcard-chest.svg" alt="" width="712" height="524"/>
-          <span>Abrir matérias ${Icon('arrowR',18)}</span>
-        </button>
+        <${FlashcardChest} onOpen=${() => setCollectionOpen(true)}/>
       </section>
     </div>`}`;
 }

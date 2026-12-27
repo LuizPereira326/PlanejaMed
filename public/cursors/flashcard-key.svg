@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48">
+  <defs>
+    <linearGradient id="keyGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff4d1" />
+      <stop offset="35%" stop-color="#d8b66c" />
+      <stop offset="75%" stop-color="#9e7832" />
+      <stop offset="100%" stop-color="#614615" />
+    </linearGradient>
+    <linearGradient id="keyShine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  
+  <g transform="translate(2, 2)" opacity="0.32" fill="#1a1106">
+    <circle cx="32" cy="18" r="11" />
+    <rect x="29" y="27" width="6" height="29" rx="2" />
+    <rect x="34" y="42" width="9" height="5" rx="1" />
+    <rect x="34" y="50" width="7" height="4.5" rx="1" />
+  </g>
+
+  
+  <g stroke="#3d2a0b" stroke-width="1.4" stroke-linejoin="round">
+    
+    <path d="M32,7 A11,11 0 1,0 32,29 A11,11 0 1,0 32,7 Z M32,12 A6,6 0 1,1 32,24 A6,6 0 1,1 32,12 Z" fill="url(#keyGold)" fill-rule="evenodd" />
+    
+    <rect x="26.5" y="27" width="11" height="4.5" rx="1.8" fill="url(#keyGold)" />
+    
+    <rect x="29" y="31" width="6" height="25" rx="2" fill="url(#keyGold)" />
+    
+    <rect x="34.5" y="42" width="8.5" height="4.5" rx="1" fill="url(#keyGold)" />
+    <rect x="34.5" y="49.5" width="6.5" height="4.2" rx="1" fill="url(#keyGold)" />
+  </g>
+
+  
+  <line x1="31" y1="32" x2="31" y2="54" stroke="url(#keyShine)" stroke-width="1.2" stroke-linecap="round" />
+  <path d="M25,13 A9,9 0 0,1 35,9.5" fill="none" stroke="#fff8e3" stroke-width="1.2" stroke-linecap="round" opacity="0.8" />
+</svg>

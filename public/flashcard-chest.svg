@@ -1,74 +1,206 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="48 52 712 524">
-<defs>
-<radialGradient id="floorShadow"><stop stop-color="#0d0805" stop-opacity=".62"/><stop offset="68%" stop-color="#0d0805" stop-opacity=".22"/><stop offset="100%" stop-color="#0d0805" stop-opacity="0"/></radialGradient>
-<linearGradient id="woodTop" x2="100%" y2="100%"><stop offset="0%" stop-color="#805030"/><stop offset="50%" stop-color="#613920"/><stop offset="100%" stop-color="#442514"/></linearGradient>
-<linearGradient id="woodFront" x2="0%" y2="100%"><stop offset="0%" stop-color="#5a351e"/><stop offset="48%" stop-color="#402413"/><stop offset="100%" stop-color="#281409"/></linearGradient>
-<linearGradient id="woodSide" x2="100%" y2="100%"><stop offset="0%" stop-color="#331b0e"/><stop offset="60%" stop-color="#221107"/><stop offset="100%" stop-color="#120803"/></linearGradient>
-<linearGradient id="woodRimFront" x2="0%" y2="100%"><stop offset="0%" stop-color="#6f4226"/><stop offset="100%" stop-color="#3d2111"/></linearGradient>
-<linearGradient id="woodRimSide" x2="0%" y2="100%"><stop offset="0%" stop-color="#422413"/><stop offset="100%" stop-color="#1d0e06"/></linearGradient>
-<linearGradient id="brassMain" x2="100%" y2="100%"><stop offset="0%" stop-color="#f5e4bc"/><stop offset="30%" stop-color="#cbb074"/><stop offset="70%" stop-color="#8f7239"/><stop offset="100%" stop-color="#59441c"/></linearGradient>
-<linearGradient id="brassBright" x2="0%" y2="100%"><stop offset="0%" stop-color="#fff0cc"/><stop offset="45%" stop-color="#d4b87a"/><stop offset="100%" stop-color="#8c6d32"/></linearGradient>
-<linearGradient id="brassDark" x2="0%" y2="100%"><stop offset="0%" stop-color="#b8995c"/><stop offset="50%" stop-color="#755c2b"/><stop offset="100%" stop-color="#423112"/></linearGradient>
-<linearGradient id="keyholeDepth" x2="0%" y2="100%"><stop offset="0%" stop-color="#050301"/><stop offset="100%" stop-color="#140c05"/></linearGradient>
-<clipPath id="clipFront"><polygon points="80,162 652,162 652,522 80,522"/></clipPath>
-<clipPath id="clipTop"><polygon points="74,132 152,78 726,78 658,132"/></clipPath>
-<clipPath id="clipSide"><polygon points="652,162 720,108 720,464 652,522"/></clipPath>
-</defs>
-<ellipse cx="404" cy="526" rx="348" ry="44" fill="url(#floorShadow)"/>
-<polygon points="80,162 652,162 652,522 80,522" fill="url(#woodFront)"/>
-<polygon points="652,162 720,108 720,464 652,522" fill="url(#woodSide)"/>
-<g clip-path="url(#clipFront)" fill="none" stroke="#1a0c05" stroke-opacity="0.38" stroke-linecap="round"><path d="M68 195Q360 184 664 202" stroke-width="2.6"/>
-<path d="M68 228Q385 241 664 225" stroke-width="1.6"/>
-<path d="M68 262Q345 250 664 270" stroke-width="3"/>
-<path d="M68 298Q390 312 664 296" stroke-width="1.8"/>
-<path d="M68 334Q330 320 664 340" stroke-width="2.8"/>
-<path d="M68 370Q380 384 664 368" stroke-width="1.7"/>
-<path d="M68 408Q350 395 664 412" stroke-width="2.8"/>
-<path d="M68 444Q400 458 664 440" stroke-width="1.9"/>
-<path d="M68 480Q340 467 664 486" stroke-width="2.5"/>
-<path d="M68 510Q375 501 664 515" stroke-width="1.8"/>
-<path d="M74 244Q365 235 658 250" stroke-width="1.4" stroke="#a67048" stroke-opacity="0.16"/>
-<path d="M74 352Q380 361 658 350" stroke-width="1.3" stroke="#a67048" stroke-opacity="0.14"/>
-<path d="M74 462Q355 453 658 468" stroke-width="1.2" stroke="#a67048" stroke-opacity="0.12"/></g>
-<g fill="none" stroke="#241208"><ellipse cx="525" cy="390" rx="30" ry="8.5" stroke-opacity=".28" stroke-width="1.6"/><ellipse cx="525" cy="390" rx="14" ry="3.8" stroke-opacity=".32" stroke-width="1.2"/></g>
-<g clip-path="url(#clipSide)" fill="none" stroke="#0e0602" stroke-opacity="0.48" stroke-linecap="round"><path d="M646 202Q684 174 728 142" stroke-width="2.4"/>
-<path d="M646 248Q688 218 728 186" stroke-width="1.8"/>
-<path d="M646 294Q686 262 728 230" stroke-width="2.8"/>
-<path d="M646 340Q690 308 728 274" stroke-width="2"/>
-<path d="M646 386Q686 354 728 320" stroke-width="2.6"/>
-<path d="M646 432Q688 400 728 366" stroke-width="1.8"/>
-<path d="M646 478Q686 446 728 412" stroke-width="2.4"/></g>
-<rect x="80" y="162" width="572" height="12" fill="#0d0603" opacity=".58"/>
-<polygon points="652,162 720,108 720,120 652,174" fill="#080301" opacity=".68"/>
-<rect x="74" y="132" width="584" height="32" fill="url(#woodRimFront)"/>
-<polygon points="658,132 726,78 726,110 658,164" fill="url(#woodRimSide)"/>
-<polygon points="74,132 152,78 726,78 658,132" fill="url(#woodTop)"/>
-<g clip-path="url(#clipTop)" fill="none" stroke="#361d0f" stroke-opacity="0.34" stroke-linecap="round"><path d="M90 92Q410 84 714 95" stroke-width="2.6"/>
-<path d="M80 108Q430 99 698 112" stroke-width="2" stroke="#2d170b" stroke-opacity="0.3"/>
-<path d="M75 122Q410 114 678 126" stroke-width="2.8" stroke="#361d0f" stroke-opacity="0.36"/>
-<path d="M105 100Q420 93 692 102" stroke-width="1.6" stroke="#c99367" stroke-opacity="0.18"/></g>
-<path d="M104 123L162 86H694L646 123Z" fill="none" stroke="#261308" stroke-width="1.8" stroke-opacity=".5"/>
-<path d="M108 122L164 88H690L644 122Z" fill="none" stroke="#b07b50" stroke-width=".9" stroke-opacity=".35"/>
-<path d="M74 132H658" stroke="#d4a073" stroke-width="1.3" stroke-opacity=".5"/>
-<path d="M658 132L726 78" stroke="#c99367" stroke-opacity=".35"/>
-<path d="M652 164V522" stroke="#855331" stroke-opacity=".38"/>
-<g fill="url(#brassMain)" stroke="#2b1e0a" stroke-width=".7">
-<path d="M80 496H104V522H80Z"/><path d="M628 496H652V522H628Z"/>
-<path d="M652 496L668 483V509L652 522Z" fill="url(#brassDark)"/>
-<path d="M706 450L720 438V464L706 476Z" fill="url(#brassDark)"/>
-<path d="M74 132H98V164H74Z"/><path d="M74 132H98L116 118H94Z"/>
-<path d="M634 132H658V164H634Z"/><path d="M658 132L676 118V150L658 164Z" fill="url(#brassDark)"/><path d="M634 132H658L676 118H652Z"/>
-</g>
-<g transform="translate(328 134)">
-<rect x="2" y="3" width="76" height="84" rx="5" fill="#0b0502" opacity=".45"/>
-<rect width="76" height="30" rx="4" fill="url(#brassMain)" stroke="#2b1e0a" stroke-width="1.2"/>
-<path d="M4 3H72" stroke="#fff4d6" opacity=".55"/>
-<rect y="32" width="76" height="54" rx="4" fill="url(#brassDark)" stroke="#2b1e0a" stroke-width="1.2"/>
-<g fill="#423112" stroke="#f2e0b6" stroke-width=".5"><circle cx="10" cy="15" r="2.6"/><circle cx="66" cy="15" r="2.6"/></g>
-<g fill="#2b1e0a" stroke="#b8995c" stroke-width=".5"><circle cx="10" cy="76" r="2.6"/><circle cx="66" cy="76" r="2.6"/></g>
-<rect x="20" y="10" width="36" height="68" rx="6" fill="url(#brassBright)" stroke="#241908" stroke-width="1.2"/>
-<rect x="23.5" y="13.5" width="29" height="61" rx="4" fill="none" stroke="#fff6db" stroke-width=".9" opacity=".55"/>
-<path d="M38 31A9.5 9.5 0 1 1 31.8 47.8L28.5 63H47.5L44.2 47.8A9.5 9.5 0 0 1 38 31Z" fill="#634b1e" stroke="#f7e8c4" stroke-width="1.2"/>
-<path d="M38 33.5A7.2 7.2 0 1 1 33.1 46.1L30.8 60.5H45.2L42.9 46.1A7.2 7.2 0 0 1 38 33.5Z" fill="url(#keyholeDepth)"/>
-<path d="M44.2 47.8L47.5 63" stroke="#fff2cf" stroke-width=".8" opacity=".5"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="48 52 712 524" width="100%" height="100%">
+  <defs>
+    
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#3a2818" stop-opacity="0.34" />
+      <stop offset="68%" stop-color="#3a2818" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#3a2818" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <linearGradient id="woodTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dfb88a" />
+      <stop offset="50%" stop-color="#cca06e" />
+      <stop offset="100%" stop-color="#b48653" />
+    </linearGradient>
+
+    
+    <linearGradient id="woodFront" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#c69864" />
+      <stop offset="50%" stop-color="#b2824f" />
+      <stop offset="100%" stop-color="#96683a" />
+    </linearGradient>
+
+    
+    <linearGradient id="woodSide" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#966b40" />
+      <stop offset="60%" stop-color="#7c542e" />
+      <stop offset="100%" stop-color="#613f20" />
+    </linearGradient>
+
+    
+    <linearGradient id="woodRimFront" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#d4a774" />
+      <stop offset="100%" stop-color="#a37444" />
+    </linearGradient>
+    <linearGradient id="woodRimSide" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8b6137" />
+      <stop offset="100%" stop-color="#664323" />
+    </linearGradient>
+
+    
+    <linearGradient id="brassMain" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#faeccd" />
+      <stop offset="30%" stop-color="#d5b87b" />
+      <stop offset="70%" stop-color="#9d7e3f" />
+      <stop offset="100%" stop-color="#6b5222" />
+    </linearGradient>
+
+    <linearGradient id="brassBright" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff6df" />
+      <stop offset="45%" stop-color="#dec182" />
+      <stop offset="100%" stop-color="#967536" />
+    </linearGradient>
+
+    <linearGradient id="brassDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#c4a566" />
+      <stop offset="50%" stop-color="#82652e" />
+      <stop offset="100%" stop-color="#523d17" />
+    </linearGradient>
+
+    
+    <linearGradient id="keyholeDepth" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#140c06" />
+      <stop offset="100%" stop-color="#332010" />
+    </linearGradient>
+
+    
+    <clipPath id="clipTop">
+      <polygon points="74,132 152,78 726,78 658,132" />
+    </clipPath>
+    <clipPath id="clipFront">
+      <polygon points="80,162 652,162 652,522 80,522" />
+    </clipPath>
+    <clipPath id="clipSide">
+      <polygon points="652,162 720,108 720,464 652,522" />
+    </clipPath>
+  </defs>
+
+  
+  
+
+  
+  <ellipse cx="404" cy="526" rx="348" ry="44" fill="url(#floorShadow)" />
+
+  
+  
+  <polygon points="80,162 652,162 652,522 80,522" fill="url(#woodFront)" />
+  
+  <polygon points="652,162 720,108 720,464 652,522" fill="url(#woodSide)" />
+
+  
+  <g clip-path="url(#clipFront)" stroke="#6e4722" stroke-opacity="0.34" fill="none" stroke-linecap="round">
+    <path d="M68,195 Q360,184 664,202" stroke-width="2.6" />
+    <path d="M68,228 Q385,241 664,225" stroke-width="1.6" />
+    <path d="M68,262 Q345,250 664,270" stroke-width="3" />
+    <path d="M68,298 Q390,312 664,296" stroke-width="1.8" />
+    <path d="M68,334 Q330,320 664,340" stroke-width="2.8" />
+    <path d="M68,370 Q380,384 664,368" stroke-width="1.7" />
+    <path d="M68,408 Q350,395 664,412" stroke-width="2.8" />
+    <path d="M68,444 Q400,458 664,440" stroke-width="1.9" />
+    <path d="M68,480 Q340,467 664,486" stroke-width="2.5" />
+    <path d="M68,510 Q375,501 664,515" stroke-width="1.8" />
+    
+    <ellipse cx="525" cy="390" rx="30" ry="8.5" stroke="#5e3c1c" stroke-opacity="0.3" stroke-width="1.6" />
+    <ellipse cx="525" cy="390" rx="14" ry="3.8" stroke="#5e3c1c" stroke-opacity="0.34" stroke-width="1.2" />
+    
+    <path d="M74,244 Q365,235 658,250" stroke="#f3d6b0" stroke-opacity="0.28" stroke-width="1.4" />
+    <path d="M74,352 Q380,361 658,350" stroke="#f3d6b0" stroke-opacity="0.24" stroke-width="1.3" />
+    <path d="M74,462 Q355,453 658,468" stroke="#f3d6b0" stroke-opacity="0.2" stroke-width="1.2" />
+  </g>
+
+  
+  <g clip-path="url(#clipSide)" stroke="#422912" stroke-opacity="0.38" fill="none" stroke-linecap="round">
+    <path d="M646,202 Q684,174 728,142" stroke-width="2.4" />
+    <path d="M646,248 Q688,218 728,186" stroke-width="1.8" />
+    <path d="M646,294 Q686,262 728,230" stroke-width="2.8" />
+    <path d="M646,340 Q690,308 728,274" stroke-width="2" />
+    <path d="M646,386 Q686,354 728,320" stroke-width="2.6" />
+    <path d="M646,432 Q688,400 728,366" stroke-width="1.8" />
+    <path d="M646,478 Q686,446 728,412" stroke-width="2.4" />
+  </g>
+
+  
+  <rect x="80" y="162" width="572" height="12" fill="#4a2e14" opacity="0.36" />
+  <polygon points="652,162 720,108 720,120 652,174" fill="#331e0c" opacity="0.45" />
+
+  
+  
+  <rect x="74" y="132" width="584" height="32" fill="url(#woodRimFront)" />
+  
+  <polygon points="658,132 726,78 726,110 658,164" fill="url(#woodRimSide)" />
+  
+  <polygon points="74,132 152,78 726,78 658,132" fill="url(#woodTop)" />
+
+  
+  <g clip-path="url(#clipTop)" fill="none" stroke-linecap="round">
+    <path d="M90,92 Q410,84 714,95" stroke="#7c5229" stroke-opacity="0.3" stroke-width="2.6" />
+    <path d="M80,108 Q430,99 698,112" stroke="#6c4622" stroke-opacity="0.26" stroke-width="2" />
+    <path d="M75,122 Q410,114 678,126" stroke="#7c5229" stroke-opacity="0.32" stroke-width="2.8" />
+    
+    <path d="M105,100 Q420,93 692,102" stroke="#fff0d6" stroke-opacity="0.32" stroke-width="1.6" />
+  </g>
+
+  
+  <polygon points="104,123 162,86 694,86 646,123" fill="none" stroke="#6b4522" stroke-width="1.8" stroke-opacity="0.42" />
+  <polygon points="108,122 164,88 690,88 644,122" fill="none" stroke="#f7dfc0" stroke-width="1" stroke-opacity="0.5" />
+
+  
+  <line x1="74" y1="132" x2="658" y2="132" stroke="#fff1d8" stroke-width="1.4" stroke-opacity="0.65" />
+  <line x1="658" y1="132" x2="726" y2="78" stroke="#f5dfc0" stroke-width="1.1" stroke-opacity="0.45" />
+  <line x1="652" y1="164" x2="652" y2="522" stroke="#e3bf94" stroke-width="1" stroke-opacity="0.35" />
+
+  
+  
+  <polygon points="80,496 104,496 104,522 80,522" fill="url(#brassMain)" stroke="#4d3712" stroke-width="0.8" />
+  
+  <polygon points="628,496 652,496 652,522 628,522" fill="url(#brassMain)" stroke="#4d3712" stroke-width="0.8" />
+  <polygon points="652,496 668,483 668,509 652,522" fill="url(#brassDark)" stroke="#4d3712" stroke-width="0.8" />
+
+  
+  <polygon points="706,450 720,438 720,464 706,476" fill="url(#brassDark)" stroke="#4d3712" stroke-width="0.8" />
+
+  
+  <rect x="74" y="132" width="24" height="32" fill="url(#brassMain)" stroke="#4d3712" stroke-width="0.8" />
+  <polygon points="74,132 98,132 116,118 94,118" fill="url(#brassMain)" stroke="#4d3712" stroke-width="0.8" />
+
+  
+  <rect x="634" y="132" width="24" height="32" fill="url(#brassMain)" stroke="#4d3712" stroke-width="0.8" />
+  <polygon points="658,132 676,118 676,150 658,164" fill="url(#brassDark)" stroke="#4d3712" stroke-width="0.8" />
+  <polygon points="634,132 658,132 676,118 652,118" fill="url(#brassMain)" stroke="#4d3712" stroke-width="0.8" />
+
+  
+  <g transform="translate(328, 134)">
+    
+    <rect x="2" y="3" width="76" height="84" rx="5" fill="#4a2e14" opacity="0.32" />
+
+    
+    <rect x="0" y="0" width="76" height="30" rx="4" fill="url(#brassMain)" stroke="#4d3712" stroke-width="1.2" />
+    <line x1="4" y1="3" x2="72" y2="3" stroke="#fff8e6" stroke-width="1.1" opacity="0.7" />
+
+    
+    <rect x="0" y="32" width="76" height="54" rx="4" fill="url(#brassDark)" stroke="#4d3712" stroke-width="1.2" />
+
+    
+    <circle cx="10" cy="15" r="2.6" fill="#543c14" stroke="#fff4d6" stroke-width="0.6" />
+    <circle cx="66" cy="15" r="2.6" fill="#543c14" stroke="#fff4d6" stroke-width="0.6" />
+    <circle cx="10" cy="76" r="2.6" fill="#3d2b0d" stroke="#d5b87b" stroke-width="0.6" />
+    <circle cx="66" cy="76" r="2.6" fill="#3d2b0d" stroke="#d5b87b" stroke-width="0.6" />
+
+    
+    <rect x="20" y="10" width="36" height="68" rx="6" fill="url(#brassBright)" stroke="#422f10" stroke-width="1.2" />
+    
+    <rect x="23.5" y="13.5" width="29" height="61" rx="4" fill="none" stroke="#ffffff" stroke-width="0.9" opacity="0.65" />
+
+    
+    <circle cx="38" cy="40" r="10.2" fill="#785b24" stroke="#fff6df" stroke-width="1.1" />
+    <polygon points="31.5,45 44.5,45 47.2,65.5 28.8,65.5" fill="#785b24" stroke="#fff6df" stroke-width="1.1" stroke-linejoin="round" />
+
+    
+    <circle cx="38" cy="40" r="7.4" fill="url(#keyholeDepth)" />
+    <polygon points="33.4,44 42.6,44 44.8,63.2 31.2,63.2" fill="url(#keyholeDepth)" stroke-linejoin="round" />
+
+    
+    <line x1="43.8" y1="45" x2="45.4" y2="62.2" stroke="#d5b87b" stroke-width="0.8" opacity="0.45" />
+  </g>
+</svg>
