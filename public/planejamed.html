@@ -1626,7 +1626,21 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
 /* Biblioteca: cor da disciplina, régua de assuntos e estados por forma */
 .lib-browser .lib-switcher-label { font-size:12px; }
 .lib-browser .lib-choice { min-height:36px; padding:6px 14px; border-radius:999px; border:0; box-shadow:none; }
-.lib-browser > .lib-switcher .lib-choice.active { background:color-mix(in srgb,var(--disc) 16%,var(--surface)); color:var(--text); font-weight:700; }
+.lib-browser > .lib-switcher { padding-bottom:0; }
+.lib-browser > .lib-switcher .lib-switcher-label { margin-bottom:2px; }
+.lib-browser > .lib-switcher .lib-choice {
+  display:inline-flex; align-items:center; gap:7px; position:relative; padding:7px 10px 11px;
+  min-height:42px; border-radius:0; background:transparent; color:var(--muted);
+}
+.lib-browser > .lib-switcher .lib-choice:is(.active,:hover) { color:var(--text); }
+.lib-browser > .lib-switcher .lib-choice:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+.lib-browser > .lib-switcher .lib-choice.active { font-weight:700; }
+.lib-browser > .lib-switcher .lib-choice.active::after {
+  content:""; position:absolute; inset:auto 4px 0; height:3px; border-radius:3px 3px 0 0; background:var(--disc);
+}
+.lib-subject-icon { pointer-events:none; flex:none; }
+.lib-choice.active .lib-subject-icon { color:color-mix(in srgb,var(--disc) 80%,var(--text)); }
+.lib-subject-caption { display:inline-flex; align-items:center; gap:7px; pointer-events:none; }
 .lib-browser .lib-content .lib-choice.active { background:var(--text); color:var(--surface); font-weight:700; }
 .lib-browser .lib-arrow { border-radius:999px; }
 .lib-browser .lib-progress { display:grid; grid-template-columns:auto 1fr auto; gap:4px 16px; align-items:end; padding:24px; border:0;
@@ -4214,7 +4228,7 @@ function Biblioteca({ navigate }) {
 
     ${totalShown === 0 && html`<div class="card"><${Empty} icon="search" title="Nenhum assunto encontrado">${'Ajuste a busca ou os filtros.'}<//></div>`}
     ${d && html`<div class="card lib-browser" style=${{ '--disc': discColor(d) }}>
-      <${LibrarySwitcher} label="Disciplinas" items=${available} value=${d} onChange=${changeDisc}/>
+      <${LibrarySwitcher} label="Disciplinas" renderItem=${subjectTab} items=${available} value=${d} onChange=${changeDisc}/>
       <div class="lib-reveal">
       <div class="unit-head lib-progress" tabIndex=${0} aria-label=${d + ': mostrar blocos de assuntos'}>
         <span class="disc-dot" style=${{ background: discColor(d) }}></span>${d}
@@ -4274,7 +4288,26 @@ const UNIT_LABELS = {
 };
 const unitLabel = name => UNIT_LABELS[name] || name;
 
-function LibrarySwitcher({label, items, value, onChange}) {
+const SUBJECT_SYMBOLS = {
+  'Matemática': 'M19 7V4H5l8 8-8 8h14v-3',
+  'Biologia': 'M20 3C17 7 7 3 4 12a7 7 0 0 0 9 8c7-2 8-10 7-17ZM3 22l12-12',
+  'Química': 'M8 3h8M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',
+  'Física': 'M14 2 4 14h7l-1 8 10-12h-7Z',
+  'História': 'M2 8l10-5 10 5H2ZM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20',
+  'Geografia': 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20Z',
+  'Filosofia': 'M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 22h4',
+  'Sociologia': 'M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21v-2q0-5 7-5t7 5v2M17 4q6 3 0 7m1 4q4 1 4 6',
+  'Português': 'M3 20 10 4l7 16M6 14h8M16 7l4-4',
+  'Literatura': 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  'Língua estrangeira': 'M3 4h18v13H10l-6 4v-4H3ZM8 10h.1m3.9 0h.1m3.9 0h.1',
+  'Artes e Educação Física': 'M12 2a10 10 0 0 0 0 20c5 0-2-7 5-7s6-13-5-13ZM7 11h.2M10 7h.2M15 7h.2M18 11h.2',
+  'Redação': 'M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4M13 21h8',
+};
+function subjectTab(name) {
+  return html`<span class="lib-subject-caption"><svg class="lib-subject-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${SUBJECT_SYMBOLS[name]}/></svg>${name}</span>`;
+}
+
+function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel}) {
   const rail=useRef(null);
   const index=items.indexOf(value);
   useEffect(() => {
@@ -4286,7 +4319,7 @@ function LibrarySwitcher({label, items, value, onChange}) {
     <div class="lib-switcher-main"><div class="lib-switcher-label small muted">${label} · ${index+1}/${items.length}</div>
       <${LibrarySwipeArea} items=${items} value=${value} onChange=${onChange}>
         <div class="lib-rail" ref=${rail}>
-          ${items.map(item=>html`<button key=${item} type="button" class=${'tab lib-choice'+(item===value?' active':'')} aria-pressed=${item===value} onClick=${()=>onChange(item)}>${unitLabel(item)}</button>`)}
+          ${items.map(item=>html`<button key=${item} type="button" class=${'tab lib-choice'+(item===value?' active':'')} aria-pressed=${item===value} onClick=${()=>onChange(item)}>${renderItem(item)}</button>`)}
         </div>
       <//>
     </div>
