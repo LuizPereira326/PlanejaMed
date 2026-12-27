@@ -4,7 +4,7 @@ import {createClient,type Session} from '@supabase/supabase-js'
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react'
 import {databaseFor,prefixFor,scopedStorage} from '@/lib/study-cache'
 import {studyCloud,type SyncState} from '@/lib/study-cloud'
-import { Activity, Layers, ListChecks, LogOut, X, GraduationCap } from 'lucide-react'
+import { LogOut, X, Pencil, UserRound, Mail, CalendarDays } from 'lucide-react'
 import './cloud-account.css'
 
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -19,52 +19,48 @@ const messages:Record<SyncState,string>={
   conflict:'Este aparelho e a nuvem têm alterações diferentes. Escolha a versão que deseja manter para esta conta.',
 }
 
-function profileStats(storage:Storage,email:string){
-  function read(key:string){
-    try{return JSON.parse(storage.getItem('planejamed.'+key)||'null')}catch{return null}
-  }
-  const rows=(key:string)=>{const data=read(key);return Array.isArray(data)?data:[]}
-  const name=String(read('settings')?.name||'').trim()||email.split('@')[0]||'Estudante'
-  const parts=name.split(/\s+/)
+function ProfileOverview({session,onUpdate}:{session:Session;onUpdate:(next:Session)=>void}){
+  const user=session.user
+  const metadata=user.user_metadata
+  const value=(key:string)=>typeof metadata[key]==='string'?metadata[key] as string:''
+  const [name,setName]=useState(()=>value('full_name')||value('name'))
+  const [gender,setGender]=useState(()=>value('profile_gender'))
+  const [birth,setBirth]=useState(()=>value('profile_birth_date'))
+  const [editing,setEditing]=useState(false)
+  const [saving,setSaving]=useState(false)
+  const [feedback,setFeedback]=useState('')
+  const display=name.trim()||user.email?.split('@')[0]||'Usuário'
+  const parts=display.split(/\s+/)
   const initials=(parts[0][0]+(parts.length>1?parts[parts.length-1][0]:'')).toUpperCase()
-  const sessions=rows('sessions')
-  const days=Array.from({length:7},(_,i)=>{
-    const date=new Date()
-    date.setDate(date.getDate()-6+i)
-    const key=date.toLocaleDateString('sv-SE')
-    const seconds=sessions.reduce((sum,row)=>row?.date===key?sum+Math.max(0,Number(row.seconds)||0):sum,0)
-    return {key,seconds,label:date.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}
-  })
-  const total=days.reduce((sum,d)=>sum+d.seconds,0)
-  const peak=Math.max(60,...days.map(d=>d.seconds))
-  const questions=rows('questions').reduce((sum,row)=>sum+(Number(row?.count)||0),0)
-  return {days,peak,total,name,initials,questions,cards:rows('flashcards').length}
-}
-function duration(seconds:number){
-  if(seconds<60)return seconds?Math.floor(seconds)+' s':'0 min'
-  return (seconds>=3600?Math.floor(seconds/3600)+' h ':'')+Math.floor(seconds%3600/60)+' min'
-}
-function ProfileOverview({email}:{email:string}){
-  const data=profileStats(window.pmCache,email)
+  async function save(event:FormEvent<HTMLFormElement>){
+    event.preventDefault()
+    if(!client||saving)return
+    setSaving(true);setFeedback('')
+    try{
+      const result=await client.auth.updateUser({data:{full_name:name.trim(),profile_gender:gender.trim(),profile_birth_date:birth}})
+      if(result.error||!result.data.user)throw Error()
+      onUpdate({...session,user:result.data.user})
+      setEditing(false);setFeedback('Perfil atualizado.')
+    }catch{setFeedback('Não foi possível salvar. Tente novamente.')}
+    finally{setSaving(false)}
+  }
   return <div className="pm-overview">
     <section className="pm-person">
-      <div className="pm-monogram">{data.initials}</div>
-      <h2>{data.name}</h2><span>{email}</span>
-      <small><GraduationCap size={16}/> ENEM · Medicina</small>
+      <div className="pm-monogram">{initials}</div>
+      <h2>{display}</h2><span>{user.email}</span>
     </section>
-    <div className="pm-activity">
-      <section className="pm-week">
-        <header><Activity size={17}/> Estudo nos últimos 7 dias</header>
-        <strong>{duration(data.total)}</strong>
-        <div className="pm-bars">{data.days.map(day=><div key={day.key} title={day.label+' · '+duration(day.seconds)} aria-label={day.label+' '+duration(day.seconds)}>
-          <span><i style={{height:day.seconds?Math.max(4,day.seconds/data.peak*100)+'%':'0'}}/></span>{day.label}
-        </div>)}</div>
-      </section>
-      <div className="pm-totals">
-        <div><ListChecks size={18}/><strong>{data.questions.toLocaleString('pt-BR')}</strong>Questões resolvidas</div>
-        <div><Layers size={18}/><strong>{data.cards.toLocaleString('pt-BR')}</strong>Flashcards</div>
-      </div>
-    </div>
+    <form className="pm-details" onSubmit={save}>
+      <h3>Dados pessoais</h3>
+      <label><UserRound size={16}/>Nome completo{editing?<input required maxLength={100} pattern=".*\\S.*" autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/>:<strong>{name||'Não informado'}</strong>}</label>
+      <label><Mail size={16}/>E-mail<strong>{user.email}</strong></label>
+      <label><UserRound size={16}/>Gênero{editing?<input maxLength={60} placeholder="Opcional" value={gender} onChange={e=>setGender(e.target.value)}/>:<strong>{gender||'Não informado'}</strong>}</label>
+      <label><CalendarDays size={16}/>Data de nascimento{editing?<input type="date" autoComplete="bday" max={new Date().toLocaleDateString('sv-SE')} value={birth} onChange={e=>setBirth(e.target.value)}/>:<strong>{birth?birth.split('-').reverse().join('/'):'Não informada'}</strong>}</label>
+      {editing?<div className="pm-actions">
+        <button type="button" disabled={saving} onClick={()=>{setName(value('full_name')||value('name'));setGender(value('profile_gender'));setBirth(value('profile_birth_date'));setEditing(false);setFeedback('')}}>Cancelar</button>
+        <button className="primary" disabled={saving}>{saving?'Salvando…':'Salvar'}</button>
+      </div>:<button type="button" className="primary" onClick={()=>{setEditing(true);setFeedback('')}}><Pencil size={15}/>Editar perfil</button>}
+      {feedback&&<span role="status">{feedback}</span>}
+    </form>
   </div>
 }
 
@@ -72,6 +68,7 @@ export default function CloudAccount({children}:{children:ReactNode}){
   const [ready,setReady]=useState(false)
   const [session,setSession]=useState<Session|null>(null)
   const [state,setState]=useState<SyncState>('busy')
+  const [maintenance,setMaintenance]=useState(false)
   const [open,setOpen]=useState(false)
   const [register,setRegister]=useState(false)
   const [notice,setNotice]=useState('')
@@ -101,7 +98,7 @@ export default function CloudAccount({children}:{children:ReactNode}){
         return error?null:data.session?.access_token??null
       }
       window.pmEmail=current?.user.email||''
-      if(configured)window.pmAccount=()=>setOpen(true)
+      if(configured)window.pmAccount=(mode?:string)=>{setMaintenance(mode==='sync');setNotice('');setOpen(true)}
       setSession(current)
       if(client){
         const {data}=client.auth.onAuthStateChange((event,next)=>{
@@ -159,7 +156,7 @@ export default function CloudAccount({children}:{children:ReactNode}){
       window.pmDatabase=databaseFor('')
       window.pmCache=scopedStorage(localStorage,'')
       window.pmEmail=''
-      if(configured)window.pmAccount=()=>setOpen(true)
+      if(configured)window.pmAccount=(mode?:string)=>{setMaintenance(mode==='sync');setNotice('');setOpen(true)}
       setState('error')
       setReady(true)
     })
@@ -201,15 +198,17 @@ export default function CloudAccount({children}:{children:ReactNode}){
     {!ready&&!open&&slow&&<p role="status" style={{textAlign:'center',padding:32}}>Abrindo seus estudos…</p>}
     {ready&&children}
     <dialog ref={modal} aria-label={session?'Meu perfil':'Acesso ao PlanejaMed'} className={session?'pm-cloud pm-profile':'pm-cloud'} onCancel={()=>setOpen(false)}>
-      <div className="pm-cloud-head"><strong>{session?'Meu perfil':'PlanejaMed'}</strong><button aria-label="Fechar" onClick={()=>setOpen(false)}><X size={19}/></button></div>
-      {session?<>{open&&<ProfileOverview email={session.user.email||''}/>}
-        {['offline','error','conflict','newer'].includes(state)&&<p role="status">{messages[state]}</p>}
-        <fieldset disabled={pending}>
-          {state==='conflict'?<>
+      <div className="pm-cloud-head"><strong>{session?(maintenance?'Sincronização':'Meu perfil'):'PlanejaMed'}</strong><button aria-label="Fechar" onClick={()=>setOpen(false)}><X size={19}/></button></div>
+      {session?<>{maintenance?<fieldset disabled={pending}>
+          <p role="status">{messages[state]}</p>
+          {state==='conflict'&&<>
             <button className="primary" onClick={()=>choose(true)}>Manter este aparelho</button>
             <button onClick={()=>choose(false)}>Manter a versão da nuvem</button>
-          </>:state==='newer'?<button className="primary" onClick={()=>location.reload()}>Atualizar dados</button>:
-          null}
+          </>}
+          {state==='newer'&&<button className="primary" onClick={()=>location.reload()}>Atualizar dados</button>}
+        </fieldset>:open&&<ProfileOverview session={session} onUpdate={setSession}/>}
+
+        <fieldset disabled={pending}>
           <button className="pm-signout" onClick={async()=>{
             await run.current(false)
             const result=await client?.auth.signOut({scope:'local'})
