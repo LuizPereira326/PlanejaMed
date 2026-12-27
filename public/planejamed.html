@@ -5045,6 +5045,8 @@ function VisualStudyCard({card,flipped,onFlip}) {
   </div>`;
 }
 
+const isAndroid = navigator.userAgentData?.platform === 'Android' || /\bAndroid\b/i.test(navigator.userAgent);
+
 function FlashcardDiscipline({ value, onChange, disabled = false }) {
   const position = DISC.indexOf(value) + 1;
   const choose = next => {
@@ -5055,7 +5057,7 @@ function FlashcardDiscipline({ value, onChange, disabled = false }) {
       <span>Disciplina</span>
       <span class="fc-subject-position" aria-live="polite">${position ? `${position} de ${DISC.length}` : `${DISC.length} matérias`}</span>
     </div>
-    <${LibrarySwitcher} label="Disciplinas" showLabel=${false} items=${DISC} value=${value} renderItem=${subjectTab} showArrows=${true} onChange=${choose}/>
+    <${LibrarySwitcher} label="Disciplinas" showLabel=${false} items=${DISC} value=${value} renderItem=${subjectTab} showArrows=${!isAndroid} onChange=${choose}/>
   </div>`;
 }
 
