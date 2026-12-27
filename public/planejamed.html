@@ -4324,7 +4324,7 @@ function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel,
     if(el && active) el.scrollTo({left:active.offsetLeft-(el.clientWidth-active.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   },[value]);
   return html`<div class="lib-switcher" aria-label=${label}>
-    <button type="button" class="btn sm lib-arrow" aria-label=${label+' anterior'} disabled=${index<=0} onClick=${()=>onChange(items[index-1])}>${showArrows ? Icon('arrowR', 18, {transform:'rotate(180deg)'}) : '‹'}</button>
+    ${showArrows && html`<button type="button" class="btn sm lib-arrow" aria-label=${label+' anterior'} disabled=${index<=0} onClick=${()=>onChange(items[index-1])}>${Icon('arrowR', 18, {transform:'rotate(180deg)'})}</button>`}
     <div class="lib-switcher-main"><div class="lib-switcher-label small muted">${label} · ${index+1}/${items.length}</div>
       <${LibrarySwipeArea} items=${items} value=${value} onChange=${onChange}>
         <div class="lib-rail" ref=${rail}>
@@ -4332,7 +4332,7 @@ function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel,
         </div>
       <//>
     </div>
-    <button type="button" class="btn sm lib-arrow" aria-label=${label+' seguinte'} disabled=${index>=items.length-1} onClick=${()=>onChange(items[index+1])}>${showArrows ? Icon('arrowR', 18) : '›'}</button>
+    ${showArrows && html`<button type="button" class="btn sm lib-arrow" aria-label=${label+' seguinte'} disabled=${index>=items.length-1} onClick=${()=>onChange(items[index+1])}>${Icon('arrowR', 18)}</button>`}
   </div>`;
 }
 
