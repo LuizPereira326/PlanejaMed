@@ -1714,6 +1714,70 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
   html[data-cursor="rosa"] [aria-pressed], html[data-cursor="rosa"] [role="switch"],
   html[data-cursor="rosa"] .lib-filter-item, html[data-cursor="rosa"] [role="tab"], html[data-cursor="rosa"] [onclick] { cursor: url("/cursors/rose-crystal/pointer.svg") 12 2, pointer !important; }
 }
+/* Redação */
+.essay-summary, .essay-list { container-type:inline-size; border-radius:var(--r); box-shadow:none; }
+.essay-summary {
+  --essay-paper:color-mix(in srgb,var(--disc) 8%,var(--surface));
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px 0;
+  margin-bottom:20px; padding:24px; background:var(--essay-paper);
+}
+.essay-summary .kpi { min-width:0; border:0; padding:0; background:transparent; box-shadow:none; }
+.essay-summary .k-label { color:var(--text); font-size:13px; gap:8px; }
+.essay-summary .k-label span { display:flex; }
+.essay-summary .k-value { font:700 36px/1.1 var(--font-title); font-variant-numeric:tabular-nums; margin:8px 0 4px; }
+.essay-summary .k-extra { font-size:12px; color:color-mix(in srgb,var(--text) 25%,var(--muted)); }
+.essay-meter { display:flex; gap:3px; grid-column:1/-1; }
+.essay-meter span { height:12px; flex:1; border-radius:2px; background:color-mix(in srgb,var(--disc) 23%,var(--surface)); }
+.essay-meter .filled { background:var(--disc); }
+.essay-list { padding:4px 20px; }
+.essay-row {
+  width:100%; text-align:left; display:grid; grid-template-columns:36px minmax(0,1fr) 80px 108px 116px;
+  align-items:center; gap:4px 12px; padding:16px 4px; color:var(--text); background:transparent;
+  border:0; border-radius:0; cursor:pointer; font-size:14px; font-variant-numeric:tabular-nums;
+}
+.essay-row > *, .essay-row svg { pointer-events:none; }
+.essay-row + .essay-row { border-top:1px solid var(--paper-rule); }
+.essay-row:focus-visible { outline-offset:-2px; }
+.essay-number { text-align:right; font:700 20px/1.2 var(--font-title); font-variant-numeric:tabular-nums; color:var(--muted); }
+.essay-name { font-size:14px; font-weight:600; line-height:1.5; }
+.essay-date { display:block; margin-top:4px; font-size:12px; color:var(--muted); }
+.essay-score { grid-column:3; text-align:right; font-weight:600; white-space:nowrap; }
+.essay-score.ok { --score-tone:var(--ok); }
+.essay-score.warn { --score-tone:var(--warn); }
+.essay-score.bad { --score-tone:var(--bad); }
+.essay-score { color:color-mix(in srgb,var(--score-tone) 54%,var(--text)); }
+.essay-state, .essay-action { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:13px; }
+.essay-state { grid-column:4; justify-self:center; color:var(--muted); }
+.essay-state.done { color:var(--text); font-weight:600; }
+.essay-action { grid-column:5; border-radius:8px; font-weight:600; padding:8px; min-height:36px; background:var(--surface2); }
+.essay-row.next .essay-action { background:var(--accent); color:var(--accent-text); }
+.essay-row.next .essay-name { font-weight:700; }
+.essay-row:is(:hover,:focus-visible) .essay-name { text-decoration:underline; text-underline-offset:4px; }
+.essay-row:not(.next):is(:hover,:focus-visible) .essay-action { background:var(--text); color:var(--surface); }
+.essay-row.next:is(:hover,:focus-visible) .essay-action { background:var(--accent-hi); }
+.essay-row:active .essay-action { transform:translateY(1px); }
+@media(max-width:900px) {
+  .essay-summary { grid-template-columns:repeat(2,minmax(0,1fr)); padding:16px; gap:16px 8px; }
+  .essay-summary .k-label { font-size:12px; gap:4px; }
+  .essay-summary .k-value { font-size:32px; }
+  .essay-meter { gap:2px; }
+  .essay-list { padding:4px 12px; }
+}
+@container (max-width:760px) {
+  .essay-row { grid-template-columns:28px 1fr auto auto; gap:12px 8px; padding:16px 0; }
+  .essay-number { align-self:start; }
+  .essay-copy { grid-column:2/-1; }
+  .essay-state { grid-column:2; grid-row:2; justify-self:start; font-size:12px; gap:4px; }
+  .essay-score { grid-column:3; grid-row:2; font-size:12px; }
+  .essay-action { grid-column:4; grid-row:2; font-size:12px; min-height:40px; padding:8px 12px; }
+}
+@container (max-width:340px) {
+  .essay-state { grid-column:1/3; }
+  .essay-action { gap:4px; padding:8px; }
+}
+@container (max-width:280px) {
+  .essay-summary .k-label span, .essay-action svg { display:none; }
+}
 </style>
 </head>
 <body>
@@ -4564,7 +4628,7 @@ function Redacao({ navigate }) {
   const totals = done.map(t => ['c1', 'c2', 'c3', 'c4', 'c5'].reduce((a, k) => a + (essays[t.id][k] || 0), 0));
   const avg = totals.length ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length) : null;
   const best = totals.length ? Math.max(...totals) : null;
-  const today = todayISO();
+  const nextIndex = done.length;
 
   const evoPoints = done
     .map(t => ({ label: fmtDateShort(essays[t.id].done), value: ['c1','c2','c3','c4','c5'].reduce((a, k) => a + (essays[t.id][k] || 0), 0), at: essays[t.id].done }))
@@ -4574,11 +4638,14 @@ function Redacao({ navigate }) {
   return html`
     <${PanelHeading} path="/redacao" title="Redação" description=${`${THEMES.length} propostas dos “Casos Clínicos: Redação”, com treino sugerido aos sábados e notas de 0 a 200 por competência.`}><//>
 
-    <div class="kpis" style=${{ marginBottom: '16px' }}>
+    <div class="card essay-summary" style=${{ '--disc': discColor('Redação') }}>
       <${Kpi} icon="pen" label="Realizadas" value=${`${done.length}/${THEMES.length}`} extra="temas treinados"/>
       <${Kpi} icon="target" label="Média total" value=${avg != null ? avg : '—'} extra="0 a 1000 pontos"/>
       <${Kpi} icon="grad" label="Melhor nota" value=${best != null ? best : '—'} extra="sua melhor simulação"/>
-      <${Kpi} icon="calendar" label="Próxima prevista" value=${fmtDateShort(essayPlanned(done.length))} extra=${`tema nº ${Math.min(THEMES.length, done.length + 1)}`}/>
+      <${Kpi} icon="calendar" label="Próxima prevista" value=${fmtDateShort(essayPlanned(nextIndex))} extra=${`tema nº ${Math.min(THEMES.length, nextIndex + 1)}`}/>
+      <div class="essay-meter" aria-hidden="true">
+        ${THEMES.map((t, i) => html`<span key=${t.id} class=${i < done.length ? 'filled' : ''}></span>`)}
+      </div>
     </div>
 
     ${evoPoints.length > 1 && html`<div class="card card-pad" style=${{ marginBottom: '16px' }}>
@@ -4586,22 +4653,22 @@ function Redacao({ navigate }) {
       <${LineChart} points=${evoPoints} format=${v => v}/>
     </div>`}
 
-    <div class="card card-pad" style=${{ display: 'grid', gap: '2px' }}>
+    <div class="card essay-list">
       ${THEMES.map((t, i) => {
         const e = essays[t.id];
         const totalE = e ? ['c1','c2','c3','c4','c5'].reduce((a, k) => a + (e[k] || 0), 0) : null;
         const planned = essayPlanned(i);
-        const late = !e?.done && !!planned && planned < today;
-        return html`<div class="list-row" key=${t.id} style=${{ cursor: 'pointer' }} onClick=${() => setOpen(t.id)}>
-          <span class="s-num mono">${t.id}.</span>
-          <div class="grow" style=${{ minWidth: 0 }}>
-            <div class="bold small" style=${{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${t.theme}</div>
-            <div class="faint small">prevista: ${fmtDate(planned)} (sábado)${e?.done ? ` · realizada: ${fmtDate(e.done)}` : ''}</div>
-          </div>
-          ${totalE != null && html`<span class="badge ${totalE >= 800 ? 'ok' : totalE >= 600 ? 'warn' : 'bad'} mono">${totalE} pts</span>`}
-          ${e?.done ? html`<span class="badge ok">Realizada</span>` : late ? html`<span class="badge muted">Prevista</span>` : html`<span class="badge muted">Prevista</span>`}
-          <${Btn} size="xs" variant="ghost" icon="arrowR" onClick=${(ev) => { ev.stopPropagation?.(); setOpen(t.id); }}>${e?.done ? 'Ver/Editar' : 'Registrar'}<//>
-        </div>`;
+        const next = i === nextIndex && !e?.done;
+        return html`<button type="button" class=${'essay-row' + (next ? ' next' : '')} key=${t.id} onClick=${() => setOpen(t.id)}>
+          <span class="essay-number">${t.id}.</span>
+          <span class="essay-copy">
+            <span class="essay-name">${t.theme}</span>
+            <span class="essay-date">prevista: ${fmtDate(planned)} (sábado)${e?.done ? ` · realizada: ${fmtDate(e.done)}` : ''}</span>
+          </span>
+          ${totalE != null && html`<span class=${'essay-score ' + (totalE >= 800 ? 'ok' : totalE >= 600 ? 'warn' : 'bad')}>${totalE} pts</span>`}
+          <span class=${'essay-state' + (e?.done ? ' done' : '')}>${Icon(e?.done ? 'check' : 'clock', 14)}${e?.done ? 'Realizada' : 'Prevista'}</span>
+          <span class="essay-action">${e?.done ? 'Ver/Editar' : 'Registrar'}${Icon(e?.done ? 'pen' : 'arrowR', 14)}</span>
+        </button>`;
       })}
     </div>
 
