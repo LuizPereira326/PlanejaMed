@@ -3,10 +3,10 @@ const focusMonitor = (() => {
   const labels = {study:'Foco ativo', research:'Pesquisa complementar', practice:'Questões', tool:'Ferramenta de apoio', other:'Outra disciplina', unknown:'Indeterminado', possible:'A confirmar', idle:'Possível inatividade'}
   const key = 'pm-focus-v1'
   const read = (name, fallback) => {
-    try { return JSON.parse(localStorage.getItem(key+name)) ?? fallback } catch { return fallback }
+    try { return JSON.parse(studyCache.getItem(key+name)) ?? fallback } catch { return fallback }
   }
   const write = (name,data) => {
-    try {localStorage.setItem(key+name,JSON.stringify(data))} catch {toast('Não foi possível salvar as preferências de foco.')}
+    try {studyCache.setItem(key+name,JSON.stringify(data))} catch {toast('Não foi possível salvar as preferências de foco.')}
   }
   let prefs = {...{ai:false,delay:5,interval:15},...read('prefs',{}),enabled:false}
   let reports = read('reports',[])

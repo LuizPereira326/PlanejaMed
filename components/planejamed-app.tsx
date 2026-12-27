@@ -1,4 +1,5 @@
 'use client'
+import { studyStorage } from '@/lib/study-cache'
 
 import { StudyFocus } from './study-focus'
 import { MentorSidePanel,shortcuts,type Shortcut,type ReviewPreview } from './mentor-side-panel'
@@ -95,10 +96,10 @@ export default function PlanejaMedApp() {
 
   useEffect(() => {
     try {
-      const restored = restorePlannerHistory(localStorage)
+      const restored = restorePlannerHistory(studyStorage())
       setHistory({ ...restored, activeId: restored.activeId || newId() })
     } catch { setStorageError('Não consegui carregar o histórico deste navegador. O histórico anterior foi preservado.'); setHistory({ ...emptyHistory(), activeId:newId() }) }
-    applyCursorPreference(localStorage)
+    applyCursorPreference(studyStorage())
     setHydrated(true)
   }, [])
   // Do not overwrite a stored history if reading it failed.
@@ -107,7 +108,7 @@ export default function PlanejaMedApp() {
     if (!hydrated) return
     if (storageError.startsWith('Não consegui carregar')) { canPersist.current = false; return }
     if (!canPersist.current) return
-    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)) }
+    try { studyStorage().setItem(HISTORY_KEY, JSON.stringify(history)) }
     catch { setStorageError('Não foi possível salvar o histórico neste navegador. Libere espaço para manter as novas conversas.') }
   }, [history, hydrated, storageError])
 
@@ -280,7 +281,7 @@ export default function PlanejaMedApp() {
     if (historyLocked || deletingId !== id || !canPersist.current) return
     const next = removeConversation(history, id, newId())
     try {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
+      studyStorage().setItem(HISTORY_KEY, JSON.stringify(next))
     } catch {
       setStorageError('Não foi possível excluir a conversa neste navegador.')
       return

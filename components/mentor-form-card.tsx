@@ -1,4 +1,5 @@
 'use client'
+import { studyStorage } from '@/lib/study-cache'
 import {useEffect,useState,useRef} from 'react'
 import {FilePenLine,ListTree,MessagesSquare,CalendarDays,Calendar,Target,GraduationCap,BookOpen,BriefcaseBusiness,Clock,Shuffle,SlidersHorizontal,ClipboardList,Check,ChevronLeft,ChevronRight,Sun,Moon,Pencil,Info,type LucideProps} from 'lucide-react'
 import {formSections,validateInitialApproval,ratings,monthLabel,periodBounds,periodStarts,formatPeriod,validPeriodStarts,datePlus,monthPlus,validateInitialRequest,type InitialPreferences,type StudyProfile} from '@/lib/mentor-onboarding'
@@ -180,7 +181,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  const [open,setOpen]=useState(true)
  const [warning,warn]=useState('')
  const [draft,set]=useState({stage:0,fast:false,profile:initial,startDate:today,targetMonth:monthPlus(today.slice(0,7),9),startHour:8,level:'iniciante' as InitialPreferences['level']})
- useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(draftKey)||'null')
+ useEffect(()=>{try{const saved=JSON.parse(studyStorage().getItem(draftKey)||'null')
  if(saved&&stages[saved.stage]&&Array.isArray(saved.profile?.hours)&&[6,7].includes(saved.profile.hours.length)&&Array.isArray(saved.profile.periods)&&saved.profile.periods.length===saved.profile.hours.length&&Array.isArray(saved.profile.priorities)&&saved.profile.levels){
    // Old Sunday study hours do not imply permission to schedule recovery.
    if(saved.profile.hours[6])saved.stage=0
@@ -196,7 +197,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  useEffect(()=>{if(open)panel.current?.closest('article')?.scrollIntoView({block:'start'})},[open,stage])
  function update(patch:Partial<typeof draft>){
    const next={...draft,...patch};set(next)
-   try{localStorage.setItem(draftKey,JSON.stringify({...next,resume:true}))}catch{warn('Rascunho disponível apenas nesta sessão.')}
+   try{studyStorage().setItem(draftKey,JSON.stringify({...next,resume:true}))}catch{warn('Rascunho disponível apenas nesta sessão.')}
  }
  function edit(patch:Partial<StudyProfile>){update({profile:{...f,...patch}})}
  const hours=f.hours.reduce((n,h)=>n+h,0)
@@ -218,7 +219,7 @@ export function MentorFormCard({id,today,names,disabled,submit}:{id:string;today
  const valid=!!prefs
  function close(){
    setOpen(false)
-   try{localStorage.setItem(draftKey,JSON.stringify({...draft,resume:false}))}catch{warn('Rascunho disponível apenas nesta sessão.')}
+   try{studyStorage().setItem(draftKey,JSON.stringify({...draft,resume:false}))}catch{warn('Rascunho disponível apenas nesta sessão.')}
  }
  function finish(){
    if(!prefs)return

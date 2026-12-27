@@ -2305,6 +2305,8 @@ const fmtClock = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s /
 const DAYS_BETWEEN_LABEL = n => (n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n < 0 ? `${-n}d atrás` : `em ${n}d`);
 
 /* ---------- persistência ---------- */
+const cacheHost = window.parent && window.parent !== window && location.origin !== 'null' ? window.parent : window;
+const studyCache = cacheHost.pmCache || window.localStorage;
 const LS_PREFIX = 'planejamed.';
 const SLICES = ['settings', 'subjects', 'reviews', 'plan', 'sessions', 'timer', 'questions', 'pendingTests', 'essays', 'flashcards', 'notes', 'activity', 'meta'];
 const DEFAULT_SETTINGS = {
@@ -2336,7 +2338,7 @@ function loadAll() {
   const base = defaults();
   for (const k of SLICES) {
     try {
-      const raw = localStorage.getItem(LS_PREFIX + k);
+      const raw = studyCache.getItem(LS_PREFIX + k);
       if (raw != null) base[k] = Object.assign(base[k], JSON.parse(raw));
     } catch (e) { console.warn('falha ao carregar', k, e); }
   }
@@ -2345,7 +2347,7 @@ function loadAll() {
 function persist(patch) {
   for (const k of Object.keys(patch)) {
     if (SLICES.includes(k)) {
-      try { localStorage.setItem(LS_PREFIX + k, JSON.stringify(patch[k])); } catch (e) { console.warn('quota', e); }
+      try { studyCache.setItem(LS_PREFIX + k, JSON.stringify(patch[k])); } catch (e) { console.warn('quota', e); }
     }
   }
 }
@@ -2908,11 +2910,11 @@ function chooseScheduleOptions(context,choices,archive=false) {
 function commitStoredPatch(patch) {
   const prior={};
   try {
-    for (const k of Object.keys(patch)) prior[k]=localStorage.getItem(LS_PREFIX+k);
-    for (const [k,v] of Object.entries(patch)) localStorage.setItem(LS_PREFIX+k,JSON.stringify(v));
-    for (const [k,v] of Object.entries(patch)) if (localStorage.getItem(LS_PREFIX+k)!==JSON.stringify(v)) throw Error('save');
+    for (const k of Object.keys(patch)) prior[k]=studyCache.getItem(LS_PREFIX+k);
+    for (const [k,v] of Object.entries(patch)) studyCache.setItem(LS_PREFIX+k,JSON.stringify(v));
+    for (const [k,v] of Object.entries(patch)) if (studyCache.getItem(LS_PREFIX+k)!==JSON.stringify(v)) throw Error('save');
   } catch {
-    for (const [k,v] of Object.entries(prior)) try { if (v===null) localStorage.removeItem(LS_PREFIX+k); else localStorage.setItem(LS_PREFIX+k,v); } catch {}
+    for (const [k,v] of Object.entries(prior)) try { if (v===null) studyCache.removeItem(LS_PREFIX+k); else studyCache.setItem(LS_PREFIX+k,v); } catch {}
     return false;
   }
   state={...state,...patch}; listeners.forEach(l=>l());
@@ -3028,7 +3030,7 @@ function startMentorLesson(ref, now = Date.now()) {
 function finishMentorLesson(id, now = Date.now()) {
   const before = getState();
   if (before.meta?.finishedLessons?.includes(id)) {
-    try { if (JSON.parse(localStorage.getItem(LS_PREFIX+'meta') || '{}').finishedLessons?.includes(id)) return lessonOK('Aula já concluída e registrada.'); } catch {}
+    try { if (JSON.parse(studyCache.getItem(LS_PREFIX+'meta') || '{}').finishedLessons?.includes(id)) return lessonOK('Aula já concluída e registrada.'); } catch {}
     return lessonError('A conclusão anterior não pôde ser confirmada no armazenamento.');
   }
   if (!before.timer.lesson || before.timer.lesson.id !== id) return lessonError('Esta aula não está mais ativa.');
@@ -3059,9 +3061,9 @@ function finishMentorLesson(id, now = Date.now()) {
   setState(patch);
   // A confirmação só aparece quando os registros foram realmente escritos no armazenamento.
   try {
-    if (Object.keys(patch).some(k => localStorage.getItem(LS_PREFIX+k) !== JSON.stringify(patch[k]))) return lessonError('A aula foi encerrada nesta sessão, mas não consegui confirmar o salvamento no navegador.');
+    if (Object.keys(patch).some(k => studyCache.getItem(LS_PREFIX+k) !== JSON.stringify(patch[k]))) return lessonError('A aula foi encerrada nesta sessão, mas não consegui confirmar o salvamento no navegador.');
     setState({meta:receipt});
-    if (localStorage.getItem(LS_PREFIX+'meta') !== JSON.stringify(receipt)) return lessonError('O registro foi escrito, mas não consegui confirmar o recibo de conclusão.');
+    if (studyCache.getItem(LS_PREFIX+'meta') !== JSON.stringify(receipt)) return lessonError('O registro foi escrito, mas não consegui confirmar o recibo de conclusão.');
   } catch { return lessonError('Não consegui confirmar o salvamento no navegador.'); }
   return lessonOK(`Aula concluída. ${fmtSec(seconds)} registrados${matching ? ' e bloco concluído' : ' (o bloco do cronograma foi alterado)'}.`);
 }
@@ -3145,7 +3147,7 @@ function practiceResultEntry(value, key) {
     || !Number.isInteger(value.count) || value.count<1 || value.count>10 || !Number.isInteger(value.hits) || value.hits<0 || value.hits>value.count
     || !validStudyDate(value.date)) return null;
   let saved;
-  try { saved=JSON.parse(localStorage.getItem(PRACTICE_SESSION_PREFIX+value.id)||'null'); } catch { return null; }
+  try { saved=JSON.parse(studyCache.getItem(PRACTICE_SESSION_PREFIX+value.id)||'null'); } catch { return null; }
   // A fila só importa resultados produzidos por uma lista finalizada; o gabarito define os acertos.
   if (!saved || saved.version!==1 || saved.spec?.id!==value.id || saved.spec.discipline!==value.discipline || saved.spec.subjectId!==value.subjectId || saved.finishedDate!==value.date
     || !Array.isArray(saved.questions) || ![3,5,10].includes(saved.spec.count) || saved.questions.length!==saved.spec.count
@@ -3162,11 +3164,11 @@ function refreshPracticeSlices() {
 }
 function syncPracticeResultsNow() {
   let keys=[];
-  try { for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key?.startsWith(PRACTICE_RESULT_PREFIX))keys.push(key);} } catch {return 0;}
+  try { for(let i=0;i<studyCache.length;i++){const key=studyCache.key(i);if(key?.startsWith(PRACTICE_RESULT_PREFIX))keys.push(key);} } catch {return 0;}
   let imported=0;
   for(const key of keys){
     try {
-      const result=JSON.parse(localStorage.getItem(key)||'null');
+      const result=JSON.parse(studyCache.getItem(key)||'null');
       const entry=practiceResultEntry(result,key);
       if(!entry)continue;
       // Releia as fatias persistidas para não sobrescrever resultados gravados em outra aba.
@@ -3176,8 +3178,8 @@ function syncPracticeResultsNow() {
       const tests=getState().pendingTests;
       if(tests.some(t=>t.id===result.id)&&!commitStoredPatch({pendingTests:tests.filter(t=>t.id!==result.id)}))continue;
       const receipt=JSON.stringify({...result,synced:true});
-      localStorage.setItem(key,receipt);
-      if(localStorage.getItem(key)===receipt)imported++;
+      studyCache.setItem(key,receipt);
+      if(studyCache.getItem(key)===receipt)imported++;
     }catch {}
   }
   return imported;
@@ -3496,7 +3498,7 @@ function classifySavedFlashcards(records) {
         return {...card,subjectId,autoSubject:true};
       });
       // Uma gravação em outra aba tem prioridade sobre a sugestão assíncrona.
-      if (changed && localStorage.getItem(LS_PREFIX+'flashcards') === JSON.stringify(current)) {
+      if (changed && studyCache.getItem(LS_PREFIX+'flashcards') === JSON.stringify(current)) {
         commitStoredPatch({flashcards});
       }
     } catch {
@@ -3518,11 +3520,11 @@ function validVisualImage(value) {
   return typeof value==='string' && value.length<=5_400_000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
 }
 function validVisualAssets(value) { return !!value && validVisualImage(value.front) && validVisualImage(value.back); }
-// Image bytes stay in IndexedDB. Only short textual metadata and the asset key use localStorage.
+// Image bytes stay in IndexedDB. Only short textual metadata and the asset key use studyCache.
 function visualAssetTransaction(mode,work) {
   return new Promise((resolve,reject)=>{
     if (typeof indexedDB==='undefined') { reject(Error('Armazenamento de imagens indisponível.')); return; }
-    const open=indexedDB.open('planejamed.flashcard-images',1);
+    const open=indexedDB.open(cacheHost.pmDatabase || 'planejamed.flashcard-images',1);
     let blocked=false;
     open.onupgradeneeded=()=>{ if(!open.result.objectStoreNames.contains('faces'))open.result.createObjectStore('faces'); };
     open.onerror=()=>reject(Error('Não foi possível abrir o armazenamento de imagens.'));
@@ -3637,8 +3639,8 @@ async function resetAll() {
   try {
     if(typeof indexedDB!=='undefined')await visualAssetTransaction('readwrite',store=>{store.clear();});
     else if(getState().flashcards.some(c=>c.visualAssetId))throw Error('Imagens indisponíveis.');
-    for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key?.startsWith(PRACTICE_SESSION_PREFIX)||key?.startsWith(PRACTICE_RESULT_PREFIX))localStorage.removeItem(key);}
-    SLICES.forEach(k=>localStorage.removeItem(LS_PREFIX+k));location.hash='#/';location.reload();
+    for(let i=studyCache.length-1;i>=0;i--){const key=studyCache.key(i);if(key?.startsWith(PRACTICE_SESSION_PREFIX)||key?.startsWith(PRACTICE_RESULT_PREFIX))studyCache.removeItem(key);}
+    SLICES.forEach(k=>studyCache.removeItem(LS_PREFIX+k));location.hash='#/';location.reload();
   }catch(e){toast('Não foi possível apagar os dados. Verifique o armazenamento de imagens.');}
 }
 
@@ -3991,7 +3993,7 @@ const encouragementFallbacks = [
 let encouragementRequest, lastEncouragement;
 function cachedEncouragement() {
   try {
-    const saved = JSON.parse(localStorage.getItem(encouragementKey));
+    const saved = JSON.parse(studyCache.getItem(encouragementKey));
     if (saved?.expires > (lastEncouragement?.expires || 0) && typeof saved.message === 'string' &&
         saved.message && saved.message.length <= 140 && saved.expires <= Date.now() + encouragementTTL) lastEncouragement = saved;
   } catch {}
@@ -4012,7 +4014,7 @@ function getEncouragement() {
       ttl = 5 * 60 * 1000;
     }
     lastEncouragement = {message, expires:Date.now()+ttl};
-    try { localStorage.setItem(encouragementKey, JSON.stringify(lastEncouragement)); } catch {}
+    try { studyCache.setItem(encouragementKey, JSON.stringify(lastEncouragement)); } catch {}
     return lastEncouragement;
   })().finally(() => { encouragementRequest = null; });
   return encouragementRequest;
@@ -5182,7 +5184,7 @@ function storePendingTests(pendingTests) {
   const previous = getState().pendingTests;
   setState({ pendingTests });
   try {
-    if (localStorage.getItem(LS_PREFIX+'pendingTests') === JSON.stringify(pendingTests)) return true;
+    if (studyCache.getItem(LS_PREFIX+'pendingTests') === JSON.stringify(pendingTests)) return true;
   } catch {}
   setState({ pendingTests: previous });
   return false;
@@ -5192,7 +5194,7 @@ function deferTest(test) {
   if (!test || typeof test.id !== 'string' || !/^[a-zA-Z0-9-]{1,100}$/.test(test.id)
     || typeof test.topic !== 'string' || !test.topic.trim() || test.topic.length > 500
     || typeof test.discipline !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(test.date)) return false;
-  try {if(JSON.parse(localStorage.getItem(PRACTICE_RESULT_PREFIX+test.id)||'null')?.synced===true)return true;}catch {}
+  try {if(JSON.parse(studyCache.getItem(PRACTICE_RESULT_PREFIX+test.id)||'null')?.synced===true)return true;}catch {}
   if (tests.some(t=>t.id===test.id)) return true;
   return storePendingTests([...tests, test]);
 }
@@ -6240,6 +6242,7 @@ function Configuracoes() {
       <${Btn} variant="primary" icon="check" onClick=${saveSettings}>Salvar configurações<//>
     <//>
 
+    ${cacheHost.pmAccount && html`<div class="card card-pad row wrap" style=${{marginBottom:16}}><div class="grow"><strong>Conta e sincronização</strong><p class="small muted">${cacheHost.pmEmail||'Seus estudos estão salvos apenas neste navegador.'}</p></div><button class="btn" onClick=${()=>cacheHost.pmAccount()}>${cacheHost.pmEmail?'Minha conta':'Entrar e sincronizar'}</button></div>`}
     <div class="card cfg-ficha">
       <${CfgRule} n=${1} label="Perfil e metas"/>
       <section class="cfg-sec" aria-label="Perfil e metas">
@@ -6404,12 +6407,12 @@ function applyCursor(cursor) {
 function checkReviewNotification(s) {
   if (!s.settings.notifReviews || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   const flag = 'planejamed.notified.' + todayISO();
-  if (localStorage.getItem(flag)) return;
+  if (localStorage.getItem((cacheHost.pmPrefix||"")+flag)) return;
   const buckets = reviewBuckets(s);
   const n = buckets.hoje.length + buckets.atrasadas.length;
   if (n > 0) {
     try { new Notification('PlanejaMed 2026', { body: `Você tem ${buckets.hoje.length} revisão(ões) para hoje${buckets.atrasadas.length ? ` e ${buckets.atrasadas.length} atrasada(s)` : ''}.` }); } catch (e) {}
-    localStorage.setItem(flag, '1');
+    localStorage.setItem((cacheHost.pmPrefix||"")+flag, '1');
   }
 }
 
@@ -6483,6 +6486,7 @@ function App() {
       </div>
       ${!mobile && html`<${TimerPill} navigate=${navigate}/>`}
       <${NavList}/>
+      ${cacheHost.pmAccount && html`<button class="nav-item" type="button" onClick=${()=>{closeMenu();cacheHost.pmAccount()}}>${Icon('layers',16)}${cacheHost.pmEmail?'Minha conta':'Entrar e sincronizar'}</button>`}
       <div class="sidebar-foot"><div class="sidebar-progress"><div class="sidebar-progress-label">${Icon('chart',16)} <span>Seu progresso: ${Math.round(globalStats(s).total ? 100 * globalStats(s).done / globalStats(s).total : 0)}%</span></div><div class="sidebar-progress-track" role="progressbar" aria-label="Progresso do cronograma" aria-valuenow=${Math.round(globalStats(s).total ? 100 * globalStats(s).done / globalStats(s).total : 0)} aria-valuemin="0" aria-valuemax="100"><div style=${{width:(globalStats(s).total ? 100 * globalStats(s).done / globalStats(s).total : 0)+'%'}}></div></div></div></div>
 
     <//>`;
@@ -6564,7 +6568,7 @@ store.subscribe(() => {
 setInterval(() => { if (getState().timer.lesson?.id && getState().timer.running) advanceMentorLesson(); }, 1000);
 window.addEventListener('pagehide', () => pauseMentorLesson());
 window.addEventListener('storage',event=>{
-  if(!event.key?.startsWith(PRACTICE_RESULT_PREFIX))return;
+  if(!event.key?.startsWith((cacheHost.pmPrefix||'')+PRACTICE_RESULT_PREFIX))return;
   try{if(JSON.parse(event.newValue||'null')?.synced===true)refreshPracticeSlices();else void syncPracticeResults();}catch {}
 });
 window.addEventListener('focus',()=>void syncPracticeResults());

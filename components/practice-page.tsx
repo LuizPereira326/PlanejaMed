@@ -1,4 +1,5 @@
 'use client'
+import { studyStorage } from '@/lib/study-cache'
 
 import { useEffect,useRef,useState } from 'react'
 import { ArrowLeft,ArrowRight,BookOpen,Check,CheckCircle2,ChevronRight,ClipboardList,ExternalLink,LoaderCircle,RotateCcw,Target,X } from 'lucide-react'
@@ -28,28 +29,28 @@ export default function PracticePage(){
 
   function restore(next:PracticeSession){
     sessionRef.current=next;setSession(next);setIndex(initialQuestionIndex(next));setSelected(null)
-    if(next.finishedDate)setSync(enqueuePracticeResult(localStorage,next))
+    if(next.finishedDate)setSync(enqueuePracticeResult(studyStorage(),next))
   }
 
   useEffect(()=>{
     try{
-      const settings=JSON.parse(localStorage.getItem('planejamed.settings')||'{}')
+      const settings=JSON.parse(studyStorage().getItem('planejamed.settings')||'{}')
       const dark=settings.theme==='dark'||(settings.theme!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches)
       setTheme(dark?'dark':'light')
-      applyCursorPreference(localStorage)
+      applyCursorPreference(studyStorage())
       const params=new URLSearchParams(window.location.search)
       const next=parsePracticeSeed(params,freshId())
       if(!params.has('id')&&!params.has('disciplina')){
-        for(let i=localStorage.length-1;i>=0;i--){
-          const key=localStorage.key(i)
+        for(let i=studyStorage().length-1;i>=0;i--){
+          const key=studyStorage().key(i)
           if(!key?.startsWith(SESSION_PREFIX))continue
-          const recent=parseStoredSession(localStorage.getItem(key),key.slice(SESSION_PREFIX.length))
+          const recent=parseStoredSession(studyStorage().getItem(key),key.slice(SESSION_PREFIX.length))
           if(recent&&!recent.finishedDate){Object.assign(next,recent.spec);break}
         }
       }
       if(params.get('id')!==next.id){params.set('id',next.id);window.history.replaceState(null,'','/questoes?'+params.toString())}
       setSeed(next)
-      const raw=localStorage.getItem(SESSION_PREFIX+next.id)
+      const raw=studyStorage().getItem(SESSION_PREFIX+next.id)
       if(raw){
         const saved=parseStoredSession(raw,next.id)
         if(saved)restore(saved);else setError('Não foi possível recuperar este teste. O registro anterior foi preservado; abra uma nova lista.')
@@ -60,13 +61,13 @@ export default function PracticePage(){
   useEffect(()=>{
     if(!seed)return
     function onStorage(event:StorageEvent){
-      if(event.key===SESSION_PREFIX+seed!.id&&event.newValue){
+      if(event.key===window.pmPrefix+SESSION_PREFIX+seed!.id&&event.newValue){
         const saved=parseStoredSession(event.newValue,seed!.id)
         if(saved&&JSON.stringify(saved)!==JSON.stringify(sessionRef.current)){
           restore(saved);setError('O progresso foi atualizado por outra aba.')
         }
       }
-      if(event.key===RESULT_PREFIX+seed!.id&&event.newValue){
+      if(event.key===window.pmPrefix+RESULT_PREFIX+seed!.id&&event.newValue){
         try{if(JSON.parse(event.newValue)?.synced===true)setSync('synced')}catch{}
       }
     }
@@ -75,10 +76,10 @@ export default function PracticePage(){
   },[seed?.id])
 
   function persist(next:PracticeSession,previous:PracticeSession|null){
-    const status=savePracticeSnapshot(localStorage,next,previous)
+    const status=savePracticeSnapshot(studyStorage(),next,previous)
     if(status==='saved'){sessionRef.current=next;setSession(next);return true}
     if(status==='conflict'){
-      const latest=parseStoredSession(localStorage.getItem(SESSION_PREFIX+next.spec.id),next.spec.id)
+      const latest=parseStoredSession(studyStorage().getItem(SESSION_PREFIX+next.spec.id),next.spec.id)
       if(latest)restore(latest)
       setError('Este teste mudou em outra aba. O progresso salvo foi mantido.')
     }else setError('Não consegui salvar seu progresso. Verifique o espaço do navegador e tente novamente.')
@@ -92,7 +93,7 @@ export default function PracticePage(){
     working.current=true;setLoading(true);setError('')
     try{
       // A geração só acontece após uma ação explícita, nunca ao abrir ou recarregar a aba.
-      if(localStorage.getItem(SESSION_PREFIX+spec.id)){const saved=parseStoredSession(localStorage.getItem(SESSION_PREFIX+spec.id),spec.id);if(saved)restore(saved);else setError('Há um teste salvo que não pôde ser carregado. Abra uma nova lista.');return}
+      if(studyStorage().getItem(SESSION_PREFIX+spec.id)){const saved=parseStoredSession(studyStorage().getItem(SESSION_PREFIX+spec.id),spec.id);if(saved)restore(saved);else setError('Há um teste salvo que não pôde ser carregado. Abra uma nova lista.');return}
       const res=await fetch('/api/mentor/practice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(spec)})
       const data=await res.json()
       if(!res.ok)throw Error(typeof data.error==='string'?data.error:'Não foi possível gerar as questões.')
@@ -115,7 +116,7 @@ export default function PracticePage(){
     const next=finishPractice(session)
     if(!next)return
     setConfirmEnd(false);setError('')
-    if(persist(next,session))setSync(enqueuePracticeResult(localStorage,next))
+    if(persist(next,session))setSync(enqueuePracticeResult(studyStorage(),next))
   }
 
   function startAnother(){
@@ -175,7 +176,7 @@ export default function PracticePage(){
           <h1 tabIndex={-1} ref={heading}>Teste concluído</h1><p className="practice-muted">{session.spec.topic}</p>
           <div className="practice-score-number">{score.percent}<span>%</span></div><div className="practice-score-label">de aproveitamento</div>
           <div className="practice-result-metrics"><div><strong>{score.count}</strong><span>Resolvidas</span></div><div><strong className="practice-good">{score.hits}</strong><span>Acertos</span></div><div><strong className="practice-bad">{score.errors}</strong><span>Erros</span></div></div>
-          <div className={`practice-sync ${sync==='error'?'practice-alert':''}`} role="status">{sync==='synced'?<><CheckCircle2 size={17}/> Resultado registrado no PlanejaMed.</>:sync==='error'?<>Não consegui confirmar o salvamento do resultado. <button type="button" className="practice-text-button" onClick={()=>setSync(enqueuePracticeResult(localStorage,session))}>Tentar novamente</button></>:<><CheckCircle2 size={17}/> Resultado guardado neste navegador. Volte à aba do PlanejaMed para sincronizar.</>}</div>
+          <div className={`practice-sync ${sync==='error'?'practice-alert':''}`} role="status">{sync==='synced'?<><CheckCircle2 size={17}/> Resultado registrado no PlanejaMed.</>:sync==='error'?<>Não consegui confirmar o salvamento do resultado. <button type="button" className="practice-text-button" onClick={()=>setSync(enqueuePracticeResult(studyStorage(),session))}>Tentar novamente</button></>:<><CheckCircle2 size={17}/> Resultado guardado neste navegador. Volte à aba do PlanejaMed para sincronizar.</>}</div>
           <div className="practice-result-actions"><button type="button" className="practice-secondary" onClick={()=>setReview(v=>!v)}>{review?'Ocultar correções':'Ver correções'}</button><button type="button" className="practice-primary" onClick={startAnother}><RotateCcw size={16}/> Nova lista</button></div>
           <a className="practice-text-link" href="/?view=performance">Abrir Questões e Desempenho <ExternalLink size={14}/></a>
         </section>

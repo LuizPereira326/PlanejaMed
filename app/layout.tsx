@@ -1,5 +1,6 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import CloudAccount from '@/components/cloud-account'
 import './globals.css'
 import './planejamed-shell.css'
 
@@ -42,7 +43,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className="bg-background">
       <body className="antialiased">
-        {children}
+        <CloudAccount>{children}</CloudAccount>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
