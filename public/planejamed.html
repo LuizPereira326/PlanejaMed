@@ -1840,6 +1840,18 @@ html[data-theme="dark"] .fc-deck { background:color-mix(in srgb,var(--subject-co
   .fc-library-head h2 { width:100%; font-size:24px; }
 }
 @container (max-width:300px) { .fc-library-grid { grid-template-columns:1fr; } }
+.fc-subjects { width:100%; border-bottom:1px solid var(--border); }
+.fc-subjects.lib-browser > .lib-switcher { padding:0; gap:6px; align-items:flex-end; }
+.fc-subjects.lib-browser > .lib-switcher .lib-arrow { margin-bottom:5px; }
+.fc-subjects.lib-browser > .lib-switcher .lib-choice { padding-inline:8px; }
+.fc-subjects .lib-rail { gap:2px; }
+.fc-subjects .lib-switcher-label { margin-left:4px; }
+.fc-subjects .lib-arrow:focus-visible { outline-offset:-2px; }
+@container flashcard-create (max-width:340px) {
+  .fc-subjects.lib-browser > .lib-switcher { gap:3px; }
+  .fc-subjects.lib-browser > .lib-switcher .lib-choice { font-size:12px; gap:4px; padding-inline:5px; }
+  .fc-subjects .lib-subject-caption { gap:4px; }
+}
 </style>
 </head>
 <body>
@@ -4451,7 +4463,7 @@ function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel,
   },[value]);
   return html`<div class="lib-switcher" aria-label=${label}>
     ${showArrows && html`<button type="button" class="btn sm lib-arrow" aria-label=${label+' anterior'} disabled=${index<=0} onClick=${()=>onChange(items[index-1])}>${Icon('arrowR', 18, {transform:'rotate(180deg)'})}</button>`}
-    <div class="lib-switcher-main"><div class="lib-switcher-label small muted">${label} · ${index+1}/${items.length}</div>
+    <div class="lib-switcher-main"><div class="lib-switcher-label small muted">${label} · ${index < 0 ? 'Selecione uma disciplina' : `${index+1}/${items.length}`}</div>
       <${LibrarySwipeArea} items=${items} value=${value} onChange=${onChange}>
         <div class="lib-rail" ref=${rail}>
           ${items.map(item=>html`<button key=${item} type="button" class=${'tab lib-choice'+(item===value?' active':'')} aria-pressed=${item===value} onClick=${()=>onChange(item)}>${renderItem(item)}</button>`)}
@@ -5024,6 +5036,15 @@ function VisualStudyCard({card,flipped,onFlip}) {
   </div>`;
 }
 
+function FlashcardDiscipline({ value, onChange, disabled = false }) {
+  const choose = next => {
+    if (!disabled && next !== value) onChange(next);
+  };
+  return html`<div class="lib-browser fc-subjects" role="group" aria-label="Disciplina" style=${{'--disc':value ? discColor(value) : 'var(--muted)'}}>
+    <${LibrarySwitcher} label="Disciplinas" items=${DISC} value=${value} renderItem=${subjectTab} showArrows=${true} onChange=${choose}/>
+  </div>`;
+}
+
 function FlashcardChest({ onOpen }) {
   const key = useRef(null);
   const reset = event => event.currentTarget.classList.remove('tracking');
@@ -5223,13 +5244,13 @@ function Flashcards() {
         ${creationMode === 'manual' ? html`<form onSubmit=${submit} class="flashcard-form">
           <${Field} label="Pergunta / frente" htmlFor="fc-manual-front"><textarea id="fc-manual-front" class="textarea" rows="3" value=${form.front} onInput=${e => setForm(f => ({ ...f, front: e.target.value }))} placeholder="Ex.: O que diferencia mitose de meiose?"/><//>
           <${Field} label="Resposta / verso" htmlFor="fc-manual-back"><textarea id="fc-manual-back" class="textarea" rows="3" value=${form.back} onInput=${e => setForm(f => ({ ...f, back: e.target.value }))} placeholder="Ex.: mitose → 2 células iguais (2n); meiose → 4 células com metade do DNA (n)."/><//>
-          <${Field} label="Disciplina" htmlFor="fc-manual-discipline"><${DiscSelect} id="fc-manual-discipline" value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '' }))}/><//>
+          <${FlashcardDiscipline} value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '' }))}/>
           <${Field} label="Assunto (opcional)" htmlFor="fc-manual-subject"><${SubjectSelect} id="fc-manual-subject" discipline=${form.discipline || undefined} value=${form.subjectId ? Number(form.subjectId) : null} onChange=${v => setForm(f => ({ ...f, subjectId: v || '' }))} placeholder="Opcional"/><//>
           <${Btn} type="submit" variant="primary" icon="plus">Criar flashcard<//>
         </form>` : html`
           <form onSubmit=${generate} class="flashcard-form" aria-busy=${busy}>
             <fieldset disabled=${busy} class="flashcard-generation-fields">
-              <${Field} label="Disciplina" htmlFor="fc-discipline"><${DiscSelect} id="fc-discipline" required=${true} value=${generation.discipline} onChange=${v => { setGeneration(f => ({ ...f, discipline: v, subjectId: '' })); setGenerated(null); setGenerationError(''); }}/><//>
+              <${FlashcardDiscipline} disabled=${busy} value=${generation.discipline} onChange=${v => { setGeneration(f => ({ ...f, discipline: v, subjectId: '' })); setGenerated(null); setGenerationError(''); }}/>
               <${Field} label="Assunto do cronograma (opcional)" htmlFor="fc-subject"><${SubjectSelect} id="fc-subject" describedBy="fc-subject-hint" disabled=${!generation.discipline} discipline=${generation.discipline || undefined} value=${generation.subjectId ? Number(generation.subjectId) : null} onChange=${v => { setGeneration(f => ({ ...f, subjectId: v || '' })); setGenerated(null); setGenerationError(''); }} placeholder="Selecione um assunto"/><small id="fc-subject-hint" class="fc-field-hint">Vincule a um assunto ou informe um tema livre abaixo.</small><//>
               <${Field} label="Tema ou foco da revisão" htmlFor="fc-topic"><textarea id="fc-topic" class="textarea" aria-describedby="fc-topic-count" value=${generation.topic} maxLength="600" rows="3" onInput=${e => { setGeneration(f => ({ ...f, topic: e.target.value })); setGenerated(null); setGenerationError(''); }} placeholder="Ex.: mitose e meiose, diferenças e fases"/><div class="fc-field-footer"><span id="fc-topic-count" class="fc-count">${generation.topic.length}/600 caracteres</span></div><//>
               <button class="btn primary fc-submit" type="submit" disabled=${busy}>${generating?html`<span class="fc-spinner" aria-hidden="true"/>`:Icon('layers', 17)}<span>${generating?'Gerando…':creationMode==='visual'?'Gerar flashcard visual':'Gerar flashcards'}</span></button>
