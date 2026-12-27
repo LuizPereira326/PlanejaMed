@@ -121,7 +121,12 @@ export default function PlanejaMedApp() {
     if (!frame) return Promise.resolve(null)
     return new Promise(resolve => {
       const requestId = newId()
-      const timer = setTimeout(() => { contextRequests.current.delete(requestId); setContext(null); resolve(null) }, 2500)
+      const timer = setTimeout(() => {
+        if (!contextRequests.current.has(requestId)) return
+        const retry = setTimeout(() => { contextRequests.current.delete(requestId); resolve(null) }, 4000)
+        contextRequests.current.set(requestId,{resolve,timer:retry})
+        frame.postMessage({type:'planejamed:request-context',requestId},window.location.origin)
+      }, 2500)
       contextRequests.current.set(requestId, {resolve,timer})
       frame.postMessage({type:'planejamed:request-context',requestId},window.location.origin)
     })
@@ -146,7 +151,8 @@ export default function PlanejaMedApp() {
         clearTimeout(request.timer); contextRequests.current.delete(data.requestId)
         const value = data.context?.version === 1 && Array.isArray(data.context.week) && data.context.totals ? data.context as MentorContext : null
         setReviews(data.reviewPreview??[])
-        setContext(value);setLesson(value?.lesson ?? null); request.resolve(value)
+        if(value){setContext(value);setLesson(value.lesson ?? null)}
+        request.resolve(value)
       } else if(data?.type==='planejamed:initial-plan-result'&&typeof data.requestId==='string'){
         const request=initialRequests.current.get(data.requestId)
         if(!request)return
@@ -401,7 +407,7 @@ export default function PlanejaMedApp() {
               <button className="context-link" type="button" title="Ver planejamento de hoje" onClick={() => openPlanner('planejamed:open-overview')}><BookOpen size={17}/><span>Ver plano</span><ChevronRight size={15}/></button>
               {context && !onboardingNeeded && planned > 0 && <div className="context-progress" role="progressbar" aria-label="Atividades de hoje concluídas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{width:`${progress}%`}}/></div>}
             </div>
-            {hydrated && history.activeId && (context ? <MentorConversation panel={panel} togglePanel={option=>setPanel(panel===option?null:option)} initialBusy={initialBusy} previewInitial={previewInitial} approveInitial={approveInitial} updateSaveResult={updateSaveResult} replanRequest={replanRequest} clearReplan={()=>setReplanRequest(null)} saveSchedule={saveSchedule} openSchedule={()=>openPlanner('planejamed:open-schedule')} deferTest={deferTest} key={history.activeId} id={history.activeId} initial={activeConversation} context={context} lesson={lesson} lessonBusy={lessonBusy} lessonFeedback={lessonFeedback} onLessonCommand={executeLesson} saveFinish={saveFinish} requestContext={requestStudyContext} onMessages={persistConversation} onBusy={setBusy} saveResults={history.saveResults} saveQuestions={saveQuestions} openPerformance={() => openPlanner('planejamed:open-questions')}/> : <div className="mentor-panel"><div className="mentor-messages"><p className="thinking-indicator">Consultando seu planejamento…</p><button className="lesson-secondary" type="button" onClick={()=>void requestStudyContext()}>Atualizar conexão</button></div></div>)}
+            {hydrated && history.activeId && <MentorConversation panel={panel} togglePanel={option=>setPanel(panel===option?null:option)} initialBusy={initialBusy} previewInitial={previewInitial} approveInitial={approveInitial} updateSaveResult={updateSaveResult} replanRequest={replanRequest} clearReplan={()=>setReplanRequest(null)} saveSchedule={saveSchedule} openSchedule={()=>openPlanner('planejamed:open-schedule')} deferTest={deferTest} key={history.activeId} id={history.activeId} initial={activeConversation} context={context} lesson={lesson} lessonBusy={lessonBusy} lessonFeedback={lessonFeedback} onLessonCommand={executeLesson} saveFinish={saveFinish} requestContext={requestStudyContext} onMessages={persistConversation} onBusy={setBusy} saveResults={history.saveResults} saveQuestions={saveQuestions} openPerformance={() => openPlanner('planejamed:open-questions')}/>}
           </div>
           {activeView==='mentor'&&panel&&context&&<MentorSidePanel section={panel} context={context} items={reviews}
             close={()=>setPanel(null)} expand={()=>openPlanner(panel.route)}/>}
@@ -560,7 +566,7 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
     requestInProgress.current=true;setPreparing(true);onBusy(true);setContextError('')
     try {
       const snapshot=await requestContext()
-      if(!snapshot) {setContextError('Não consegui acessar seu cronograma agora. Abra o planejamento e tente novamente.');return}
+      if(!snapshot) {setContextError('Não consegui acessar seu cronograma agora. Tente enviar novamente.');return}
       freshTurn.current=true
       setInput('')
       await sendMessage({text:text.trim(),...(formPlan?{metadata:{formPlan}}:{})},{body:{studyContext:snapshot,formPlan}})
@@ -663,7 +669,7 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
           </>}
         </div>}
       </article>})}
-      {busy && !activeGuide && <p className="thinking-indicator" role="status">{preparing && status==='ready'?'Consultando seu planejamento…':'Mentor preparando a resposta…'}</p>}
+      {busy && !activeGuide && <p className="thinking-indicator" role="status">Mentor preparando a resposta…</p>}
       {(contextError || error) && <p className="mentor-error" role="alert">{contextError || 'Não consegui responder. Verifique o AI Gateway e tente novamente.'}</p>}
     </div>
     {lesson && <div className="session-area">
