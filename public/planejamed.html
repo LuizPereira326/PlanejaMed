@@ -1972,6 +1972,24 @@ html[data-theme="dark"] .fc-deck { background:color-mix(in srgb,var(--subject-co
 .fc-preview-panel .fc-visual-study { margin:0; }
 .fc-preview-panel .fc-generated h3 { font-size:17px; }
 .fc-preview-loading { min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; color:var(--muted); }
+.cfg-layout{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));container-type:inline-size}
+.cfg-account,.cfg-pane{border-radius:17px;min-width:0;padding:clamp(16px,2vw,26px);box-shadow:0 3px 12px #122f3205}
+.cfg-account{margin-bottom:16px;padding-block:15px;overflow-wrap:anywhere}
+.cfg-pane h2{display:flex;align-items:center;gap:11px;font-size:18px;letter-spacing:-.03em;margin:0 0 22px}
+.cfg-pane h2 span{display:grid;place-items:center;width:35px;height:35px;background:var(--accent-soft);color:var(--accent-hi);border-radius:11px}
+.cfg-pane .cfg-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cfg-pane .cfg-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 10px}
+.cfg-pane .cfg-step{display:flex;flex-direction:column-reverse;align-items:center}
+.cfg-pane .cfg-step-input{height:52px;border-radius:11px;background:var(--surface2);color:var(--accent-hi);font-size:18px;width:100%}
+.cfg-pane .cfg-name{max-width:none}
+.cfg-pane .cfg-name-input{min-height:38px;font-size:14px;padding:8px 11px}
+.cfg-pane .cfg-two{grid-template-columns:minmax(0,1fr);gap:18px}
+.cfg-pane .cfg-group-col{border-top:1px solid var(--border);padding-top:16px}
+.cfg-pane .cfg-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+.cfg-pane .cfg-seg-btn{justify-content:center;padding:6px 2px}
+.cfg-pane .cfg-note{font-size:12px}
+@container(max-width:850px){.cfg-pane{grid-column:1/-1}}
+@container(max-width:420px){.cfg-pane .cfg-fields{grid-template-columns:1fr}.cfg-pane .cfg-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.cfg-pane .cfg-seg-btn{font-size:11px;gap:4px}}
 </style>
 </head>
 <body>
@@ -6285,14 +6303,10 @@ function Relatorios({ navigate }) {
    ============================================================ */
 'use strict';
 
-/* Réguas de sumário da ficha de configuração — índice de prontuário + rótulo. */
-const CfgRule = ({ n, label }) => html`<div class="cfg-rule"><span class="cfg-ord">${String(n).padStart(2, '0')}</span><span class="cfg-rule-label">${label}</span></div>`;
-
 function Configuracoes() {
   const s = useStore();
   const cfg = s.settings;
   const [form, setForm] = useState({ ...cfg });
-  const [importMsg, setImportMsg] = useState(null);
   useEffect(() => setForm({ ...cfg }), [cfg]);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
@@ -6306,21 +6320,6 @@ function Configuracoes() {
     }
     set('notifReviews', on);
   };
-  const onImportFile = (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        await importAll(String(reader.result));
-        setImportMsg({ ok: true, text: 'Backup restaurado com sucesso! Todos os módulos já refletem os dados importados.' });
-      } catch (err) {
-        setImportMsg({ ok: false, text: 'Falha ao restaurar: ' + err.message });
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
   const setInterval_ = (i, v) => {
     const intervals = form.intervals.slice();
     intervals[i] = Math.max(1, parseInt(v, 10) || 1);
@@ -6328,28 +6327,28 @@ function Configuracoes() {
   };
 
   return html`
-    <${PanelHeading} path="/config" title="Configurações" description="Defina metas, tema e notificações, e exporte ou restaure seus dados.">
+    <${PanelHeading} path="/config" title="Configurações" description="Personalize sua rotina, os lembretes e a aparência do PlanejaMed.">
       <${Btn} variant="primary" icon="check" onClick=${saveSettings}>Salvar configurações<//>
     <//>
 
-    ${cacheHost.pmAccount && html`<div class="card card-pad row wrap" style=${{marginBottom:16}}><div class="grow"><strong>Conta</strong><p class="small muted">${cacheHost.pmEmail||'Visitante'}</p></div><button class="btn" onClick=${()=>cacheHost.pmAccount()}>${cacheHost.pmEmail?'Minha conta':'Entrar'}</button></div>`}
-    <div class="card cfg-ficha">
-      <${CfgRule} n=${1} label="Perfil e metas"/>
+    ${cacheHost.pmAccount && html`<div class="card card-pad row wrap cfg-account"><div class="grow"><strong>Conta</strong><p class="small muted">${cacheHost.pmEmail||'Visitante'}</p></div><button class="btn" onClick=${()=>cacheHost.pmAccount()}>${cacheHost.pmEmail?'Minha conta':'Entrar'}</button></div>`}
+    <div class="cfg-layout">
+      <article class="card cfg-pane"><h2><span>${Icon('calendar',18)}</span>Rotina de estudos</h2>
       <section class="cfg-sec" aria-label="Perfil e metas">
         <div class="cfg-name">
-          <label class="cfg-name-label" for="cfg-name">Seu nome (aparece na saudação)</label>
+          <label class="cfg-name-label" for="cfg-name">Nome na saudação</label>
           <input id="cfg-name" class="input cfg-name-input" value=${form.name} onInput=${e => set('name', e.target.value)} placeholder="Ex.: Maria" autocomplete="name"/>
         </div>
         <div class="cfg-fields">
           <${Field} label="Meta diária de estudo">
             <select class="select" value=${form.dailyGoalMin} onChange=${e => set('dailyGoalMin', Number(e.target.value))}>
-              ${[120, 180, 240, 300, 360, 420, 480].map(m => html`<option key=${m} value=${m}>${fmtMin(m)} por dia${m === 300 ? ' (sugestão do PDF)' : ''}</option>`)}
+              ${[120, 180, 240, 300, 360, 420, 480].map(m => html`<option key=${m} value=${m}>${fmtMin(m)} por dia</option>`)}
             </select>
           <//>
           <${Field} label="Data da prova (ENEM)">
             <input type="date" class="input" value=${form.examDate || ''} onChange=${e => set('examDate', e.target.value)}/>
           <//>
-          <${Field} label="Horário de início dos blocos do dia">
+          <${Field} label="Primeiro horário">
             <select class="select" value=${form.startHour || 8} onChange=${e => set('startHour', Number(e.target.value))}>
               ${Array.from({ length: 12 }, (_, i) => i + 6).map(h => html`<option key=${h} value=${h}>${pad(h)}:00</option>`)}
             </select>
@@ -6358,38 +6357,40 @@ function Configuracoes() {
             <div class="cfg-value mono" aria-live="polite">${scheduleStartOf(s) ? fmtDate(scheduleStartOf(s)) : 'Estudo não iniciado'}</div>
           <//>
         </div>
-        <p class="cfg-note">O cronograma passa a ter datas quando você começa a estudar. A data da prova é opcional: informe a data oficial da sua edição se quiser limitar as novas propostas do Mentor.</p>
+        <p class="cfg-note">O cronograma começa na primeira aula. A data do ENEM é opcional.</p>
       </section>
 
-      <${CfgRule} n=${2} label="Revisões espaçadas (dias após a conclusão)"/>
+      </article>
+      <article class="card cfg-pane"><h2><span>${Icon('repeat',18)}</span>Intervalos de revisão</h2>
       <section class="cfg-sec" aria-label="Revisões espaçadas">
         <div class="cfg-steps">
           ${form.intervals.map((d, i) => html`<div class="cfg-step" key=${i}>
-            <input type="number" min="1" class="input mono cfg-step-input" value=${d} aria-label=${`R${i + 1} (${form.reviewLabels[i]})`} onInput=${e => setInterval_(i, e.target.value)}/>
-            <span class="cfg-step-label">R${i + 1} <em>(${form.reviewLabels[i]})</em></span>
+            <input type="number" min="1" class="input mono cfg-step-input" value=${d} aria-label=${`Dias até a ${i+1}ª revisão`} onInput=${e => setInterval_(i, e.target.value)}/>
+            <span class="cfg-step-label">${i+1}ª revisão</span>
           </div>`)}
         </div>
-        <p class="cfg-note">Padrão do seu plano: 24h · 7d · 15d · 30d · 60d · 90d · 180d. O Protocolo do PDF (p. 22) sugere 120d no lugar de 90d — ajuste acima se preferir seguir o PDF. As revisões já criadas mantêm suas datas originais.</p>
+        <p class="cfg-note">Informe os dias após a conclusão da aula. As revisões já agendadas mantêm suas datas.</p>
       </section>
 
-      <${CfgRule} n=${3} label="Aparência e notificações"/>
+      </article>
+      <article class="card cfg-pane"><h2><span>${Icon('sun',18)}</span>Aparência e avisos</h2>
       <section class="cfg-sec cfg-two" aria-label="Aparência e notificações">
         <div class="cfg-group">
           <div class="cfg-group-title">${Icon('sun', 13)} Aparência</div>
           <div class="cfg-seg" role="group" aria-label="Tema da interface">
-            ${[['system', 'monitor', 'Seguir o sistema'], ['light', 'sun', 'Claro'], ['dark', 'moon', 'Escuro']].map(([v, ic, l]) =>
+            ${[['system', 'monitor', 'Sistema'], ['light', 'sun', 'Claro'], ['dark', 'moon', 'Escuro']].map(([v, ic, l]) =>
               html`<button key=${v} type="button" class=${'cfg-seg-btn' + (form.theme === v ? ' on' : '')} aria-pressed=${form.theme === v} onClick=${() => set('theme', v)}>${Icon(ic, 14)}<span>${l}</span></button>`)}
           </div>
           <div class="cfg-seg" role="group" aria-label="Cor do cursor">
-            ${[['system', 'monitor', 'Cursor padrão'], ['azul', 'checklist', 'Azul'], ['rosa', 'heart', 'Rosa']].map(([v, ic, l]) =>
+            ${[['system', 'monitor', 'Padrão'], ['azul', 'checklist', 'Azul'], ['rosa', 'heart', 'Rosa']].map(([v, ic, l]) =>
               html`<button key=${v} type="button" class=${'cfg-seg-btn' + ((form.cursor || 'azul') === v ? ' on' : '')} aria-pressed=${(form.cursor || 'azul') === v} onClick=${() => set('cursor', v)}>${Icon(ic, 14)}<span>${l}</span></button>`)}
           </div>
-          <p class="cfg-note">O cursor do PlanejaMed aparece em computadores com mouse (seta e mão em cristal). Em celulares e em telas de toque o cursor padrão do dispositivo é mantido.</p>
+          <p class="cfg-note">A cor do cursor se aplica ao uso com mouse.</p>
         </div>
         <div class="cfg-group cfg-group-col">
           <div class="cfg-group-title">${Icon('bell', 13)} Notificações</div>
           <div class="cfg-switch-row">
-            <span class="cfg-switch-text">Avisar quando houver revisões vencendo hoje (notificação do navegador)</span>
+            <span class="cfg-switch-text">Revisões do dia</span>
             <button class=${'switch' + (form.notifReviews ? ' on' : '')} role="switch" aria-checked=${!!form.notifReviews} aria-label="Notificar revisões" onClick=${() => askNotifications(!form.notifReviews)}></button>
           </div>
           <div class="cfg-switch-row">
@@ -6399,35 +6400,15 @@ function Configuracoes() {
           ${form.notifDaily && html`<div class="cfg-time">
             <input type="time" class="input" aria-label="Horário do lembrete diário" value=${form.notifTime} onChange=${e => set('notifTime', e.target.value)}/>
           </div>`}
-          <p class="cfg-note">As notificações do navegador exigem que a aba do PlanejaMed esteja aberta — nada é enviado para servidores externos.</p>
+          <p class="cfg-note">Mantenha uma aba do PlanejaMed aberta para receber avisos.</p>
         </div>
       </section>
 
-      <${CfgRule} n=${4} label="Acompanhamento de foco"/>
+      </article>
+      <article class="card cfg-pane"><h2><span>${Icon('target',18)}</span>Modo foco</h2>
       <${FocusSettings}/>
 
-      <${CfgRule} n=${5} label="Exportação, backup e restauração"/>
-      <section class="cfg-sec" aria-label="Exportação, backup e restauração">
-        <div class="cfg-actions">
-          <${Btn} icon="download" onClick=${exportAll}>Exportar backup completo (JSON)<//>
-          <label class="btn">${Icon('upload', 15)}<span>Restaurar backup (selecionar arquivo)</span>
-            <input type="file" accept="application/json" class="cfg-file-hidden" onChange=${onImportFile}/>
-          </label>
-        </div>
-        ${importMsg && html`<p class=${'cfg-import-msg ' + (importMsg.ok ? 'ok' : 'bad')}>${importMsg.text}</p>`}
-        <p class="cfg-note">O backup contém: progresso dos assuntos, revisões, plano diário, sessões do cronômetro, questões, redações, flashcards e suas imagens, anotações, histórico e configurações. As listas de questões em andamento permanecem neste navegador.</p>
-        <div class="cfg-danger">
-          <${Btn} variant="danger" icon="trash" onClick=${() => confirmDialog('ATENÇÃO: isso apaga TODO o progresso local (status, revisões, sessões, questões, redações, flashcards e anotações). Os 568 assuntos do cronograma permanecem. Continuar?', resetAll)}>Apagar todos os meus dados<//>
-        </div>
-      </section>
-
-      <${CfgRule} n=${6} label="Sobre os dados do cronograma"/>
-      <section class="cfg-sec cfg-about" aria-label="Sobre os dados do cronograma">
-        <span>Fonte oficial: <b>${DATA.meta.title}</b> (${DATA.meta.pdfPages} páginas).</span>
-        <span>Importados: <b>${SUBJECTS.length} assuntos</b>, <b>${DISC.length} seções de disciplina</b> (14 contando Artes e Educação Física separadamente) e <b>${THEMES.length} propostas de redação</b>, com página do PDF registrada em cada item.</span>
-        <span>Conhecida inconsistência da fonte: em Geografia 1 (p. 62), o PDF imprime o item <i>“16. Dinâmica dos ventos e Zonas climáticas da Terra”</i> duas vezes (a segunda ocorrência no lugar do item 6). O sistema preserva as duas ocorrências como impressas, para manter a contagem de 568.</span>
-        <span>Créditos: material gratuito elaborado por Tainara Celi Azevedo de Carvalho (Planejativo) — não comercializável, conforme aviso do próprio PDF.</span>
-      </section>
+      </article>
     </div>`;
 }
 
