@@ -1671,10 +1671,11 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
 @media (hover:hover) and (pointer:fine) {
   html[data-cursor="azul"] *, html[data-cursor="azul"] { cursor: url("/cursors/blue-crystal/arrow.svg") 1 1, auto !important; }
   html[data-cursor="rosa"] *, html[data-cursor="rosa"] { cursor: url("/cursors/rose-crystal/arrow.svg") 1 1, auto !important; }
-  html[data-cursor="azul"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  html[data-cursor="azul"] textarea { cursor: text !important; }
-  html[data-cursor="rosa"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  html[data-cursor="rosa"] textarea { cursor: text !important; }
+  html:is([data-cursor="azul"], [data-cursor="rosa"]) :is(
+    input:not([type]), input[type="text"], input[type="search"], input[type="email"],
+    input[type="url"], input[type="tel"], input[type="number"], input[type="password"],
+    textarea, [contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"]
+  ):read-write { cursor: url("/cursors/lapis-cursor.svg") 6 6, text !important; }
   html[data-cursor="azul"] a, html[data-cursor="azul"] button, html[data-cursor="azul"] select,
   html[data-cursor="azul"] label, html[data-cursor="azul"] summary, html[data-cursor="azul"] [role="button"],
   html[data-cursor="azul"] [aria-pressed], html[data-cursor="azul"] [role="switch"],
