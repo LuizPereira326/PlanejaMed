@@ -427,7 +427,10 @@ function guideActivity(message: UIMessage, streaming: boolean) {
   if (!activity && !reading) return null
   // O histórico pode incluir a abertura na própria frase do modelo.
   const action = activity.replace(/^Acessando o terminal(?: e\b)?\s*/i,'').trim()
-  return { activity: action ? 'Acessando o terminal e ' + action.charAt(0).toLocaleLowerCase('pt-BR') + action.slice(1) : '', reading }
+  const phrase = action.charAt(0).toLocaleLowerCase('pt-BR') + action.slice(1)
+  const connector = /^\p{L}+(?:ando|endo|indo|pondo)\b/iu.test(phrase) ? ' e '
+    : /^\p{L}+(?:ar|er|ir|or)\b/iu.test(phrase) ? ' para ' : ' · '
+  return { activity: phrase ? 'Acessando o terminal' + connector + phrase : '', reading }
 }
 
 function GuideActivity({activity}: {activity: NonNullable<ReturnType<typeof guideActivity>>}) {
