@@ -79,3 +79,46 @@
 .pm-rows label,.pm-rows>div{grid-template-columns:18px minmax(0,1fr);gap:4px 9px;font-size:13px}
 .pm-rows strong,.pm-rows input{grid-column:2;text-align:left}
 }
+
+/* Acesso à conta */
+.pm-cloud:has(input[name="password"]){
+  --mentor-orbit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23def4eb'/%3E%3Cellipse cx='32' cy='32' rx='39' ry='15' transform='rotate(-43 32 32)' fill='none' stroke='%23096b55' stroke-width='1.4'/%3E%3Cpath fill='%23096b55' d='M32 16Q33 30 46 32Q33 34 32 48Q31 34 18 32Q31 30 32 16'/%3E%3C/svg%3E");
+  --paper:#faf7ef; --ink:#171b30; --mint:#d7f0e9; --violet:#7451d8; --field:#fffefa;
+  width:min(432px,calc(100vw - 36px)); padding:0;
+  background:var(--paper); color:var(--ink); border:1.5px solid var(--ink);
+  border-radius:18px; box-shadow:5px 6px 0 var(--ink),0 22px 70px #171b3026;
+  font-family:Inter,system-ui,sans-serif;
+}
+body:has(.study-shell[data-theme="dark"]) .pm-cloud:has(input[name="password"]){
+  --paper:#20232c; --ink:#f1eee7; --mint:#304c48; --violet:#a58bf4; --field:#171a23; color-scheme:dark;
+}
+.pm-cloud:has(input[name="password"])::backdrop{background:#171b304d;backdrop-filter:blur(5px)}
+.pm-cloud:has(input[name="password"]) .pm-cloud-head{
+  padding:16px 22px;border-bottom:1px solid var(--ink);color:inherit;
+}
+.pm-cloud:has(input[name="password"]) .pm-cloud-head strong{
+  display:flex;align-items:center;gap:9px;font-size:17px;letter-spacing:-.04em;font-weight:750;
+}
+.pm-cloud:has(input[name="password"]) .pm-cloud-head strong::before{
+  content:"";width:37px;height:37px;background:var(--mentor-orbit) center/contain no-repeat;
+}
+.pm-cloud:has(input[name="password"]) button{color:var(--ink)}
+.pm-cloud:has(input[name="password"]) .pm-cloud-head button{padding:8px;display:grid;place-items:center}
+.pm-cloud:has(input[name="password"]) button:hover{background:var(--mint)}
+.pm-cloud:has(input[name="password"]) h2{margin:23px 7% 19px;font:700 29px/1.2 Georgia,serif;letter-spacing:-.035em;color:inherit}
+.pm-cloud:has(input[name="password"]) form{gap:16px;padding:0 7% 23px}
+.pm-cloud:has(input[name="password"]) input{
+  box-sizing:border-box;min-width:0;margin-top:6px;background:var(--field);color:inherit;border:1px solid var(--ink);height:46px;padding:0 13px;
+}
+.pm-cloud:has(input[name="password"]) input:autofill{
+  box-shadow:inset 0 0 0 60px var(--field);-webkit-text-fill-color:var(--ink);
+}
+.pm-cloud:has(input[name="password"]) :is(input,button):focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+.pm-cloud:has(input[name="password"]) form button.primary{
+  margin:6px 4px 2px 0;min-height:46px;background:var(--mint);font-weight:700;
+  border:1.5px solid var(--ink);box-shadow:3px 4px 0 var(--violet);
+}
+.pm-cloud:has(input[name="password"]) form button.primary:hover{filter:brightness(.97)}
+.pm-cloud:has(input[name="password"]) form button.primary:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--violet)}
+.pm-cloud:has(input[name="password"]) form button:not(.primary){border:0;justify-self:center;font-size:13px;padding:8px 14px}
+.pm-cloud:has(input[name="password"]) p[role=status]{margin:0;padding:10px 13px;background:var(--mint);color:inherit;border-radius:9px;font-size:13px}
