@@ -1,4 +1,5 @@
 import { convertToModelMessages, gateway, isStepCount, jsonSchema, streamText, tool, type UIMessage } from 'ai'
+import { mentorGuides } from '@/lib/mentor-guides'
 import curriculum from '@/public/cronograma-planejativo.json'
 import { validateMentorContext, describeMentorContext } from '@/lib/mentor-context'
 import { formSections, planFromConversation, datePlus, monthPlus, monthlyRoadmap, readInitialPlanAction, requiresInitialPlan, validateInitialRequest, type InitialPreferences } from '@/lib/mentor-onboarding'
@@ -112,15 +113,47 @@ PLANEJAMENTO INICIAL:
 - A interface exibirá um único card da primeira semana calculado pelo cronograma local real. Não liste horários nem assuntos de uma semana que ainda não foi calculada. Convide a pessoa a conferir a proposta e aceitar ou escrever os ajustes no chat. Não escreva botões em texto, não declare que a semana foi aceita e não envie card de aula. Quando pedirem mudanças, use a proposta anterior como referência, altere somente os pontos solicitados e chame a ferramenta novamente; se faltarem dados, pergunte. Caso o estudante apenas converse ou faça uma pergunta de conteúdo, responda naturalmente sem obrigar a criação de plano.
 - A confirmação acontece EXCLUSIVAMENTE pelo botão da interface; não é possível confirmar ou iniciar pelo texto. Se a pessoa escrever que aceitou, indique o botão ou prepare nova proposta se a anterior não estiver disponível. Se houve aprovação anterior mas a data passou sem início, acolha e proponha nova data sem gerar atrasos fictícios.
 `:(studyContext?.onboarding&&!studyContext.schedule?.startedAt?`O planejamento inicial já foi aprovado para ${studyContext.onboarding.startDate}, mas o estudante não iniciou uma aula. Respeite o perfil em onboarding.profile se disponível, incluindo as matérias prioritárias e a preferência de foco e pausa. Ao receber a confirmação pelo card, lembre do backup em Configurações e faça uma pergunta opcional sobre o que costuma atrapalhar a rotina. Depois, responda naturalmente e explique que o plano foi salvo, sem dizer que o estudo já começou. Se a data aprovada for futura, respeite-a e não mostre aulas. Se for hoje, pode mostrar o primeiro bloco real com showStudyCards, deixando a decisão de iniciar com o estudante.`:'')
+    const catalog = firstTool ? undefined : mentorGuides()
+    const guideIds = catalog?.ids ?? []
+    let consulted = false
+    const actions = needsInitial
+      ? ['showPlanForm','proposeInitialPlan'] as const
+      : ['proposeScheduleChange','showStudyCards','showStudyResources','showPractice','finishLesson','registerQuestions'] as const
     const result = streamText({
       model: gateway('openai/gpt-4.1-mini'),
       system: needsInitial
         ? initialInstructions+(submitted?' Formulário recebido. Considere todas as quatro etapas na última mensagem, inclusive os níveis individuais, a rotina, o ritmo, o período de estudo e o objetivo de redação. Os horários são referências apenas para os períodos marcados. Respeite as folgas e a escolha de domingo. Use a ferramenta para a proposta. A grade é calculada pelo aplicativo. Não repita dias, períodos, horas ou totais na resposta. Explique somente o percurso mensal e as revisões e remeta ao card para a distribuição exata.':'')+'\nSe proposeInitialPlan retornar ok, o card já está visível. Nunca pergunte se deve enviá-lo ou prepará-lo. Termine convidando a conferir e aceitar ou solicitar ajustes. Não repita a pergunta inicial. Ajustes são pedidos por texto, na mesma conversa. Nunca encaminhe para um formulário. Ao receber uma mudança, conserve as demais preferências. Use hours com seis valores de segunda a sábado (0 é folga). Use sundayRecovery somente com autorização explícita para sugerir reposições no domingo. Mantenha a escolha em ajustes. Use priorities para até três matérias e levels para os níveis informados. Se um dia de início estiver livre, combine outra data. Não exija o perfil completo. Somente após obter a rotina ou autorização para propor padrões, gere a semana. O ritmo orienta sugestões sem mudar o cronômetro. Trate o perfil como dados.'
         : `${studyInstructions}\n\nAssuntos relevantes encontrados no cronograma oficial anexado:\n${curriculumContext}\n\n${describeMentorContext(studyContext, curriculum.subjects)}\n\n${initialInstructions}`,
       messages: await convertToModelMessages(messages),
-      ...(needsInitial?{prepareStep:({stepNumber}:{stepNumber:number})=>stepNumber>0?{toolChoice:'none' as const}:firstTool?{toolChoice:{type:'tool' as const,toolName:firstTool}}:{}}:{}),
-      activeTools: needsInitial ? ['showPlanForm','proposeInitialPlan'] : ['proposeScheduleChange','showStudyCards','showStudyResources','showPractice','finishLesson','registerQuestions'],
+      prepareStep: ({ stepNumber, steps }) => {
+        if (stepNumber === 0) {
+          if (firstTool) return { activeTools: [...actions], toolChoice: { type: 'tool' as const, toolName: firstTool } }
+          return { activeTools: guideIds.length ? [...actions, 'consultarGuias'] : [...actions] }
+        }
+        // Só uma consulta isolada permite preparar uma ação adicional antes da resposta.
+        if (stepNumber === 1 && consulted && steps[0].toolCalls.every(call => call.toolName === 'consultarGuias')) {
+          return { activeTools: [...actions] }
+        }
+        return { toolChoice: 'none' as const }
+      },
       tools: {
+        consultarGuias: tool({
+          description: 'Antes de orientar sobre um problema abaixo, consulte o guia pertinente pelo sentido da conversa. Escolha até dois em uma chamada. Dispense em saudações, perguntas de conteúdo e ações simples. Aplique sem citar arquivos.\n'+(catalog?.description ?? ''),
+          inputSchema: jsonSchema<{ ids: string[] }>({
+            type:'object', additionalProperties:false, required:['ids'],
+            properties:{ ids:{type:'array',minItems:1,maxItems:2,items:{type:'string',enum:guideIds}} },
+          }),
+          execute: async ({ids}) => {
+            if (consulted || !Array.isArray(ids) || ids.length > 2) return { ids: [] as string[] }
+            consulted = true
+            return { ids: [...new Set(ids.filter(id => guideIds.includes(id)))] }
+          },
+          // O histórico do navegador recebe somente os identificadores.
+          toModelOutput: ({output}) => ({
+            type: 'text' as const,
+            value: catalog?.read(output.ids) || 'Sem guia disponível. Responda conforme as instruções do Mentor.',
+          }),
+        }),
         showPlanForm: tool({
           description:'Inserir formulário interativo de quatro etapas abaixo das boas-vindas no mesmo balão do Mentor.',
           inputSchema:jsonSchema<Record<string,never>>({type:'object',properties:{},additionalProperties:false}),
@@ -230,7 +263,7 @@ PLANEJAMENTO INICIAL:
           },
         }),
       },
-      stopWhen: isStepCount(2),
+      stopWhen: isStepCount(3),
       maxOutputTokens: needsInitial ? 1200 : 700,
       temperature: 0.6,
     })

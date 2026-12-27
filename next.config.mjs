@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingIncludes: { '/api/mentor/chat': ['./mentor/guias/*.md'] },
   async headers() {
     return [
       {
