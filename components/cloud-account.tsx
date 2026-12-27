@@ -4,6 +4,7 @@ import {createClient,type Session} from '@supabase/supabase-js'
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react'
 import {databaseFor,prefixFor,scopedStorage} from '@/lib/study-cache'
 import {studyCloud,type SyncState} from '@/lib/study-cloud'
+import { Activity, Layers, ListChecks, LogOut, X, GraduationCap } from 'lucide-react'
 import './cloud-account.css'
 
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -16,6 +17,55 @@ const messages:Record<SyncState,string>={
   busy:'Sincronizando…',waiting:'Salvando…',error:'Não foi possível sincronizar. A cópia local foi preservada. Confira a conexão e o espaço disponível.',
   newer:'Há uma versão mais recente na nuvem.',
   conflict:'Este aparelho e a nuvem têm alterações diferentes. Escolha a versão que deseja manter para esta conta.',
+}
+
+function profileStats(storage:Storage,email:string){
+  function read(key:string){
+    try{return JSON.parse(storage.getItem('planejamed.'+key)||'null')}catch{return null}
+  }
+  const rows=(key:string)=>{const data=read(key);return Array.isArray(data)?data:[]}
+  const name=String(read('settings')?.name||'').trim()||email.split('@')[0]||'Estudante'
+  const parts=name.split(/\s+/)
+  const initials=(parts[0][0]+(parts.length>1?parts[parts.length-1][0]:'')).toUpperCase()
+  const sessions=rows('sessions')
+  const days=Array.from({length:7},(_,i)=>{
+    const date=new Date()
+    date.setDate(date.getDate()-6+i)
+    const key=date.toLocaleDateString('sv-SE')
+    const seconds=sessions.reduce((sum,row)=>row?.date===key?sum+Math.max(0,Number(row.seconds)||0):sum,0)
+    return {key,seconds,label:date.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}
+  })
+  const total=days.reduce((sum,d)=>sum+d.seconds,0)
+  const peak=Math.max(60,...days.map(d=>d.seconds))
+  const questions=rows('questions').reduce((sum,row)=>sum+(Number(row?.count)||0),0)
+  return {days,peak,total,name,initials,questions,cards:rows('flashcards').length}
+}
+function duration(seconds:number){
+  if(seconds<60)return seconds?Math.floor(seconds)+' s':'0 min'
+  return (seconds>=3600?Math.floor(seconds/3600)+' h ':'')+Math.floor(seconds%3600/60)+' min'
+}
+function ProfileOverview({email}:{email:string}){
+  const data=profileStats(window.pmCache,email)
+  return <div className="pm-overview">
+    <section className="pm-person">
+      <div className="pm-monogram">{data.initials}</div>
+      <h2>{data.name}</h2><span>{email}</span>
+      <small><GraduationCap size={16}/> ENEM · Medicina</small>
+    </section>
+    <div className="pm-activity">
+      <section className="pm-week">
+        <header><Activity size={17}/> Estudo nos últimos 7 dias</header>
+        <strong>{duration(data.total)}</strong>
+        <div className="pm-bars">{data.days.map(day=><div key={day.key} title={day.label+' · '+duration(day.seconds)} aria-label={day.label+' '+duration(day.seconds)}>
+          <span><i style={{height:day.seconds?Math.max(4,day.seconds/data.peak*100)+'%':'0'}}/></span>{day.label}
+        </div>)}</div>
+      </section>
+      <div className="pm-totals">
+        <div><ListChecks size={18}/><strong>{data.questions.toLocaleString('pt-BR')}</strong>Questões resolvidas</div>
+        <div><Layers size={18}/><strong>{data.cards.toLocaleString('pt-BR')}</strong>Flashcards</div>
+      </div>
+    </div>
+  </div>
 }
 
 export default function CloudAccount({children}:{children:ReactNode}){
@@ -150,25 +200,26 @@ export default function CloudAccount({children}:{children:ReactNode}){
   return <>
     {!ready&&!open&&slow&&<p role="status" style={{textAlign:'center',padding:32}}>Abrindo seus estudos…</p>}
     {ready&&children}
-    <dialog ref={modal} className="pm-cloud" onCancel={()=>setOpen(false)}>
-      <div className="pm-cloud-head"><strong>PlanejaMed</strong><button aria-label="Fechar" onClick={()=>setOpen(false)}>×</button></div>
-      {session?<><h2>Minha conta</h2><p>{session.user.email}</p><p role="status">{messages[state]}</p>
+    <dialog ref={modal} aria-label={session?'Meu perfil':'Acesso ao PlanejaMed'} className={session?'pm-cloud pm-profile':'pm-cloud'} onCancel={()=>setOpen(false)}>
+      <div className="pm-cloud-head"><strong>{session?'Meu perfil':'PlanejaMed'}</strong><button aria-label="Fechar" onClick={()=>setOpen(false)}><X size={19}/></button></div>
+      {session?<>{open&&<ProfileOverview email={session.user.email||''}/>}
+        {['offline','error','conflict','newer'].includes(state)&&<p role="status">{messages[state]}</p>}
         <fieldset disabled={pending}>
           {state==='conflict'?<>
             <button className="primary" onClick={()=>choose(true)}>Manter este aparelho</button>
             <button onClick={()=>choose(false)}>Manter a versão da nuvem</button>
           </>:state==='newer'?<button className="primary" onClick={()=>location.reload()}>Atualizar dados</button>:
-          <button className="primary" onClick={()=>run.current(true)}>Sincronizar agora</button>}
-          <button onClick={async()=>{
+          null}
+          <button className="pm-signout" onClick={async()=>{
             await run.current(false)
             const result=await client?.auth.signOut({scope:'local'})
             if(result?.error){setNotice('Não foi possível sair. Tente novamente.');return}
             location.reload()
-          }}>Sair da conta</button>
+          }}><LogOut size={16}/>Sair da conta</button>
           {notice&&<p role="status">{notice}</p>}
         </fieldset></>:<>
         <h2>{register?'Criar conta':'Entrar no PlanejaMed'}</h2>
-        <p>Sincronize seus estudos entre aparelhos.</p>
+        
         <form onSubmit={auth}>
           <label>E-mail<input type="email" name="email" autoComplete="email" required/></label>
           <label>Senha<input type="password" name="password" autoComplete={register?'new-password':'current-password'} minLength={register?8:1} placeholder={register?'Pelo menos 8 caracteres':''} required/></label>
