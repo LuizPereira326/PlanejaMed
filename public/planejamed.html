@@ -1602,6 +1602,11 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
 
 
 /* Library navigation: independent discipline and unit rails. */
+.lib-filter-trigger { text-align:left; color:var(--text); }
+.lib-filter-list { position:fixed; z-index:1100; padding:4px; overflow-y:auto; overscroll-behavior:contain; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 24px #10203022; font-size:13px; }
+.lib-filter-item { padding:7px 9px; border-radius:6px; cursor:pointer; }
+.lib-filter-item[aria-selected="true"] { color:var(--accent); font-weight:600; }
+.lib-filter-item.active { background:var(--accent-soft); }
 .lib-browser { min-width:0; overflow:hidden; }
 .lib-switcher { display:flex; align-items:center; gap:8px; padding:12px 16px; min-width:0; }
 .lib-switcher-main { flex:1; min-width:0; }
@@ -4078,6 +4083,85 @@ function PanelHeading({ path, title, titleId, description, meta, children }) {
   </header>`;
 }
 
+// A lista nativa usa o cursor do sistema. No toque, mantemos o seletor do dispositivo.
+function LibraryDiscFilter({ value, onChange, cursor }) {
+  const trigger = useRef(null);
+  const list = useRef(null);
+  const search = useRef({ text:'', time:0 });
+  const [active, setActive] = useState(null);
+  const labels = ['Todas as disciplinas', ...DISC];
+  const selected = value ? DISC.indexOf(value) + 1 : 0;
+  const custom = cursor !== 'system' && matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const opened = custom && active !== null;
+  const close = () => setActive(null);
+  const choose = index => {
+    onChange(index ? DISC[index - 1] : null);
+    close();
+    trigger.current.focus({ preventScroll:true });
+  };
+  React.useLayoutEffect(() => {
+    if (!opened) return;
+    const menu = list.current;
+    const position = () => {
+      const box = trigger.current.getBoundingClientRect();
+      const below = innerHeight - box.bottom - 12;
+      const above = box.top - 12;
+      const up = below < Math.min(400, menu.scrollHeight) && above > below;
+      Object.assign(menu.style, {
+        left:box.left+'px', width:box.width+'px', maxHeight:Math.min(400, up ? above : below)+'px',
+        top:up ? 'auto' : box.bottom+4+'px', bottom:up ? innerHeight-box.top+4+'px' : 'auto'
+      });
+    };
+    const outside = e => {
+      if (!menu.contains(e.target) && !trigger.current.contains(e.target)) close();
+    };
+    position();
+    document.addEventListener('pointerdown', outside, true);
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+    };
+  }, [opened]);
+  React.useLayoutEffect(() => {
+    if (opened) list.current.children[active]?.scrollIntoView({ block:'nearest' });
+  }, [opened, active]);
+  if (!custom) return html`<${DiscSelect} value=${value} onChange=${onChange} allowAll=${true}/>`;
+  const keyDown = e => {
+    const key = e.key;
+    if (key === 'Tab') { close(); return; }
+    if (key === 'Escape') close();
+    else if (key === 'Enter' || key === ' ') opened ? choose(active) : setActive(selected);
+    else if (key === 'Home') setActive(0);
+    else if (key === 'End') setActive(DISC.length);
+    else if (key === 'ArrowUp' || key === 'ArrowDown') {
+      const next = (active ?? selected) + (key === 'ArrowUp' ? -1 : 1);
+      setActive(Math.max(0, Math.min(DISC.length, next)));
+    } else if (key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      const now = Date.now();
+      const text = (now-search.current.time < 700 ? search.current.text : '') + key.toLowerCase();
+      search.current = { text, time:now };
+      const index = labels.findIndex(label => label.toLowerCase().startsWith(text));
+      if (index >= 0) setActive(index);
+    } else return;
+    e.preventDefault();
+  };
+  return html`<div>
+    <button type="button" class="select lib-filter-trigger" ref=${trigger} role="combobox"
+      aria-label="Disciplina" aria-expanded=${opened} aria-controls=${opened ? 'lib-disc-list' : undefined}
+      aria-activedescendant=${opened ? 'lib-disc-'+active : undefined}
+      onBlur=${close} onKeyDown=${keyDown} onClick=${() => setActive(opened ? null : selected)}>${labels[selected]}</button>
+    ${opened && ReactDOM.createPortal(html`<div class="lib-filter-list" id="lib-disc-list" ref=${list}
+      role="listbox" aria-label="Disciplinas" onMouseDown=${e => e.preventDefault()}>
+      ${labels.map((label,i) => html`<div key=${label} id=${'lib-disc-'+i} role="option"
+        class=${'lib-filter-item'+(active === i ? ' active' : '')} aria-selected=${selected === i}
+        onMouseMove=${() => setActive(i)} onClick=${() => choose(i)}>${label}</div>`)}
+    </div>`, document.body)}
+  </div>`;
+}
+
 function Biblioteca({ navigate }) {
   const s = useStore();
   const [q, setQ] = useState('');
@@ -4119,7 +4203,7 @@ function Biblioteca({ navigate }) {
         <input class="input" placeholder="Pesquisar assunto pelo nome…" value=${q} onInput=${e => setQ(e.target.value)} />
       </div>
       <div style=${{ width: '230px' }}>
-        <${DiscSelect} value=${discF} onChange=${v => { setDiscF(v); if (v) setActiveDisc(v); }} allowAll=${true}/>
+        <${LibraryDiscFilter} cursor=${s.settings.cursor} value=${discF} onChange=${v => { setDiscF(v); if (v) setActiveDisc(v); }}/>
       </div>
       <div class="tabs">
         ${[['', 'Todos'], ['nao_iniciado', 'Não iniciados'], ['em_andamento', 'Em andamento'], ['concluido', 'Concluídos']].map(([v, l]) =>
