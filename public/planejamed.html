@@ -3174,6 +3174,7 @@ const subjectVocabulary = {
   'Modelos atômicos': 'dalton thomson rutherford bohr',
   'Movimento uniforme': 'mru',
   'Movimento variado': 'mruv muv aceleração',
+  'Lei da Gravitação Universal': 'gravidade gravitacional órbita atração gravitacional',
   'Leis de Newton': 'inércia ação reação força resultante',
   'Ácidos nucleicos': 'DNA RNA nucleotídeos',
   'Introdução à citologia e Modelos celulares': 'célula procarionte eucarionte',
@@ -3236,7 +3237,7 @@ function buildSubjectClassifier(discipline, cards) {
   const weight = term => Math.log(1 + candidates.length / owners.get(term).size) ** 2;
   const norm = terms => Math.sqrt([...terms].reduce((sum,t) => sum+weight(t),0));
   for (const sample of samples) sample.norm = norm(sample.terms);
-  return card => {
+  return (card, shortlist=false) => {
     const match = text => {
       const terms = subjectQuery(text,discipline);
       for (const word of [...terms].slice(0,60)) {
@@ -3254,26 +3255,41 @@ function buildSubjectClassifier(discipline, cards) {
     const question = match(card.front);
     const words = new Set([...question, ...match(card.back)]);
     const known = [...words].filter(t => owners.has(t));
-    if (!known.length) return null;
+    if (!known.length) return shortlist ? [] : null;
     const length = norm(known);
     const scores = new Map();
     for (const sample of samples) {
       const hits = known.filter(t => sample.terms.has(t));
       if (!hits.length) continue;
       const distinct = hits.some(t => owners.get(t).size === 1);
-      if (hits.length === 1 && (sample.example || (!distinct && sample.terms.size > 1))) continue;
+      if (!shortlist && hits.length === 1 && (sample.example || (!distinct && sample.terms.size > 1))) continue;
       const similarity = norm(hits) ** 2 / (length * sample.norm);
       const score = hits.length === 1 && distinct && !sample.example ? Math.max(similarity,.58) : similarity;
       const relevance = hits.some(t => question.has(t)) ? 1.15 : 1;
       scores.set(sample.id,Math.max(scores.get(sample.id)||0,score * relevance));
     }
-    const [best, second] = [...scores.entries()].sort((a,b) => b[1]-a[1]);
+    const ranked = [...scores.entries()].sort((a,b) => b[1]-a[1]);
+    if (shortlist) return ranked.slice(0,6).map(([id]) => id);
+    const [best, second] = ranked;
     if (!best || best[1] < .4 || best[1] - (second?.[1] || 0) < .12) return null;
     return best[0];
   };
 }
 // O índice fica em memória e é reutilizado enquanto a coleção não mudar.
 const flashcardIndex = new WeakMap();
+function flashcardScope(draft) {
+  return draft.pinnedDiscipline || (!draft.autoSubject && !draft.topic ? draft.discipline : '') || '';
+}
+function flashcardClassifier(scope,cards) {
+  let indexes = flashcardIndex.get(cards);
+  if (!indexes) { indexes = new Map(); flashcardIndex.set(cards,indexes); }
+  let classify = indexes.get(scope);
+  if (!classify) {
+    classify = buildSubjectClassifier(scope, cards);
+    indexes.set(scope, classify);
+  }
+  return classify;
+}
 function inferFlashcardFields(draft, cards) {
   if (draft.subjectId && !draft.autoSubject) return draft;
   const front = (draft.front || draft.topic || '').trim();
@@ -3282,38 +3298,105 @@ function inferFlashcardFields(draft, cards) {
   if (front || back) {
     // No modo manual, uma disciplina escolhida limita a busca. No tema livre,
     // uma correção feita após digitar também tem prioridade sobre a inferência.
-    const scope = draft.pinnedDiscipline || (!draft.autoSubject && !draft.topic ? draft.discipline : '') || '';
-    let indexes = flashcardIndex.get(cards);
-    if (!indexes) { indexes = new Map(); flashcardIndex.set(cards,indexes); }
-    let classify = indexes.get(scope);
-    if (!classify) {
-      classify = buildSubjectClassifier(scope, cards);
-      indexes.set(scope, classify);
-    }
-    subject = SUBJECT_BY_ID[classify({front, back})];
+    const scope = flashcardScope(draft);
+    subject = SUBJECT_BY_ID[flashcardClassifier(scope,cards)({front,back})];
     if (!subject && !scope && draft.discipline && !draft.autoSubject) {
-      if (!indexes.has(draft.discipline)) indexes.set(draft.discipline,buildSubjectClassifier(draft.discipline,cards));
-      subject = SUBJECT_BY_ID[indexes.get(draft.discipline)({front,back})];
+      subject = SUBJECT_BY_ID[flashcardClassifier(draft.discipline,cards)({front,back})];
     }
   }
+  return applyFlashcardSubject(draft,subject);
+}
+function applyFlashcardSubject(draft,subject) {
   const subjectId = subject?.id || '';
   if (draft.subjectId === subjectId) return draft;
   return { ...draft, discipline:subject?.discipline || draft.pinnedDiscipline || draft.initialDiscipline || '', subjectId, autoSubject:!!subject, initialDiscipline:draft.autoSubject ? draft.initialDiscipline : draft.discipline };
 }
 
+const suggestionCache = new Map();
+function flashcardQuery(draft, cards) {
+  if (draft.subjectId && !draft.autoSubject) return null;
+  const front = (draft.topic || draft.front || '').trim().replace(/\s+/g,' ');
+  const back = (draft.back || '').trim().replace(/\s+/g,' ');
+  const text = [front.slice(0,back ? 200 : 320),back].filter(Boolean).join('\n').slice(0,320);
+  if (text.length < 3 || !subjectQuery(text,'').size) return null;
+  const scope = flashcardScope(draft);
+  const ids = flashcardClassifier(scope,cards)({front:text,back:''},true);
+  return {text,scope,ids};
+}
+
+function decodeSuggestion(data, query, cards) {
+  if (data.subjectId === null) return null;
+  if (query.ids.includes(data.subjectId)) return SUBJECT_BY_ID[data.subjectId];
+  if (DISC.includes(data.discipline) && (!query.scope || query.scope === data.discipline) && typeof data.term === 'string') {
+    const id = flashcardClassifier(data.discipline,cards)({front:data.term,back:''});
+    return SUBJECT_BY_ID[id] || null;
+  }
+  throw new Error('Sugestão inválida');
+}
+
+async function suggestFlashcard(draft,cards,controller) {
+  const query = flashcardQuery(draft,cards);
+  if (!query) return inferFlashcardFields(draft,cards);
+  const key = JSON.stringify(query);
+  if (suggestionCache.has(key)) return applyFlashcardSubject(draft,suggestionCache.get(key));
+  const timeout = setTimeout(() => controller.abort(),6500);
+  try {
+    const response = await fetch('/api/mentor/classify-flashcard',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:key,signal:controller.signal
+    });
+    if (!response.ok) throw new Error('Mentor indisponível');
+    const subject = decodeSuggestion(await response.json(),query,cards);
+    if (suggestionCache.size >= 80) suggestionCache.delete(suggestionCache.keys().next().value);
+    suggestionCache.set(key,subject);
+    return applyFlashcardSubject(draft,subject);
+  } catch {
+    return inferFlashcardFields(draft,cards);
+  } finally { clearTimeout(timeout); }
+}
+
 function useFlashcardSuggestion(draft, setDraft, enabled) {
   const lastResult = useRef(null);
+  const pending = useRef(null);
+  const submitting = useRef(false);
+  // Gerar ou salvar durante a consulta deve aproveitar a mesma resposta.
+  const resolve = () => {
+    if (lastResult.current === draft) return Promise.resolve(draft);
+    if (pending.current?.draft === draft) return pending.current.promise;
+    const controller = new AbortController();
+    const promise = suggestFlashcard(draft,getState().flashcards,controller);
+    pending.current = {draft,controller,promise};
+    return promise;
+  };
   useEffect(() => {
-    if (lastResult.current === draft) return;
-    if (!enabled || (!draft.autoSubject && draft.subjectId)) return;
+    if (lastResult.current === draft || !enabled || (!draft.autoSubject && draft.subjectId)) return;
     if (!draft.autoSubject && !draft.front && !draft.back && !draft.topic) return;
-    const timer = setTimeout(() => {
-      const next = inferFlashcardFields(draft, getState().flashcards);
+    let active = true;
+    const timer = setTimeout(async () => {
+      const next = await resolve();
+      if (!active || submitting.current) return;
       lastResult.current = next;
       if (next !== draft) setDraft(current => current === draft ? next : current);
     }, 2000);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      if (pending.current?.draft === draft) {
+        pending.current.controller.abort();
+        pending.current = null;
+      }
+    };
   }, [draft, setDraft, enabled]);
+  return async () => {
+    if (submitting.current) return null;
+    submitting.current = true;
+    try {
+      const next = await resolve();
+      if (lastResult.current !== draft && pending.current?.draft !== draft) return null;
+      lastResult.current = next;
+      if (next !== draft) setDraft(current => current === draft ? next : current);
+      return next;
+    } finally { submitting.current = false; }
+  };
 }
 
 function classifySavedFlashcards(records) {
@@ -5340,14 +5423,14 @@ function Flashcards() {
   const [generationStatus,setGenerationStatus]=useState('');
   const busy=generating||saving;
   const [collectionOpen, setCollectionOpen] = useState(false);
-  useFlashcardSuggestion(form, setForm, !collectionOpen && creationMode === 'manual');
-  useFlashcardSuggestion(generation, setGeneration, !collectionOpen && creationMode !== 'manual' && !busy && !generated);
+  const resolveManual = useFlashcardSuggestion(form, setForm, !collectionOpen && creationMode === 'manual');
+  const resolveGeneration = useFlashcardSuggestion(generation, setGeneration, !collectionOpen && creationMode !== 'manual' && !busy && !generated);
   const changeMode=mode=>{if(busy)return;setCreationMode(mode);setGenerated(null);setGenerationError('');};
   const generate = async e => {
     e.preventDefault();
     if (busy) return;
-    const resolved = inferFlashcardFields(generation, s.flashcards);
-    if (resolved !== generation) setGeneration(resolved);
+    const resolved = await resolveGeneration();
+    if (!resolved) return;
     const {request,error}=flashcardGenerationRequest(resolved,creationMode==='visual'?'visual':'text');
     if(error){setGenerationError(error);return;}
     setGenerated(null);setGenerationError('');setGenerating(true);setGenerationStatus('O Mentor está preparando o conteúdo.');
@@ -5400,10 +5483,11 @@ function Flashcards() {
   const dueIdx = 0;
   const card = due[dueIdx];
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!form.front.trim() || !form.back.trim()) return toast('Preencha pergunta e resposta.');
-    const resolved = inferFlashcardFields(form, s.flashcards);
+    const resolved = await resolveManual();
+    if (!resolved) return;
     if (!resolved.discipline) return toast('Selecione a disciplina.');
     if (!addCard(form.front.trim(), form.back.trim(), resolved.discipline, resolved.subjectId || null, resolved.autoSubject)) return toast('Não foi possível confirmar o salvamento.');
     toast('Flashcard criado.');
