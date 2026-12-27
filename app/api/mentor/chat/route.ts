@@ -116,6 +116,7 @@ PLANEJAMENTO INICIAL:
     const catalog = firstTool ? undefined : mentorGuides()
     const guideIds = catalog?.ids ?? []
     let consulted = false
+    let guideText = ''
     const actions = needsInitial
       ? ['showPlanForm','proposeInitialPlan'] as const
       : ['proposeScheduleChange','showStudyCards','showStudyResources','showPractice','finishLesson','registerQuestions'] as const
@@ -144,14 +145,16 @@ PLANEJAMENTO INICIAL:
             properties:{ ids:{type:'array',minItems:1,maxItems:2,items:{type:'string',enum:guideIds}} },
           }),
           execute: async ({ids}) => {
-            if (consulted || !Array.isArray(ids) || ids.length > 2) return { ids: [] as string[] }
+            if (consulted || !Array.isArray(ids) || ids.length > 2) return { files: [] as string[] }
             consulted = true
-            return { ids: [...new Set(ids.filter(id => guideIds.includes(id)))] }
+            const files: string[] = []
+            guideText = catalog?.read(ids, name => files.push(name)) ?? ''
+            return { files }
           },
-          // O histórico do navegador recebe somente os identificadores.
+          // O texto fica nesta requisição. O chat recebe só os nomes realmente lidos.
           toModelOutput: ({output}) => ({
             type: 'text' as const,
-            value: catalog?.read(output.ids) || 'Sem guia disponível. Responda conforme as instruções do Mentor.',
+            value: (output.files.length && guideText) || 'Sem guia disponível. Responda conforme as instruções do Mentor.',
           }),
         }),
         showPlanForm: tool({

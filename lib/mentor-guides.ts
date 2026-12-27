@@ -1,5 +1,5 @@
 import { openSync, closeSync, readSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 export function indexGuides(directory: string) {
   const entries = new Map<string, { path: string; summary: string }>()
@@ -18,14 +18,17 @@ export function indexGuides(directory: string) {
   return {
     ids: Array.from(entries.keys()),
     description: Array.from(entries,([id,entry]) => id+' — '+entry.summary).join('\n'),
-    read(ids: string[]) {
+    read(ids: string[], onRead?: (name: string) => void) {
       const guides: string[] = []
       for (const id of new Set(ids)) {
         const entry = entries.get(id)
         if (!entry || guides.length === 2) continue
         try {
           const content = readFileSync(entry.path,'utf8').trim()
-          if (content) guides.push(content.slice(0,3200))
+          if (content) {
+            guides.push(content.slice(0,3200))
+            onRead?.(basename(entry.path))
+          }
         } catch { console.warn('[Mentor] Guia indisponível',id) }
       }
       return guides.join('\n\n')

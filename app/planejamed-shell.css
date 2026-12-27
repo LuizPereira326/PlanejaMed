@@ -1016,11 +1016,10 @@ html:has(.study-shell),body:has(.study-shell) { margin:0;overflow:hidden;overscr
 @media (hover:hover) and (pointer:fine) {
   html[data-cursor="azul"], html[data-cursor="azul"] * { cursor: url("/cursors/blue-crystal/arrow.svg") 1 1, auto !important; }
   html[data-cursor="rosa"], html[data-cursor="rosa"] * { cursor: url("/cursors/rose-crystal/arrow.svg") 1 1, auto !important; }
-  html:is([data-cursor="azul"], [data-cursor="rosa"]) :is(
-    input:not([type]), input[type="text"], input[type="search"], input[type="email"],
-    input[type="url"], input[type="tel"], input[type="number"], input[type="password"],
-    textarea, [contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"]
-  ):read-write { cursor: url("/cursors/lapis-cursor.svg") 6 6, text !important; }
+  html[data-cursor="azul"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html[data-cursor="azul"] textarea { cursor: text !important; }
+  html[data-cursor="rosa"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html[data-cursor="rosa"] textarea { cursor: text !important; }
   html[data-cursor="azul"] a, html[data-cursor="azul"] button, html[data-cursor="azul"] select,
   html[data-cursor="azul"] label, html[data-cursor="azul"] summary, html[data-cursor="azul"] [role="button"],
   html[data-cursor="azul"] [aria-pressed], html[data-cursor="azul"] [role="switch"],
@@ -1029,4 +1028,28 @@ html:has(.study-shell),body:has(.study-shell) { margin:0;overflow:hidden;overscr
   html[data-cursor="rosa"] label, html[data-cursor="rosa"] summary, html[data-cursor="rosa"] [role="button"],
   html[data-cursor="rosa"] [aria-pressed], html[data-cursor="rosa"] [role="switch"],
   html[data-cursor="rosa"] [role="tab"], html[data-cursor="rosa"] [onclick] { cursor: url("/cursors/rose-crystal/pointer.svg") 12 2, pointer !important; }
+}
+
+.mentor-guide {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px 9px;
+  margin:0 0 14px; font-size:13px; font-weight:500; color:var(--study-muted);
+}
+.mentor-guide svg { color:var(--study-teal); }
+.mentor-guide .guide-icon {
+  position:relative; display:grid; place-items:center; width:30px; height:30px;
+  border-radius:9px; background:var(--study-tint);
+}
+.mentor-guide code {
+  font: 12px/1.5 ui-monospace,Consolas,monospace; overflow-wrap:anywhere; min-width:0;
+  padding:2px 7px; border:1px solid var(--study-line); border-radius:6px;
+  background:var(--study-surface); color:var(--study-ink);
+}
+.mentor-guide[data-reading=true] .guide-label { color:var(--study-teal); }
+@media (prefers-reduced-motion:no-preference) {
+  .mentor-guide[data-reading=true] .guide-icon::after {
+    content:""; position:absolute; inset:7px 5px auto; height:2px;
+    background:var(--study-teal); box-shadow:0 0 5px var(--study-teal);
+    border-radius:2px; animation:guide-scan 1s ease-in-out infinite alternate;
+  }
+  @keyframes guide-scan { from { transform:translateY(0); } to { transform:translateY(14px); } }
 }

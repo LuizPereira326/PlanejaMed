@@ -6,7 +6,7 @@ import { MentorSidePanel,shortcuts,type Shortcut,type ReviewPreview } from './me
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, Settings, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
+import { FileCode2, ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, Settings, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
 import { pendingTestFrom, type PendingTest, appendLessonFollowUp, emptyHistory, restorePlannerHistory, removeConversation, upsertConversation, HISTORY_KEY, type Conversation, type MentorHistory, type SaveResult } from '@/lib/mentor-history'
 import { hasOverdueReminder, suggestOverdueRecovery, type ScheduleProposal } from '@/lib/mentor-schedule'
 import type { MentorContext, MentorLesson } from '@/lib/mentor-context'
@@ -411,6 +411,31 @@ export default function PlanejaMedApp() {
   )
 }
 
+function guideActivity(message: UIMessage, streaming: boolean) {
+  if (message.role !== 'assistant') return null
+  const index = message.parts.findIndex(part => part.type === 'tool-consultarGuias')
+  if (index < 0) return null
+  const part = message.parts[index]
+  if (part.type !== 'tool-consultarGuias') return null
+  const files = part.state === 'output-available' ? (part.output as { files?: unknown })?.files : undefined
+  const names = Array.isArray(files) ? files.filter(name => typeof name === 'string' && /^[\p{L}\d_-]{1,48}\.md$/u.test(name)).slice(0,2) : []
+  const pending = part.state === 'input-streaming' || part.state === 'input-available'
+  const reading = streaming && !message.parts.slice(index+1).some(p => p.type === 'text' && p.text.trim())
+  if (!names.length && !(reading && pending)) return null
+  return { names, reading }
+}
+
+function GuideActivity({activity}: {activity: NonNullable<ReturnType<typeof guideActivity>>}) {
+  const { names, reading } = activity
+  const label = names.length === 2 ? (reading ? 'Lendo 2 arquivos' : '2 arquivos lidos') : (reading ? 'Lendo arquivo' : 'Arquivo lido')
+  return <div className="mentor-guide" data-reading={reading} role="status" aria-atomic="true">
+    <span className="guide-icon" aria-hidden="true"><FileCode2 size={18}/></span>
+    <span className="guide-label">{label}</span>
+    {names.map(name => <code key={name}>{name}</code>)}
+    {!reading && <CheckCircle2 size={14} aria-hidden="true"/>}
+  </div>
+}
+
 type ConversationProps = {panel:Shortcut|null;togglePanel:(option:Shortcut)=>void;initialBusy:boolean;previewInitial:(p:InitialPreferences)=>Promise<InitialPlanResponse>;approveInitial:(p:InitialProposal)=>Promise<InitialPlanResponse>;updateSaveResult:(id:string,result:SaveResult)=>void; replanRequest:ReplanRequest|null;clearReplan:()=>void;saveSchedule:(proposal:ScheduleProposal)=>Promise<void>;openSchedule:()=>void;deferTest:(test:PendingTest)=>void;id:string;initial?:Conversation;context:MentorContext|null;lesson:MentorLesson|null;lessonBusy:boolean;lessonFeedback:LessonResult|null;onLessonCommand:(command:LessonCommand)=>Promise<LessonResult>;saveFinish:(action:PreparedFinish)=>Promise<LessonResult|undefined>;requestContext:()=>Promise<MentorContext|null>;onMessages:(id:string,messages:UIMessage[])=>void;onBusy:(busy:boolean)=>void;saveResults:Record<string,SaveResult>;saveQuestions:(action:PreparedQuestions)=>void;openPerformance:()=>void }
 function ScheduleProposalCard({proposal,result,context,busy,onConfirm,onOpen}:{proposal:ScheduleProposal;result?:SaveResult;context:MentorContext|null;busy:boolean;onConfirm:()=>void;onOpen:()=>void}) {
   const fmt=(d:string)=>d.split('-').reverse().join('/')
@@ -582,6 +607,7 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
     const log=messagesRef.current
     if(log && !studying) log.scrollTop=log.scrollHeight
   },[studying])
+  const activeGuide = latest && status === 'streaming' ? guideActivity(latest,true) : null
   const welcome = !messages.length && !lesson && !busy && !contextError && !error
   const starters = requiresInitialPlan(context)
     ? ['Como começamos hoje?', 'Quero montar meu primeiro cronograma', 'Como funcionam as revisões?']
@@ -607,7 +633,10 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
       {reminderResult?.state==='success' && <small className="overdue-feedback" role="status">{reminderResult.message}</small>}
     </section> : reminderResult?.state==='success' && <div className="overdue-resolved" role="status"><CheckCircle2 size={16} aria-hidden="true"/>{reminderResult.message}<button type="button" className="overdue-toggle" onClick={openSchedule}>Ver cronograma</button></div>}
     <div hidden={welcome||studying} tabIndex={0} ref={messagesRef} className="mentor-messages" role="log" aria-label="Conversa com o mentor" aria-live={busy ? 'off':'polite'}>
-      {messages.map(message => <article key={message.id} className={`chat-message ${message.role==='user'?'from-user':'from-assistant'}`}>
+      {messages.map(message => {
+        const activity = message === latest && status === 'streaming' ? activeGuide : guideActivity(message,false)
+        return <article key={message.id} className={`chat-message ${message.role==='user'?'from-user':'from-assistant'}`}>
+        {activity && <GuideActivity activity={activity}/>}
         {message.parts.some(part=>part.type==='text'&&part.text.trim()) && (
           <div className="message-bubble">
             <span className="message-author">
@@ -629,8 +658,8 @@ function MentorConversation({panel,togglePanel,initialBusy,previewInitial,approv
             {followUpChoices.map(([label,prompt])=><button key={label} type="button" className="suggestion" disabled={busy} onClick={()=>void send(prompt)}>{label}</button>)}
           </>}
         </div>}
-      </article>)}
-      {busy && <p className="thinking-indicator" role="status">{preparing && status==='ready'?'Consultando seu planejamento…':'Mentor preparando a resposta…'}</p>}
+      </article>})}
+      {busy && !activeGuide && <p className="thinking-indicator" role="status">{preparing && status==='ready'?'Consultando seu planejamento…':'Mentor preparando a resposta…'}</p>}
       {(contextError || error) && <p className="mentor-error" role="alert">{contextError || 'Não consegui responder. Verifique o AI Gateway e tente novamente.'}</p>}
     </div>
     {lesson && <div className="session-area">
