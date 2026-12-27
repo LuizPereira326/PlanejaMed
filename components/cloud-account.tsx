@@ -4,7 +4,7 @@ import {createClient,type Session} from '@supabase/supabase-js'
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react'
 import {databaseFor,prefixFor,scopedStorage} from '@/lib/study-cache'
 import {studyCloud,type SyncState} from '@/lib/study-cloud'
-import { LogOut, X, Pencil, UserRound, Mail, CalendarDays } from 'lucide-react'
+import { LogOut, X, Pencil, UserRound, Mail, CalendarDays, ArrowLeft, ShieldCheck, BadgeCheck, ContactRound, PanelLeft } from 'lucide-react'
 import './cloud-account.css'
 
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -19,7 +19,7 @@ const messages:Record<SyncState,string>={
   conflict:'Este aparelho e a nuvem têm alterações diferentes. Escolha a versão que deseja manter para esta conta.',
 }
 
-function ProfileOverview({session,onUpdate}:{session:Session;onUpdate:(next:Session)=>void}){
+function ProfileOverview({session,onUpdate,close,logout}:{close:()=>void;logout:ReactNode;session:Session;onUpdate:(next:Session)=>void}){
   const user=session.user
   const metadata=user.user_metadata
   const value=(key:string)=>typeof metadata[key]==='string'?metadata[key] as string:''
@@ -44,23 +44,48 @@ function ProfileOverview({session,onUpdate}:{session:Session;onUpdate:(next:Sess
     }catch{setFeedback('Não foi possível salvar. Tente novamente.')}
     finally{setSaving(false)}
   }
-  return <div className="pm-overview">
-    <section className="pm-person">
-      <div className="pm-monogram">{initials}</div>
-      <h2>{display}</h2><span>{user.email}</span>
-    </section>
+  const [account,setAccount]=useState(false)
+  const [compact,setCompact]=useState(false)
+  const title=account?'Conta e acesso':'Dados pessoais'
+  const PageIcon=account?ShieldCheck:UserRound
+  return <div className="pm-shell" data-compact={compact}>
+    <aside>
+      <header><button onClick={close} aria-label="Voltar"><ArrowLeft size={18}/><span>Voltar</span></button>
+        <button className="pm-fold" aria-label={compact?'Expandir menu':'Recolher menu'} onClick={()=>setCompact(!compact)}><PanelLeft size={17}/></button>
+      </header>
+      <small>Meu perfil</small>
+      <nav aria-label="Opções do perfil">
+        <button aria-label="Dados pessoais" aria-pressed={!account} onClick={()=>setAccount(false)}><UserRound size={18}/><span>Dados pessoais</span></button>
+        <button aria-label="Conta e acesso" aria-pressed={account} onClick={()=>setAccount(true)}><ShieldCheck size={18}/><span>Conta e acesso</span></button>
+      </nav>
+      <footer>{logout}</footer>
+    </aside>
+    <section className="pm-content">
+      <header><PageIcon size={17}/>{title}<button aria-label="Fechar perfil" onClick={close}><X size={18}/></button></header>
+      <div className="pm-center">
+        <h2>{title}</h2>
+        <div className="pm-person"><div aria-hidden="true">{initials}</div>
+          <div><b>{display}</b><span>{user.email}</span></div>
+        </div>
+        {account?<div className="pm-rows">
+          <div><Mail size={16}/>E-mail de acesso<strong>{user.email}</strong></div>
+          <div><BadgeCheck size={16}/>Verificação do e-mail<strong>{user.email_confirmed_at?'Confirmado':'Pendente'}</strong></div>
+          <div><CalendarDays size={16}/>Conta criada em<strong>{new Date(user.created_at).toLocaleDateString('pt-BR')}</strong></div>
+        </div>:
     <form className="pm-details" onSubmit={save}>
-      <h3>Dados pessoais</h3>
+      <div className="pm-rows">
       <label><UserRound size={16}/>Nome completo{editing?<input required maxLength={100} pattern=".*\\S.*" autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/>:<strong>{name||'Não informado'}</strong>}</label>
-      <label><Mail size={16}/>E-mail<strong>{user.email}</strong></label>
-      <label><UserRound size={16}/>Gênero{editing?<input maxLength={60} placeholder="Opcional" value={gender} onChange={e=>setGender(e.target.value)}/>:<strong>{gender||'Não informado'}</strong>}</label>
+      <label><ContactRound size={16}/>Gênero{editing?<input maxLength={60} placeholder="Opcional" value={gender} onChange={e=>setGender(e.target.value)}/>:<strong>{gender||'Não informado'}</strong>}</label>
       <label><CalendarDays size={16}/>Data de nascimento{editing?<input type="date" autoComplete="bday" max={new Date().toLocaleDateString('sv-SE')} value={birth} onChange={e=>setBirth(e.target.value)}/>:<strong>{birth?birth.split('-').reverse().join('/'):'Não informada'}</strong>}</label>
+      </div>
       {editing?<div className="pm-actions">
         <button type="button" disabled={saving} onClick={()=>{setName(value('full_name')||value('name'));setGender(value('profile_gender'));setBirth(value('profile_birth_date'));setEditing(false);setFeedback('')}}>Cancelar</button>
         <button className="primary" disabled={saving}>{saving?'Salvando…':'Salvar'}</button>
       </div>:<button type="button" className="primary" onClick={()=>{setEditing(true);setFeedback('')}}><Pencil size={15}/>Editar perfil</button>}
       {feedback&&<span role="status">{feedback}</span>}
-    </form>
+    </form>}
+      </div>
+    </section>
   </div>
 }
 
@@ -197,8 +222,8 @@ export default function CloudAccount({children}:{children:ReactNode}){
   return <>
     {!ready&&!open&&slow&&<p role="status" style={{textAlign:'center',padding:32}}>Abrindo seus estudos…</p>}
     {ready&&children}
-    <dialog ref={modal} aria-label={session?'Meu perfil':'Acesso ao PlanejaMed'} className={session?'pm-cloud pm-profile':'pm-cloud'} onCancel={()=>setOpen(false)}>
-      <div className="pm-cloud-head"><strong>{session?(maintenance?'Sincronização':'Meu perfil'):'PlanejaMed'}</strong><button aria-label="Fechar" onClick={()=>setOpen(false)}><X size={19}/></button></div>
+    <dialog ref={modal} aria-label={session?'Meu perfil':'Acesso ao PlanejaMed'} className={session&&!maintenance?'pm-cloud pm-profile':'pm-cloud'} onCancel={()=>setOpen(false)}>
+      {(!session||maintenance)&&<div className="pm-cloud-head"><strong>{session?(maintenance?'Sincronização':'Meu perfil'):'PlanejaMed'}</strong><button aria-label="Fechar" onClick={()=>setOpen(false)}><X size={19}/></button></div>}
       {session?<>{maintenance?<fieldset disabled={pending}>
           <p role="status">{messages[state]}</p>
           {state==='conflict'&&<>
@@ -206,17 +231,17 @@ export default function CloudAccount({children}:{children:ReactNode}){
             <button onClick={()=>choose(false)}>Manter a versão da nuvem</button>
           </>}
           {state==='newer'&&<button className="primary" onClick={()=>location.reload()}>Atualizar dados</button>}
-        </fieldset>:open&&<ProfileOverview session={session} onUpdate={setSession}/>}
-
-        <fieldset disabled={pending}>
-          <button className="pm-signout" onClick={async()=>{
+        </fieldset>:open&&<ProfileOverview session={session} onUpdate={setSession} close={()=>setOpen(false)} logout={<fieldset disabled={pending}>
+          <button aria-label="Sair da conta" className="pm-signout" onClick={async()=>{
             await run.current(false)
             const result=await client?.auth.signOut({scope:'local'})
             if(result?.error){setNotice('Não foi possível sair. Tente novamente.');return}
             location.reload()
-          }}><LogOut size={16}/>Sair da conta</button>
+          }}><LogOut size={16}/><span>Sair da conta</span></button>
           {notice&&<p role="status">{notice}</p>}
-        </fieldset></>:<>
+        </fieldset>}/>}
+
+</>:<>
         <h2>{register?'Criar conta':'Entrar no PlanejaMed'}</h2>
         
         <form onSubmit={auth}>
