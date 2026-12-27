@@ -143,7 +143,7 @@ PLANEJAMENTO INICIAL:
           inputSchema: jsonSchema<{ atividade: string; ids: string[] }>({
             type:'object', additionalProperties:false, required:['atividade','ids'],
             properties:{
-              atividade:{type:'string',minLength:1,maxLength:120,description:'Escreva uma frase pública em português começando com “Acessando o terminal e ”. Complete em gerúndio com a ação de consulta e o foco concreto do pedido atual. Terminal é a interface interna do Mentor. Descreva apenas a busca de orientação nos materiais, sem nomes de arquivos, dados pessoais, raciocínio interno, comandos ou ações no aparelho do aluno. Texto simples e breve.'},
+              atividade:{type:'string',minLength:1,maxLength:120,description:'Escreva só a continuação de “Acessando o terminal e ”, sem repetir essa abertura. Comece com um verbo no gerúndio. Em até 12 palavras descreva a ação de consulta e o foco concreto do pedido em português. Omita as palavras guia, arquivo e terminal. Descreva apenas a busca de orientação nos materiais, sem nomes de arquivos, dados pessoais, raciocínio interno, comandos ou ações no aparelho do aluno. Texto simples e breve.'},
               ids:{type:'array',minItems:1,maxItems:2,items:{type:'string',enum:guideIds}} },
           }),
           execute: async ({ids}) => {
