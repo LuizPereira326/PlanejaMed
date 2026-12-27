@@ -1993,14 +1993,50 @@ html[data-theme="dark"] .fc-deck { background:color-mix(in srgb,var(--subject-co
 .dashboard-heading{grid-template-columns:minmax(0,1fr) 27%}
 .dashboard-heading .dashboard-heading-mark{position:absolute;right:23%;top:21%;width:42px;margin:0}
 .pm-lia{position:absolute;bottom:0;right:4%;width:clamp(124px,18%,170px);height:calc(100% - 6px);max-height:182px;overflow:hidden;border:0;padding:0;background:transparent;cursor:pointer}
-.pm-lia img{display:block;position:absolute;inset:0 0 auto;width:100%;height:auto;max-height:none}
+
 .pm-lia:focus-visible{outline:2px solid white;outline-offset:-3px;border-radius:15px}
 .pm-lia-preview{position:fixed;inset:0;margin:auto;background:transparent;border:0;padding:0;overflow:visible;color:white}
 .pm-lia-preview::backdrop{background:#101b36db;backdrop-filter:blur(6px)}
-.pm-lia-preview img{display:block;width:auto;height:min(84dvh,940px,182vw);clip-path:polygon(0 0,100% 0,100% 65%,67% 65%,61% 76%,59% 85%,67% 87%,100% 87%,100% 100%,0 100%,0 86%,31% 86%,31% 65%,0 65%)}
-.pm-lia-preview button{position:absolute;right:0;top:0;border:1px solid #ffffff70;background:#182c48;color:white;font:24px/1 system-ui;border-radius:50%;width:40px;height:40px;cursor:pointer}
+
+
 @media(max-width:960px){.dashboard-heading .dashboard-heading-mark{display:none}.dashboard-heading{grid-template-columns:minmax(0,1fr) 126px}.pm-lia{right:12px;max-height:142px}}
 @media(max-width:540px){.pm-lia{right:3px;width:31%;max-height:124px}.dashboard-heading{grid-template-columns:minmax(0,1fr) 31%;gap:6px;padding:18px 14px}.dashboard-heading h1{font-size:clamp(22px,6.3vw,29px)}}
+.lia-rig{--lx:0;--ly:0;display:block;position:relative;width:100%;aspect-ratio:610/1536;pointer-events:none;transform-origin:50% 98%}
+.pm-lia .lia-rig{position:absolute;top:0;left:0}
+.lia-body,.lia-head,.lia-hand{position:absolute;inset:0;display:block;background:url('/lia-wave.webp') center/100% 100% no-repeat}
+.lia-body{clip-path:polygon(0 23%,17% 22.6%,22.5% 22.3%,23.5% 20%,25% 15%,35% 13%,50% 15%,75% 13%,100% 14%,100% 100%,0 100%)}
+.lia-hand{clip-path:polygon(0 12%,24% 12%,24% 20%,22% 22%,22.6% 23%,16.5% 23.6%,14% 22.5%,0 22%);transform-origin:19% 22.65%}
+.lia-head{clip-path:polygon(0 0,100% 0,100% 14%,77% 15%,69% 17%,60% 16%,53% 18%,45% 17%,36% 16%,27% 17%,25% 14%,0 13%);transform-origin:52% 17%;transition:transform .23s ease-out}
+.lia-gaze,.lia-blink,.lia-smile{position:absolute;left:38.689%;top:10.026%;width:24.918%;height:7.031%;background:url('/lia-face.webp') left center/200% 100% no-repeat}
+.lia-gaze{mask-image:radial-gradient(ellipse 15% 10% at 29% 41%,black 65%,transparent),radial-gradient(ellipse 14% 10% at 72% 25%,black 65%,transparent);transition:transform .15s}
+.lia-blink,.lia-smile{background-position:right center;opacity:0}
+.lia-blink{mask-image:radial-gradient(ellipse 25% 21% at 28% 40%,black 72%,transparent),radial-gradient(ellipse 21% 20% at 75% 25%,black 75%,transparent)}
+.lia-smile{mask-image:radial-gradient(ellipse 22% 15% at 57% 78%,black 65%,transparent);transition:opacity .15s}
+.pm-lia:hover .lia-smile,.lia-person[data-happy=yes] .lia-smile{opacity:1}
+.pm-lia-preview{width:min(390px,96vw);max-width:96vw;max-height:96dvh;overflow:auto;padding:4px 8px;font:500 14px/1.4 Inter,system-ui,sans-serif}
+.pm-lia-preview[open]{display:grid;justify-items:center;gap:12px}
+.pm-lia-preview button{cursor:pointer;padding:0;background:transparent;color:inherit;border:0}
+.pm-lia-preview .lia-close{position:absolute;top:4px;right:8px;background:#253757;border:1px solid #ffffff69;border-radius:50%;width:40px;height:40px;font-size:24px}
+.lia-talk{background:#fffdf6;color:#18253a;border-radius:18px 18px 18px 4px;padding:10px 14px;margin-right:48px;max-width:min(62vw,330px);overflow-wrap:anywhere;align-self:center;min-height:40px}
+.lia-person{width:min(340px,74vw,calc((96dvh - 158px)*.397));min-width:88px}
+.lia-links{display:flex;gap:8px}
+.lia-links button{border-radius:24px;padding:11px 16px;background:#ffffff19;border:1px solid #ffffff60;font-weight:600}
+.lia-links button:last-child{background:#d7f0e9;color:#123d37}
+.lia-links button:hover{filter:brightness(.9)}
+@media(prefers-reduced-motion:no-preference){
+.lia-rig{animation:lia-breathe 3.8s ease-in-out infinite}
+.lia-head{transform:translate(calc(var(--lx)*.62%),calc(var(--ly)*.15%)) rotate(calc(var(--lx)*2.4deg))}
+.lia-gaze{transform:translate(calc(var(--lx)*1.75%),calc(var(--ly)*1.35%))}
+.lia-blink{animation:lia-blink 4.6s infinite}
+.lia-hand{animation:lia-hello 8s infinite ease-in-out}
+.pm-lia:hover .lia-hand,.lia-person[data-happy=yes] .lia-hand{animation:lia-wave 1.1s ease-in-out}
+.lia-person[data-happy=yes] .lia-blink{animation:lia-joy 1.1s}
+@keyframes lia-breathe{0%,100%{transform:scaleY(.999)}50%{transform:scaleY(.989)}}
+@keyframes lia-blink{0%,34%,39%,92%,96%,100%{opacity:0}36%,37%,94%{opacity:1}}
+@keyframes lia-joy{0%,95%,100%{opacity:0}12%,72%{opacity:1}}
+@keyframes lia-wave{0%,100%{transform:rotate(0)}20%,64%{transform:rotate(17deg)}42%,82%{transform:rotate(-7deg)}}
+@keyframes lia-hello{0%,16%,100%{transform:rotate(0)}4%,12%{transform:rotate(15deg)}8%{transform:rotate(-6deg)}}
+}
 </style>
 </head>
 <body>
@@ -4172,8 +4208,87 @@ function StudySummary({ daily, totals, subjects, navigate }) {
   </section>`;
 }
 
+function LiaFigure() {
+  const figure = useRef(null);
+  useEffect(()=>{
+    const node=figure.current;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let frame=0, x=0, y=0;
+    function track(event){
+      if(reduced.matches || document.hidden)return;
+      x=event.clientX; y=event.clientY;
+      if(frame)return;
+      frame=requestAnimationFrame(()=>{
+        frame=0;
+        const rect=node.getBoundingClientRect();
+        if(!rect.width || rect.top>innerHeight || rect.bottom<0)return;
+        const clamp=n=>Math.max(-1,Math.min(1,n));
+        node.style.setProperty('--lx',clamp((x-rect.left-rect.width*.52)/rect.width));
+        node.style.setProperty('--ly',clamp((y-rect.top-rect.height*.125)/rect.width));
+      });
+    }
+    function reset(){
+      cancelAnimationFrame(frame);frame=0;
+      node.style.removeProperty('--lx');node.style.removeProperty('--ly');
+    }
+    window.addEventListener('pointermove',track,{passive:true});
+    document.addEventListener('pointerleave',reset);
+    reduced.addEventListener('change',reset);
+    return ()=>{
+      window.removeEventListener('pointermove',track);
+      document.removeEventListener('pointerleave',reset);
+      reduced.removeEventListener('change',reset);
+      reset();
+    };
+  },[]);
+  return html`<span ref=${figure} class="lia-rig" aria-hidden="true">
+    <span class="lia-body"></span>
+    <span class="lia-hand"></span>
+    <span class="lia-head">
+      <span class="lia-gaze"></span><span class="lia-blink"></span><span class="lia-smile"></span>
+    </span>
+  </span>`;
+}
+
+function LiaMascot({name,navigate}){
+  const dialog=useRef(null);
+  const [reaction,setReaction]=useState(0);
+  const [happy,setHappy]=useState(false);
+  const timer=useRef(null);
+  useEffect(()=>()=>clearTimeout(timer.current),[]);
+  const messages=[
+    name?'Oi, '+name+'! Sou a Lia.':'Oi! Sou a Lia.',
+    'Que bom te ver por aqui!',
+    'Que tal escolher um horário para estudar?',
+    'Um passo de cada vez. Você consegue!'
+  ];
+  function wave(){
+    clearTimeout(timer.current);
+    setHappy(true);
+    setReaction(i=>i+1);
+    timer.current=setTimeout(()=>setHappy(false),1150);
+  }
+  function close(){dialog.current.close()}
+  return html`
+    <button type="button" class="pm-lia" aria-label="Interagir com Lia" aria-haspopup="dialog"
+      onClick=${()=>{wave();setReaction(0);dialog.current.showModal()}}>
+      <${LiaFigure}/>
+    </button>
+    <dialog class="pm-lia-preview" ref=${dialog} aria-label="Lia, mascote do PlanejaMed"
+      onClick=${e=>{if(e.target===dialog.current)close()}}>
+      <button class="lia-close" type="button" aria-label="Fechar" onClick=${close}>×</button>
+      <div class="lia-talk" role="status">${messages[Math.max(0,reaction)%messages.length]}</div>
+      <button type="button" class="lia-person" aria-label="Acenar para Lia" data-happy=${happy?'yes':'no'} onClick=${wave}>
+        <${LiaFigure}/>
+      </button>
+      <div class="lia-links">
+        <button type="button" onClick=${()=>{close();navigate('/cronograma')}}>Cronograma</button>
+        <button type="button" onClick=${()=>{close();openMentor()}}>Mentor IA ↗</button>
+      </div>
+    </dialog>`;
+}
+
 function Dashboard({ navigate }) {
-  const liaPreview = useRef(null);
   const greetingRef = useRef(null);
   useEffect(() => {
     const panel = greetingRef.current;
@@ -4281,13 +4396,7 @@ function Dashboard({ navigate }) {
           <circle cx="183" cy="145" r="1.3"/><circle cx="308" cy="185" r="1.5"/><circle cx="475" cy="29" r="1.1"/><circle cx="222" cy="46" r="1.4"/><circle cx="144" cy="83" r=".9"/>
         </g>
       </svg>
-      <button type="button" class="pm-lia" aria-label="Ver Lia, mascote do PlanejaMed" aria-haspopup="dialog" onClick=${()=>liaPreview.current?.showModal()}>
-        <img src="/lia.webp" width="420" height="1058" alt="" draggable="false"/>
-      </button>
-      <dialog class="pm-lia-preview" ref=${liaPreview} aria-label="Lia, mascote do PlanejaMed" onClick=${()=>liaPreview.current?.close()}>
-        <img src="/lia.webp" alt="Lia de jaleco e uniforme verde, acenando com um caderno na outra mão"/>
-        <button type="button" aria-label="Fechar">×</button>
-      </dialog>
+      <${LiaMascot} name=${name} navigate=${navigate}/>
       <div class="dashboard-heading-copy">
         <p class="dashboard-date">${Icon('calendar', 15)} ${dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</p>
         <h1>${greet}${name ? ', ' + name : ''}</h1>
