@@ -5362,7 +5362,9 @@ function flashcardGenerationRequest(generation, format='text') {
 }
 
 async function requestFlashcardImage(discipline,side,text) {
-  const response=await fetch('/api/mentor/flashcard-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({discipline,side,text})});
+  const token=await window.parent.pmAccessToken?.();
+  if(!token)throw Error('Entre na sua conta para gerar imagens.');
+  const response=await fetch('/api/mentor/flashcard-image',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({discipline,side,text})});
   if(!response.ok){const data=await response.json().catch(()=>null);throw Error(data?.error||'Não foi possível gerar esta imagem.');}
   const blob=await response.blob();
   if(!['image/png','image/jpeg','image/webp'].includes(blob.type)||!blob.size||blob.size>4_000_000)throw Error('A imagem recebida é inválida.');
