@@ -51,3 +51,17 @@ const chosen = {...blank,discipline:math,front:'Mitose'}
 assert.equal(infer(chosen,examples),chosen)
 assert.equal(infer({...chosen,subjectId:1},examples).subjectId,1)
 console.log('✓ Sugestão de disciplina e assunto, edição, campos vazios, ambiguidade e escolha manual')
+
+for (const discipline of ['', 'Matemática', 'Química']) {
+  for (const topic of ['quero gerar imagens do experimento de lavousier', 'Experimento de Lavoisier', 'Lei da conservação das massas', 'Lei de Proust']) {
+    const result = infer({discipline,subjectId:'',topic},examples)
+    assert.equal(result.discipline,'Química')
+    assert.equal(result.subjectId,193)
+  }
+}
+assert.equal(infer({...blank,topic:'quero gerar imagens'},examples).subjectId,'')
+assert.equal(infer({...blank,topic:'experimento de Rutherfrd'},examples).subjectId,166)
+assert.equal(infer({...blank,topic:'fotossintese'},examples).subjectId,80)
+assert.equal(infer({...blank,topic:'Lavoisier',discipline:math,pinnedDiscipline:math},examples).discipline,math)
+assert.equal(infer({...blank,topic:'Lavoisier',discipline:math,subjectId:10},examples).subjectId,10)
+console.log('✓ Pedidos de imagem, grafia aproximada, disciplina prévia e correção manual')
