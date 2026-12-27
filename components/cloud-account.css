@@ -11,3 +11,13 @@
 .pm-cloud-head{display:flex;align-items:center;justify-content:space-between;color:#076759}
 .pm-cloud-head button{font-size:23px;line-height:1;padding:4px 8px}
 .pm-cloud-warning{position:fixed;bottom:12px;right:12px;max-width:min(380px,90vw);font-size:12px;z-index:140}
+
+.pm-cloud {
+  position:fixed; inset:0; margin:auto; height:fit-content; max-height:calc(100dvh - 32px);
+  overflow:auto; width:min(420px,calc(100vw - 32px)); padding:28px;
+  border-radius:22px; box-shadow:0 24px 80px #0d252a35;
+}
+.pm-cloud::backdrop { background:#112c3266; backdrop-filter:blur(4px); }
+.pm-cloud form button:not(.primary) { border:1px solid #dbe4e1; }
+.pm-cloud button:focus-visible,.pm-cloud input:focus-visible { outline:3px solid #159887; outline-offset:2px; }
+@media (max-width:480px) { .pm-cloud { padding:20px; } }
