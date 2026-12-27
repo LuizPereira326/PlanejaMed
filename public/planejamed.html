@@ -6332,7 +6332,7 @@ function Configuracoes() {
       <${Btn} variant="primary" icon="check" onClick=${saveSettings}>Salvar configurações<//>
     <//>
 
-    ${cacheHost.pmAccount && html`<div class="card card-pad row wrap" style=${{marginBottom:16}}><div class="grow"><strong>Conta e sincronização</strong><p class="small muted">${cacheHost.pmEmail||'Seus estudos estão salvos apenas neste navegador.'}</p></div><button class="btn" onClick=${()=>cacheHost.pmAccount('sync')}>${cacheHost.pmEmail?'Ver status':'Entrar'}</button></div>`}
+    ${cacheHost.pmAccount && html`<div class="card card-pad row wrap" style=${{marginBottom:16}}><div class="grow"><strong>Conta</strong><p class="small muted">${cacheHost.pmEmail||'Visitante'}</p></div><button class="btn" onClick=${()=>cacheHost.pmAccount()}>${cacheHost.pmEmail?'Minha conta':'Entrar'}</button></div>`}
     <div class="card cfg-ficha">
       <${CfgRule} n=${1} label="Perfil e metas"/>
       <section class="cfg-sec" aria-label="Perfil e metas">
