@@ -1778,6 +1778,53 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
 @container (max-width:280px) {
   .essay-summary .k-label span, .essay-action svg { display:none; }
 }
+/* Coleção de flashcards */
+.fc-workspace { width:100%; max-width:520px; margin-inline:auto; }
+.fc-workspace .flashcard-create { background:var(--surface); border-radius:0 0 var(--r) var(--r); }
+.fc-collection-link {
+  width:100%; display:flex; align-items:center; gap:12px; padding:14px 16px;
+  border:0; border-bottom:1px solid var(--border); border-radius:var(--r) var(--r) 0 0; background:var(--surface2); color:var(--text);
+  font-size:14px; font-weight:600;
+}
+.fc-collection-link > *,.fc-deck > * { pointer-events:none; }
+.fc-collection-link > svg:first-child { color:var(--accent); }
+.fc-collection-link > span { margin-left:auto; padding:2px 10px; border-radius:12px; background:var(--accent-soft); font-variant-numeric:tabular-nums; }
+.fc-collection-link:hover { background:var(--accent-soft); }
+.fc-library { container-type:inline-size; }
+.fc-library-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+.fc-library-head h2 { margin:0 auto 0 0; font:700 28px/1.2 var(--font-title); color:var(--text); }
+.fc-library-head h2:focus { outline:none; }
+.fc-library-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px; }
+.fc-deck, .fc-saved {
+  --deck-ink:color-mix(in srgb,var(--subject-color) 28%,var(--text));
+  --deck-paper:color-mix(in srgb,var(--subject-color) 13%,var(--surface));
+  display:flex; flex-direction:column; align-items:stretch; min-width:0; text-align:left;
+  border-radius:14px; padding:18px; border:1px solid color-mix(in srgb,var(--subject-color) 17%,var(--surface));
+  background:var(--deck-paper); color:var(--deck-ink); gap:12px;
+}
+.fc-deck { min-height:156px; box-shadow:0 4px 0 -1px color-mix(in srgb,var(--subject-color) 30%,var(--surface)); margin-bottom:4px; }
+.fc-deck:hover { border-color:var(--subject-color); }
+.fc-deck:active { transform:translateY(2px); box-shadow:none; }
+.fc-deck-top,.fc-deck-foot,.fc-saved-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.fc-deck-icon { display:grid; place-items:center; width:36px; height:36px; background:color-mix(in srgb,var(--surface) 72%,transparent); border-radius:10px; }
+.fc-deck strong { font-size:17px; line-height:1.25; letter-spacing:-.02em; }
+.fc-deck-foot,.fc-saved-meta { margin-top:auto; font-size:12px; font-weight:500; font-variant-numeric:tabular-nums; }
+.fc-saved { background:var(--surface); border-color:var(--border); }
+.fc-saved .fc-deck-top { font-size:13px; font-weight:600; }
+.fc-saved .fc-deck-top span { background:var(--deck-paper); padding:4px 8px; border-radius:8px; }
+.fc-saved h3 { color:var(--text); font-size:16px; overflow-wrap:anywhere; margin:0 0 16px; white-space:pre-wrap; }
+.fc-saved-meta { border-top:1px solid var(--border); padding-top:12px; color:var(--muted); }
+.fc-saved-meta .due { font-weight:700; color:var(--text); }
+html[data-theme="dark"] .fc-library { --deck-tint:20%; }
+html[data-theme="dark"] .fc-deck { background:color-mix(in srgb,var(--subject-color) var(--deck-tint),var(--surface)); }
+@container (max-width:520px) {
+  .fc-library-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .fc-library-grid.saved { grid-template-columns:1fr; }
+  .fc-deck { padding:12px; min-height:144px; gap:10px; }
+  .fc-deck strong { font-size:15px; }
+  .fc-library-head h2 { width:100%; font-size:24px; }
+}
+@container (max-width:300px) { .fc-library-grid { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -4962,6 +5009,51 @@ function VisualStudyCard({card,flipped,onFlip}) {
   </div>`;
 }
 
+function FlashcardCollection({ cards, today, onCreate }) {
+  const [filter, setFilter] = useState(null);
+  const title = useRef(null);
+  useEffect(() => { title.current?.focus({ preventScroll:true }); }, [filter]);
+  const groups = new Map(DISC.map(name => [name, []]));
+  for (const card of cards) {
+    const name = card.discipline || 'Geral';
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(card);
+  }
+  const showingDecks = filter === null;
+  const visibleCards = filter ? groups.get(filter) || [] : cards;
+  const isDue = card => (card.nextReview || today) <= today;
+  return html`<section class="fc-library" aria-labelledby="fc-library-title">
+    <header class="fc-library-head">
+      <h2 ref=${title} tabIndex="-1" id="fc-library-title">${filter || 'Meus flashcards'} (${visibleCards.length})</h2>
+      ${showingDecks
+        ? html`<${Btn} onClick=${() => setFilter('')} disabled=${!cards.length}>Ver todos<//>`
+        : html`<${Btn} icon="layers" onClick=${() => setFilter(null)}>Todas as matérias<//>`}
+      <${Btn} icon="plus" variant="primary" onClick=${() => onCreate(filter)}>Novo flashcard<//>
+    </header>
+    ${showingDecks ? html`<div class="fc-library-grid">
+      ${Array.from(groups, ([name, deck]) => {
+        const due = deck.filter(isDue).length;
+        return html`<button key=${name} type="button" class="fc-deck" style=${{'--subject-color':discColor(name)}} onClick=${() => setFilter(name)}>
+          <span class="fc-deck-top">
+            <span class="fc-deck-icon">${SUBJECT_SYMBOLS[name] ? html`<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${SUBJECT_SYMBOLS[name]}/></svg>` : Icon('layers',20)}</span>
+            ${Icon('arrowR',17)}
+          </span>
+          <strong>${name}</strong>
+          <span class="fc-deck-foot"><span>${deck.length} ${deck.length === 1 ? 'cartão' : 'cartões'}</span>${due > 0 && html`<span>${due} para hoje</span>`}</span>
+        </button>`;
+      })}
+    </div>` : visibleCards.length ? html`<div class="fc-library-grid saved">
+      ${visibleCards.slice().reverse().map(c => html`<article key=${c.id} class="fc-saved" style=${{'--subject-color':discColor(c.discipline)}}>
+        <div class="fc-deck-top"><span>${c.discipline || 'Geral'}</span>
+          <button class="icon-btn" type="button" aria-label=${'Excluir flashcard: '+c.front} onClick=${() => confirmDialog('Excluir flashcard?', () => deleteCard(c.id))}>${Icon('trash',15)}</button>
+        </div>
+        <h3>${c.visualAssetId ? html`<span class="fc-visual-tag">Visual</span>` : null}${c.front}</h3>
+        <div class="fc-saved-meta"><span>Caixa ${c.box}/6</span><span class=${isDue(c) ? 'due' : ''}>Próx. revisão ${fmtDate(c.nextReview)}</span></div>
+      </article>`)}
+    </div>` : html`<div class="card card-pad"><${Empty} icon="layers" title="Nenhum flashcard ainda">Use “Novo flashcard” para criar o primeiro cartão.<//></div>`}
+  </section>`;
+}
+
 function Flashcards() {
   const s = useStore();
   const [form, setForm] = useState({ front: '', back: '', discipline: '', subjectId: '' });
@@ -5012,6 +5104,17 @@ function Flashcards() {
       setGenerated(null);setGenerationError('');
     }finally{setSaving(false);}
   };
+  const [collectionOpen, setCollectionOpen] = useState(false);
+  const returnToCreator = discipline => {
+    if (DISC.includes(discipline) && !busy) {
+      if (creationMode === 'manual' && !form.discipline && !form.front && !form.back) {
+        setForm(prev => ({ ...prev, discipline }));
+      } else if (creationMode !== 'manual' && !generation.discipline && !generation.topic && !generated) {
+        setGeneration(prev => ({ ...prev, discipline }));
+      }
+    }
+    setCollectionOpen(false);
+  };
   const [studying, setStudying] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const today = todayISO();
@@ -5055,8 +5158,11 @@ function Flashcards() {
       ${due.length > 0 && html`<${Btn} variant="primary" icon="play" onClick=${() => setStudying(true)}>Estudar ${due.length} para hoje<//>`}
     <//>
 
-    <div class="grid split-grid" style=${{ gridTemplateColumns: 'minmax(300px, 1fr) minmax(0, 1.4fr)', alignItems: 'start' }}>
-      <section class="card flashcard-create" aria-labelledby="fc-create-title">
+    ${collectionOpen ? html`<${FlashcardCollection} cards=${s.flashcards} today=${today} onCreate=${returnToCreator}/>` : html`<div class="card fc-workspace">
+      <button type="button" class="fc-collection-link" onClick=${() => setCollectionOpen(true)}>
+        ${Icon('layers',19)} Meus flashcards <span>${s.flashcards.length}</span>${Icon('arrowR',18)}
+      </button>
+      <section class="flashcard-create" aria-labelledby="fc-create-title">
         <header class="flashcard-create-head">
           <div class="flashcard-create-title">
             <span class="fc-header-icon">${Icon('layers', 21)}</span>
@@ -5102,21 +5208,7 @@ function Flashcards() {
           </section>`}
         `}
       </section>
-      <div class="card card-pad">
-        <div class="card-title">${Icon('layers', 13)} Meus flashcards (${s.flashcards.length})</div>
-        ${s.flashcards.length === 0 ? html`<${Empty} icon="layers" title="Nenhum flashcard ainda">${'Crie cartões para revisar conceitos rapidamente. O PDF também traz modelos de flashcards DIY (p. 24).'}<//>`
-          : html`<div class="scroll-x"><table class="table">
-              <thead><tr><th>Pergunta</th><th>Disciplina</th><th>Caixa</th><th>Próx. revisão</th><th></th></tr></thead>
-              ${s.flashcards.slice().reverse().map(c => html`<tr key=${c.id}>
-                <td class="small" style=${{ maxWidth: '260px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title=${c.front}>${c.visualAssetId?html`<span class="fc-visual-tag">Visual</span>`:null}${c.front}</td>
-                <td class="small"><span class="disc-dot" style=${{ background: discColor(c.discipline), marginRight: '6px' }}></span>${c.discipline}</td>
-                <td><span class="badge muted mono">${c.box}/6</span></td>
-                <td class="mono small ${(c.nextReview || today) <= today ? '' : 'muted'}" style=${(c.nextReview || today) <= today ? { color: 'var(--warn)' } : null}>${fmtDate(c.nextReview)}</td>
-                <td><button class="icon-btn" onClick=${() => confirmDialog('Excluir flashcard?', () => deleteCard(c.id))}>${Icon('trash', 14)}</button></td>
-              </tr>`)}
-            </table></div>`}
-      </div>
-    </div>`;
+    </div>`}`;
 }
 
 /* ---------------- anotações ---------------- */
