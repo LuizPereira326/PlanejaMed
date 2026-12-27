@@ -937,10 +937,6 @@ html[data-theme="dark"] .flashcard-create {
 }
 
 /* Flashcards visuais: a arte gerada é a própria face do cartão. */
-.fc-visual-info { display:flex; align-items:flex-start; gap:10px; font-size:12px; color:var(--muted); background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:13px; line-height:1.5; }
-.fc-visual-info-icon { display:grid; place-items:center; flex:0 0 28px; height:28px; border-radius:7px; background:var(--surface); color:var(--accent-hi); }
-.fc-visual-info > div { display:grid; gap:3px; min-width:0; }
-.fc-visual-info strong { color:var(--text); font-size:13px; }
 .fc-visual-preview { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; }
 .fc-visual-preview figure { display:grid; gap:6px; margin:0; min-width:0; }
 .fc-visual-preview figcaption { font-size:12px; font-weight:600; color:var(--muted); }
@@ -5236,7 +5232,6 @@ function Flashcards() {
               <${Field} label="Disciplina" htmlFor="fc-discipline"><${DiscSelect} id="fc-discipline" required=${true} value=${generation.discipline} onChange=${v => { setGeneration(f => ({ ...f, discipline: v, subjectId: '' })); setGenerated(null); setGenerationError(''); }}/><//>
               <${Field} label="Assunto do cronograma (opcional)" htmlFor="fc-subject"><${SubjectSelect} id="fc-subject" describedBy="fc-subject-hint" disabled=${!generation.discipline} discipline=${generation.discipline || undefined} value=${generation.subjectId ? Number(generation.subjectId) : null} onChange=${v => { setGeneration(f => ({ ...f, subjectId: v || '' })); setGenerated(null); setGenerationError(''); }} placeholder="Selecione um assunto"/><small id="fc-subject-hint" class="fc-field-hint">Vincule a um assunto ou informe um tema livre abaixo.</small><//>
               <${Field} label="Tema ou foco da revisão" htmlFor="fc-topic"><textarea id="fc-topic" class="textarea" aria-describedby="fc-topic-count" value=${generation.topic} maxLength="600" rows="3" onInput=${e => { setGeneration(f => ({ ...f, topic: e.target.value })); setGenerated(null); setGenerationError(''); }} placeholder="Ex.: mitose e meiose, diferenças e fases"/><div class="fc-field-footer"><span id="fc-topic-count" class="fc-count">${generation.topic.length}/600 caracteres</span></div><//>
-              ${creationMode==='visual'?html`<div class="fc-visual-info"><span class="fc-visual-info-icon">${Icon('image', 17)}</span><div><strong>1 cartão · 2 imagens</strong><span>A IA desenha a pergunta e a resposta em imagens separadas. A geração consome créditos do AI Gateway.</span></div></div>`:html`<${Field} label="Quantidade" htmlFor="fc-count"><select id="fc-count" class="select" value=${String(generation.count)} onChange=${e=>{setGeneration(f=>({...f,count:Number(e.target.value)}));setGenerated(null);setGenerationError('');}}>${[1,3,5,10].map(n=>html`<option key=${n} value=${String(n)}>${n} ${n===1?'cartão':'cartões'}</option>`)}</select><//>`}
               <button class="btn primary fc-submit" type="submit" disabled=${busy}>${generating?html`<span class="fc-spinner" aria-hidden="true"/>`:Icon('layers', 17)}<span>${generating?'Gerando…':creationMode==='visual'?'Gerar flashcard visual':'Gerar flashcards'}</span></button>
             </fieldset>
             ${generating&&html`<p class="fc-generation-status" role="status">${generationStatus}</p>`}
