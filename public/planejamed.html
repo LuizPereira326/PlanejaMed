@@ -1600,6 +1600,73 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
   .guide-times span { min-width:60px; padding:6px 4px; flex:1; max-width:90px; }
 }
 
+
+/* Library navigation: independent discipline and unit rails. */
+.lib-browser { min-width:0; overflow:hidden; }
+.lib-switcher { display:flex; align-items:center; gap:8px; padding:12px 16px; min-width:0; }
+.lib-switcher-main { flex:1; min-width:0; }
+.lib-switcher-label { margin-bottom:6px; }
+.lib-rail { display:flex; position:relative; gap:6px; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x proximity; }
+.lib-rail::-webkit-scrollbar { display:none; }
+.lib-choice { flex:0 0 auto; white-space:nowrap; scroll-snap-align:center; }
+.lib-arrow { flex:0 0 32px; min-height:34px; font-size:22px; justify-content:center; }
+.lib-arrow:disabled { opacity:.35; cursor:default; }
+.lib-progress { padding:13px 16px; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+.lib-content { padding:0 16px 12px; min-width:0; }
+.lib-content .lib-switcher { padding:12px 0; }
+.lib-swipe-area { touch-action:pan-y; user-select:none; }
+@media(max-width:600px){ .lib-switcher { padding:10px; gap:5px; } .lib-content { padding:0 10px 10px; } .lib-progress { padding:10px; } }
+
+/* Biblioteca: cor da disciplina, régua de assuntos e estados por forma */
+.lib-browser .lib-switcher-label { font-size:12px; }
+.lib-browser .lib-choice { min-height:36px; padding:6px 14px; border-radius:999px; border:0; box-shadow:none; }
+.lib-browser > .lib-switcher .lib-choice.active { background:color-mix(in srgb,var(--disc) 16%,var(--surface)); color:var(--text); font-weight:700; }
+.lib-browser .lib-content .lib-choice.active { background:var(--text); color:var(--surface); font-weight:700; }
+.lib-browser .lib-arrow { border-radius:999px; }
+.lib-browser .lib-progress { display:grid; grid-template-columns:auto 1fr auto; gap:4px 16px; align-items:end; padding:24px; border:0;
+  background:color-mix(in srgb,var(--disc) 10%,var(--surface)); font-family:var(--font-title); font-size:32px; line-height:1.1; }
+.lib-browser .lib-progress > .disc-dot, .lib-browser .lib-progress > .grow { display:none; }
+.lib-browser .lib-progress .u-count { font-family:Inter,system-ui,sans-serif; font-size:13px; color:var(--muted); }
+.lib-browser .lib-progress .lib-pct { grid-column:3; grid-row:1; justify-self:end; font-family:var(--font-title); font-size:40px; color:var(--text); font-variant-numeric:tabular-nums; }
+.lib-scale { grid-column:1/-1; grid-row:2; position:relative; margin-top:12px; }
+.lib-browser .lib-scale .progress { width:100%; max-width:none; height:16px; border-radius:2px; background:color-mix(in srgb,var(--disc) 24%,var(--surface)); }
+.lib-scale::after { content:""; position:absolute; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(to right,transparent 0 calc(100% / var(--parts) - 2px),var(--surface) 0 calc(100% / var(--parts))); }
+.lib-browser .lib-unit { padding:16px 12px 12px; font-family:var(--font-title); font-size:20px; }
+.lib-browser .subj-row, .lib-browser .subj-row:hover { gap:16px; min-height:56px; margin:0; padding:10px 12px; border-radius:0; }
+.lib-browser .subj-row > .chip { display:none; } /* repete o nome do bloco ativo */
+.lib-browser .subj-row .s-num { flex:0 0 32px; width:32px; text-align:right; font-family:var(--font-title); font-size:20px; color:color-mix(in srgb,var(--disc) 55%,var(--text)); }
+.lib-browser .subj-row .s-name { font-size:15px; }
+.lib-browser .subj-row.is-next { min-height:72px; background:color-mix(in srgb,var(--disc) 10%,var(--surface)); border-bottom-color:transparent; border-radius:8px; }
+.lib-browser .subj-row.is-next .s-name { font-size:19px; font-weight:700; }
+.lib-browser .subj-row:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.lib-browser .status-pill { display:inline-flex; align-items:center; justify-content:flex-start; gap:8px; min-width:124px; padding:0; border:0; background:none; font-size:12px; color:var(--muted); }
+.lib-browser .status-pill::before { content:""; flex:0 0 14px; height:14px; box-sizing:border-box; border:1.5px dashed currentColor; border-radius:50%; }
+.lib-browser .status-pill.st-ando { color:var(--text); font-weight:700; }
+.lib-browser .status-pill.st-ando::before { border-style:solid; background:linear-gradient(90deg,currentColor 50%,transparent 50%); }
+.lib-browser .status-pill.st-conc { color:var(--accent-hi); font-weight:700; }
+.lib-browser .status-pill.st-conc::before { border-style:solid; background:currentColor; box-shadow:inset 0 0 0 2px var(--surface); }
+@media(max-width:600px){
+  .lib-browser .lib-progress { padding:16px; font-size:24px; }
+  .lib-browser .lib-progress .u-count:not(.lib-pct) { grid-column:1/3; grid-row:2; }
+  .lib-scale { grid-row:3; }
+  .lib-browser .subj-row { gap:6px 12px; }
+  .lib-browser .subj-row .s-name { flex:1 1 calc(100% - 48px); }
+  .lib-browser .status-pill { margin-left:44px; }
+}
+
+/* Blocos de assuntos: gaveta que desliza de baixo do cabeçalho da disciplina */
+.lib-reveal .lib-progress { position:relative; z-index:1; }
+.lib-drawer { display:grid; grid-template-rows:1fr; }
+.lib-drawer-clip { min-height:0; overflow:hidden; }
+@media (hover:hover) and (pointer:fine) {
+  .lib-drawer { grid-template-rows:0fr; visibility:hidden; transition:grid-template-rows .24s ease .12s, visibility 0s linear .36s; }
+  .lib-drawer-panel { transform:translateY(-100%); transition:transform .24s ease .12s; }
+  .lib-reveal:hover .lib-drawer, .lib-reveal:has(:focus-visible) .lib-drawer { grid-template-rows:1fr; visibility:visible; transition-delay:0s; }
+  .lib-reveal:hover .lib-drawer-panel, .lib-reveal:has(:focus-visible) .lib-drawer-panel { transform:none; transition-delay:0s; }
+  .lib-reveal .lib-progress:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+}
+@media (prefers-reduced-motion:reduce) { .lib-drawer, .lib-drawer-panel { transition-duration:0s; } }
 /* ---------- cursor do PlanejaMed (azul ou rosa; só com ponteiro fino/mouse) ---------- */
 @media (hover:hover) and (pointer:fine) {
   html[data-cursor="azul"] *, html[data-cursor="azul"] { cursor: url("/cursors/blue-crystal/arrow.svg") 1 1, auto !important; }
@@ -4016,7 +4083,8 @@ function Biblioteca({ navigate }) {
   const [discF, setDiscF] = useState('');
   const [statusF, setStatusF] = useState('');
   const [open, setOpen] = useState(null); // id do assunto em detalhe
-  const [collapsed, setCollapsed] = useState({});
+  const [activeDisc, setActiveDisc] = useState(DISC[0]);
+  const [activeUnits, setActiveUnits] = useState({});
 
   const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const filterFn = (x) => {
@@ -4033,6 +4101,14 @@ function Biblioteca({ navigate }) {
   const ds = useMemo(() => discStats(s), [s]);
   const totalShown = DISC.reduce((a, d) => a + (byDisc[d] || []).filter(filterFn).length, 0);
 
+  const available = DISC.filter(d => (byDisc[d] || []).some(filterFn));
+  const d = available.includes(activeDisc) ? activeDisc : available[0];
+  const list = d ? (byDisc[d] || []).filter(filterFn) : [];
+  const units = d ? [...new Set(list.map(x => x.unit || 'Assuntos'))] : [];
+  const unit = units.includes(activeUnits[d]) ? activeUnits[d] : units[0];
+  const stat = d ? ds[d] : null;
+  const changeDisc = next => setActiveDisc(next);
+  const changeUnit = next => setActiveUnits(prev => ({ ...prev, [d]: next }));
   return html`
     <${PanelHeading} path="/biblioteca" title="Biblioteca de Assuntos" description=${`${SUBJECTS.length} assuntos de ${DISC.length} disciplinas, na ordem e numeração originais do material do Planejativo.`}><//>
 
@@ -4042,7 +4118,7 @@ function Biblioteca({ navigate }) {
         <input class="input" placeholder="Pesquisar assunto pelo nome…" value=${q} onInput=${e => setQ(e.target.value)} />
       </div>
       <div style=${{ width: '230px' }}>
-        <${DiscSelect} value=${discF} onChange=${setDiscF} allowAll=${true}/>
+        <${DiscSelect} value=${discF} onChange=${v => { setDiscF(v); if (v) setActiveDisc(v); }} allowAll=${true}/>
       </div>
       <div class="tabs">
         ${[['', 'Todos'], ['nao_iniciado', 'Não iniciados'], ['em_andamento', 'Em andamento'], ['concluido', 'Concluídos']].map(([v, l]) =>
@@ -4050,55 +4126,93 @@ function Biblioteca({ navigate }) {
       </div>
     </div>
 
-    ${discF && html`<div class="card card-pad" style=${{ marginBottom: '14px' }}>
-      <div class="row wrap">
-        <span class="badge accent" style=${{ fontSize: '12.5px' }}>${discF}</span>
-        <span class="small muted">${ds[discF].done}/${ds[discF].total} concluídos · ${fmtMin(ds[discF].seconds / 60)} estudados · ${ds[discF].questions} questões</span>
+    ${totalShown === 0 && html`<div class="card"><${Empty} icon="search" title="Nenhum assunto encontrado">${'Ajuste a busca ou os filtros.'}<//></div>`}
+    ${d && html`<div class="card lib-browser" style=${{ '--disc': discColor(d) }}>
+      <${LibrarySwitcher} label="Disciplinas" items=${available} value=${d} onChange=${changeDisc}/>
+      <div class="lib-reveal">
+      <div class="unit-head lib-progress" tabIndex=${0} aria-label=${d + ': mostrar blocos de assuntos'}>
+        <span class="disc-dot" style=${{ background: discColor(d) }}></span>${d}
+        <span class="u-count">${stat.done}/${stat.total} concluídos</span><span class="grow"></span>
+        <div class="lib-scale" style=${{ '--parts': stat.total || 1 }}><${Progress} pct=${stat.total ? stat.done / stat.total * 100 : 0} color=${discColor(d)}/></div>
+        <span class="u-count lib-pct">${stat.total ? Math.round(stat.done / stat.total * 100) : 0}%</span>
+      </div>
+        <div class="lib-drawer"><div class="lib-drawer-clip"><div class="lib-content lib-drawer-panel">
+          <${LibrarySwitcher} label="Blocos de assuntos" items=${units} value=${unit} onChange=${changeUnit}/>
+        </div></div></div>
+      </div>
+      <div class="lib-content">
+        <${LibrarySwipeArea} key=${d} items=${units} value=${unit} onChange=${changeUnit}>
+          <div class="unit-head small lib-unit">${unitLabel(unit)} <span class="u-count">${list.filter(x => (x.unit || 'Assuntos') === unit).length} assuntos</span></div>
+          ${list.filter(x => (x.unit || 'Assuntos') === unit).map((x, i, rows) => html`<${SubjRow} key=${x.id} x=${x} onOpen=${() => setOpen(x.id)}
+            isNext=${i === rows.findIndex(r => subjState(s, r.id).status !== 'concluido')}/>`)}
+        <//>
       </div>
     </div>`}
-
-    ${totalShown === 0 && html`<div class="card"><${Empty} icon="search" title="Nenhum assunto encontrado">${'Ajuste a busca ou os filtros.'}<//></div>`}
-
-    <div style=${{ display: 'grid', gap: '12px' }}>
-      ${DISC.filter(d => !discF || d === discF).map(d => {
-        const list = (byDisc[d] || []).filter(filterFn);
-        if (!list.length) return null;
-        const isCollapsed = collapsed[d] && !q;
-        const stat = ds[d];
-        return html`<div class="card" key=${d}>
-          <button class="unit-head" style=${{ width: '100%', padding: '13px 16px', fontSize: '14px' }}
-            onClick=${() => setCollapsed(c => ({ ...c, [d]: !c[d] }))}>
-            <span class="disc-dot" style=${{ background: discColor(d) }}></span>
-            ${d}
-            <span class="u-count">${stat.done}/${stat.total} concluídos</span>
-            <span class="grow"></span>
-            <${Progress} pct=${(stat.done / stat.total) * 100} color=${discColor(d)} />
-            <span class="u-count" style=${{ width: '40px', textAlign: 'right' }}>${Math.round((stat.done / stat.total) * 100)}%</span>
-            <span style=${{ transform: isCollapsed ? '' : 'rotate(180deg)', transition: 'transform .15s' }}>${Icon('chevD', 15)}</span>
-          </button>
-          ${!isCollapsed && html`<div style=${{ padding: '0 16px 12px' }}>
-            ${UNITS[d].length > 1 && !q && UNITS[d].map(u => {
-              const ulist = list.filter(x => x.unit === u);
-              if (!ulist.length) return null;
-              return html`<div key=${u}>
-                <div class="unit-head small">${u} <span class="u-count">${ulist.length} assuntos</span></div>
-                ${ulist.map(x => html`<${SubjRow} key=${x.id} x=${x} onOpen=${() => setOpen(x.id)}/>`) }
-              </div>`;
-            })}
-            ${(q || UNITS[d].length <= 1) && list.map(x => html`<${SubjRow} key=${x.id} x=${x} onOpen=${() => setOpen(x.id)}/>`)}
-          </div>`}
-        </div>`;
-      })}
-    </div>
-
     ${open && html`<${SubjectDetail} id=${open} onClose=${() => setOpen(null)} navigate=${navigate}/>`}`;
 }
 
-const SubjRow = memo(({ x, onOpen }) => {
+function LibrarySwipeArea({items, value, onChange, children}) {
+  const gesture = useRef(null);
+  const suppress = useRef(false);
+  return html`<div class="lib-swipe-area" onPointerDown=${e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    suppress.current = false;
+    gesture.current = {x:e.clientX,y:e.clientY,id:e.pointerId};
+  }} onPointerMove=${e => {
+    const g = gesture.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX-g.x, dy = e.clientY-g.y;
+    if (Math.abs(dx)>12 && Math.abs(dx)>Math.abs(dy)*1.4) {
+      suppress.current = true;
+      if (e.pointerType === 'mouse') e.currentTarget.setPointerCapture(e.pointerId);
+    }
+  }} onPointerUp=${e => {
+    const g = gesture.current; gesture.current = null;
+    if (!g || g.id !== e.pointerId) return;
+    const dx=e.clientX-g.x, dy=e.clientY-g.y;
+    if (Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.4) {
+      suppress.current=true;
+      const next=items[items.indexOf(value)+(dx<0?1:-1)];
+      if(next) onChange(next);
+    }
+  }} onPointerCancel=${() => {gesture.current=null; suppress.current=false;}} onClickCapture=${e => {
+    if(suppress.current){e.preventDefault();e.stopPropagation();suppress.current=false;}
+  }}>${children}</div>`;
+}
+
+/* Nomes de exibição dos blocos; a chave original continua valendo nos dados e filtros. */
+const UNIT_LABELS = {
+  'Matemática 1': 'Álgebra e funções',
+  'Matemática 2': 'Geometria',
+  'Matemática 3': 'Combinatória, estatística e probabilidade',
+};
+const unitLabel = name => UNIT_LABELS[name] || name;
+
+function LibrarySwitcher({label, items, value, onChange}) {
+  const rail=useRef(null);
+  const index=items.indexOf(value);
+  useEffect(() => {
+    const el=rail.current, active=el?.querySelector('[aria-pressed="true"]');
+    if(el && active) el.scrollTo({left:active.offsetLeft-(el.clientWidth-active.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  },[value]);
+  return html`<div class="lib-switcher" aria-label=${label}>
+    <button type="button" class="btn sm lib-arrow" aria-label=${label+' anterior'} disabled=${index<=0} onClick=${()=>onChange(items[index-1])}>‹</button>
+    <div class="lib-switcher-main"><div class="lib-switcher-label small muted">${label} · ${index+1}/${items.length}</div>
+      <${LibrarySwipeArea} items=${items} value=${value} onChange=${onChange}>
+        <div class="lib-rail" ref=${rail}>
+          ${items.map(item=>html`<button key=${item} type="button" class=${'tab lib-choice'+(item===value?' active':'')} aria-pressed=${item===value} onClick=${()=>onChange(item)}>${unitLabel(item)}</button>`)}
+        </div>
+      <//>
+    </div>
+    <button type="button" class="btn sm lib-arrow" aria-label=${label+' seguinte'} disabled=${index>=items.length-1} onClick=${()=>onChange(items[index+1])}>›</button>
+  </div>`;
+}
+
+const SubjRow = memo(({ x, onOpen, isNext }) => {
   const s = useStore();
   const st = subjState(s, x.id);
   const acc = accuracy(st.questions, st.hits);
-  return html`<div class="subj-row" onClick=${onOpen} role="button" tabIndex=${0}
+  return html`<div class=${'subj-row' + (isNext ? ' is-next' : '')} onClick=${onOpen} role="button" tabIndex=${0}
       onKeyDown=${e => { if (e.key === 'Enter') onOpen(); }}>
     <span class="s-num mono">${x.printed}</span>
     <div class="s-name">${x.name}</div>
