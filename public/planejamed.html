@@ -1779,17 +1779,35 @@ html[data-theme="dark"] .review-guide .guide-number { background:#254940; color:
   .essay-summary .k-label span, .essay-action svg { display:none; }
 }
 /* Coleção de flashcards */
-.fc-workspace { width:100%; max-width:520px; margin-inline:auto; }
-.fc-workspace .flashcard-create { background:var(--surface); border-radius:0 0 var(--r) var(--r); }
+.fc-workspace {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:20px; width:100%; max-width:1060px; margin-inline:auto;
+}
+.fc-workspace .flashcard-create { align-self:start; }
+.fc-collection-panel { min-width:0; display:grid; position:relative; place-items:center; padding:84px 24px; }
+.fc-collection-heading {
+  position:absolute; inset:24px 24px auto; display:flex; align-items:center; gap:12px;
+  font-size:19px; line-height:1.25; letter-spacing:-.025em; margin:0;
+}
+.fc-collection-count { margin-left:auto; padding:5px 12px; border-radius:16px; font-size:14px; background:var(--surface2); font-variant-numeric:tabular-nums; }
 .fc-collection-link {
-  width:100%; display:flex; align-items:center; gap:12px; padding:14px 16px;
-  border:0; border-bottom:1px solid var(--border); border-radius:var(--r) var(--r) 0 0; background:var(--surface2); color:var(--text);
-  font-size:14px; font-weight:600;
+  position:relative; isolation:isolate; display:grid; justify-items:center; gap:20px;
+  width:min(100%,244px); min-height:164px; align-content:center;
+  border:1px solid var(--border2); border-radius:16px; color:var(--text); background:var(--surface);
+  box-shadow:0 5px 0 -1px var(--accent-soft),0 6px 0 -1px var(--border2),0 11px 0 -3px var(--surface2),0 12px 0 -3px var(--border),0 16px 24px #132c3010;
 }
 .fc-collection-link > *,.fc-deck > * { pointer-events:none; }
-.fc-collection-link > svg:first-child { color:var(--accent); }
-.fc-collection-link > span { margin-left:auto; padding:2px 10px; border-radius:12px; background:var(--accent-soft); font-variant-numeric:tabular-nums; }
-.fc-collection-link:hover { background:var(--accent-soft); }
+.fc-collection-link > svg { color:var(--accent); }
+.fc-collection-link span { display:flex; align-items:center; gap:10px; font-weight:600; font-size:15px; }
+.fc-collection-link:is(:hover,:focus-visible) { background:var(--accent-soft); border-color:var(--accent); }
+.fc-collection-link:active { transform:translateY(2px); }
+@media(max-width:900px) {
+  .fc-workspace { grid-template-columns:minmax(0,1fr); max-width:520px; gap:16px; }
+  .fc-collection-panel { grid-row:1; padding:76px 16px 28px; }
+  .fc-collection-heading { inset:16px 16px auto; font-size:17px; }
+  .fc-collection-link { min-height:88px; display:flex; justify-content:center; gap:12px; }
+  .fc-collection-link > svg { width:28px; }
+}
 .fc-library { container-type:inline-size; }
 .fc-library-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
 .fc-library-head h2 { margin:0 auto 0 0; font:700 28px/1.2 var(--font-title); color:var(--text); }
@@ -5158,11 +5176,8 @@ function Flashcards() {
       ${due.length > 0 && html`<${Btn} variant="primary" icon="play" onClick=${() => setStudying(true)}>Estudar ${due.length} para hoje<//>`}
     <//>
 
-    ${collectionOpen ? html`<${FlashcardCollection} cards=${s.flashcards} today=${today} onCreate=${returnToCreator}/>` : html`<div class="card fc-workspace">
-      <button type="button" class="fc-collection-link" onClick=${() => setCollectionOpen(true)}>
-        ${Icon('layers',19)} Meus flashcards <span>${s.flashcards.length}</span>${Icon('arrowR',18)}
-      </button>
-      <section class="flashcard-create" aria-labelledby="fc-create-title">
+    ${collectionOpen ? html`<${FlashcardCollection} cards=${s.flashcards} today=${today} onCreate=${returnToCreator}/>` : html`<div class="fc-workspace">
+      <section class="card flashcard-create" aria-labelledby="fc-create-title">
         <header class="flashcard-create-head">
           <div class="flashcard-create-title">
             <span class="fc-header-icon">${Icon('layers', 21)}</span>
@@ -5207,6 +5222,16 @@ function Flashcards() {
             <${Btn} variant="primary" icon="check" disabled=${busy||generated.cards.some(c => !c.front.trim() || !c.back.trim())} onClick=${saveGenerated}>${generated.cards.length === 1 ? 'Salvar flashcard' : `Salvar ${generated.cards.length} flashcards`}<//>
           </section>`}
         `}
+      </section>
+      <section class="card fc-collection-panel" aria-labelledby="fc-collection-title">
+        <h2 class="fc-collection-heading" id="fc-collection-title">
+          <span class="fc-header-icon">${Icon('layers',21)}</span>
+          Meus flashcards <span class="fc-collection-count">${s.flashcards.length}</span>
+        </h2>
+        <button type="button" class="fc-collection-link" onClick=${() => setCollectionOpen(true)}>
+          ${Icon('layers',44)}
+          <span>Abrir matérias ${Icon('arrowR',18)}</span>
+        </button>
       </section>
     </div>`}`;
 }
