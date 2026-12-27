@@ -1861,6 +1861,26 @@ html[data-theme="dark"] .fc-deck { background:color-mix(in srgb,var(--subject-co
   .fc-subjects.lib-browser > .lib-switcher .lib-choice { font-size:12px; gap:4px; padding-inline:5px; }
   .fc-subjects .lib-subject-caption { gap:4px; }
 }
+.flashcard-create .flashcard-mode { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.fc-method { display:flex; justify-content:center; align-items:center; gap:12px; margin-top:8px; }
+.fc-method button { display:grid; place-items:center; width:36px; height:34px; border-radius:10px; color:var(--muted); }
+.fc-method button:hover,.fc-method button:focus-visible { background:var(--surface2); color:var(--accent-hi); }
+.fc-method i { background:var(--border2); width:6px; height:6px; border-radius:8px; }
+.fc-method i.on { width:17px; background:var(--accent); }
+.fc-art { border:1px solid var(--border); border-radius:14px; padding:12px; display:grid; gap:12px; min-width:0; background:var(--surface2); }
+.fc-art .fc-faces { display:flex; gap:6px; }
+.fc-faces button { flex:1; min-height:38px; font-size:13px; font-weight:600; color:var(--muted); border-radius:9px; border:1px solid transparent; }
+.fc-faces button[aria-pressed=true] { background:var(--surface); color:var(--accent-hi); border-color:var(--border); box-shadow:var(--shadow); }
+.fc-paper { position:relative; width:min(100%,310px); margin:auto; border-radius:12px; overflow:hidden; background:white; box-shadow:0 1px 5px #172e3015; border:1px solid #d9e3e1; }
+.fc-paper canvas { display:block; width:100%; height:auto; touch-action:none; cursor:crosshair !important; }
+.fc-paper span { position:absolute; inset:0; pointer-events:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:#627878; font-size:13px; }
+.fc-ink,.fc-art-actions { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; }
+.fc-ink button { display:grid; place-items:center; width:32px; height:34px; border-radius:8px; border:1px solid transparent; }
+.fc-ink button[aria-pressed=true] { background:var(--surface); border-color:var(--border2); box-shadow:var(--shadow); }
+.fc-ink i { display:block; width:19px; height:19px; border-radius:50%; }
+.fc-ink input { width:78px; accent-color:var(--accent); }
+.fc-art-actions .btn { font-size:12px; padding:8px; min-height:36px; }
+.fc-art-actions .btn:first-of-type { color:var(--accent-hi); }
 </style>
 </head>
 <body>
@@ -3492,7 +3512,7 @@ async function addVisualCard(card,discipline,subjectId,assets,autoSubject=false)
       return false;
     }
     classifySavedFlashcards([record]);
-    logEvent('flashcards','Flashcard visual criado');
+    logEvent('flashcards','Flashcard com imagens criado');
     return true;
   } catch(e){return false;}
 }
@@ -5407,28 +5427,153 @@ function FlashcardCollection({ cards, today, onCreate }) {
         <div class="fc-deck-top"><span>${c.discipline || 'Geral'}</span>
           <button class="icon-btn" type="button" aria-label=${'Excluir flashcard: '+c.front} onClick=${() => confirmDialog('Excluir flashcard?', () => deleteCard(c.id))}>${Icon('trash',15)}</button>
         </div>
-        <h3>${c.visualAssetId ? html`<span class="fc-visual-tag">Visual</span>` : null}${c.front}</h3>
+        <h3>${c.visualAssetId ? html`<span class="fc-visual-tag">Imagem</span>` : null}${c.front}</h3>
         <div class="fc-saved-meta"><span>Caixa ${c.box}/6</span><span class=${isDue(c) ? 'due' : ''}>Próx. revisão ${fmtDate(c.nextReview)}</span></div>
       </article>`)}
     </div>` : html`<div class="card card-pad"><${Empty} icon="layers" title="Nenhum flashcard ainda">Use “Novo flashcard” para criar o primeiro cartão.<//></div>`}
   </section>`;
 }
 
+const artSides = ['front','back'];
+const emptyArtwork = () => ({front:[],back:[],side:'front',title:'',discipline:'',subjectId:''});
+function artSurface(source) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 960;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,960,960);
+  if (source) {
+    const scale = 960 / Math.max(source.width,source.height);
+    const w = source.width*scale, h = source.height*scale;
+    ctx.drawImage(source,(960-w)/2,(960-h)/2,w,h);
+  }
+  return canvas;
+}
+async function importArtwork(file) {
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>12*1024*1024)
+    throw Error('Escolha uma imagem PNG, JPG ou WebP de até 12 MB.');
+  const image = new Image();
+  image.src = URL.createObjectURL(file);
+  try {
+    await image.decode();
+    return artSurface(image);
+  } catch { throw Error('Não foi possível abrir essa imagem.'); }
+  finally { URL.revokeObjectURL(image.src); }
+}
+function artworkAssets(draft) {
+  const assets = {};
+  for (const side of artSides) {
+    const paper = draft[side].at(-1);
+    if (!paper) return null;
+    assets[side] = paper.toDataURL('image/webp',.94);
+  }
+  return assets;
+}
+function ArtEditor({draft,update,disabled,loading,setLoading}) {
+  const paper = useRef(null), file = useRef(null), stroke = useRef(null);
+  const [ink,setInk] = useState('#182e36');
+  const [size,setSize] = useState(5);
+
+  const side = draft.side, history = draft[side], current = history.at(-1);
+  const locked = loading || disabled;
+  useEffect(()=>{
+    const ctx = paper.current.getContext('2d');
+    ctx.clearRect(0,0,960,960);
+    if (current) ctx.drawImage(current,0,0);
+  },[current,side]);
+  // Só as últimas etapas de cada face permanecem em memória para desfazer.
+  const commit = surface => update(d=>({...d,[side]:[...d[side].slice(-5),surface]}));
+  const draw = e => {
+    const prev = stroke.current;
+    if (!prev || prev.id!==e.pointerId) return;
+    const canvas = e.currentTarget, rect = canvas.getBoundingClientRect();
+    const x=(e.clientX-rect.left)*960/rect.width, y=(e.clientY-rect.top)*960/rect.height;
+    const ctx=canvas.getContext('2d');
+    ctx.strokeStyle=ink; ctx.lineWidth=size*960/rect.width; ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(prev.x ?? x-.01,prev.y ?? y);ctx.lineTo(x,y);ctx.stroke();
+    stroke.current={id:e.pointerId,x,y};
+  };
+  const start = e => {
+    if (locked || stroke.current || e.button!==0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    stroke.current={id:e.pointerId};
+    draw(e);
+  };
+  const end = e => {
+    if (stroke.current?.id!==e.pointerId) return;
+    stroke.current=null;
+    commit(artSurface(e.currentTarget));
+  };
+  const upload = async e => {
+    const selected=e.target.files?.[0];
+    if (!selected) return;
+    e.target.value='';
+    setLoading(true);
+    try { commit(await importArtwork(selected)); }
+    catch (error) { toast(error.message); }
+    finally { setLoading(false); }
+  };
+  return html`<div class="fc-art">
+    <div class="fc-faces" role="group" aria-label="Lado do cartão">
+      ${artSides.map(key=>html`<button key=${key} type="button" disabled=${locked} aria-pressed=${side===key} onClick=${()=>update(d=>({...d,side:key}))}>${key==='front'?'Frente':'Verso'}${draft[key].at(-1)?' ✓':''}</button>`)}
+    </div>
+    <div class="fc-paper">
+      <canvas ref=${paper} width="960" height="960" aria-label=${side==='front'?'Desenhar na frente':'Desenhar no verso'} onPointerDown=${start} onPointerMove=${draw} onPointerUp=${end} onLostPointerCapture=${end} onPointerCancel=${end}></canvas>
+      ${!current && html`<span>${Icon('pen',22)}${side==='front'?'Desenhe a pergunta':'Desenhe a resposta'}</span>`}
+    </div>
+    <div class="fc-ink" role="group" aria-label="Caneta">
+      ${[['Grafite','#182e36'],['Verde','#087969'],['Azul','#285bdb'],['Vermelho','#db3e49']].map(([name,color])=>html`<button key=${color} type="button" aria-label=${name} aria-pressed=${ink===color} onClick=${()=>setInk(color)}><i style=${{background:color}}></i></button>`)}
+      <input type="range" min="1" max="16" aria-label="Espessura" value=${size} onInput=${e=>setSize(Number(e.target.value))}/>
+    </div>
+    <div class="fc-art-actions">
+      <input type="file" hidden ref=${file} accept="image/png,image/jpeg,image/webp" onChange=${upload}/>
+      <button type="button" class="btn" disabled=${locked} onClick=${()=>file.current.click()}>${Icon('upload',15)}${loading?'Abrindo…':'Enviar imagem'}</button>
+      <button type="button" class="btn" disabled=${locked||!history.length} onClick=${()=>update(d=>({...d,[side]:d[side].slice(0,-1)}))}>${Icon('undo',15)}Desfazer</button>
+      <button type="button" class="btn ghost" disabled=${locked||!current} onClick=${()=>commit(null)}>Limpar</button>
+    </div>
+  </div>`;
+}
+
 function Flashcards() {
   const s = useStore();
   const [form, setForm] = useState({ front: '', back: '', discipline: '', subjectId: '' });
-  const [creationMode, setCreationMode] = useState('visual');
+  const [creationMode, setCreationMode] = useState('ai');
+  const [art,setArt] = useState(emptyArtwork);
+  const [importing,setImporting] = useState(false);
+  const manual = creationMode==='manual'||creationMode==='art';
+  const imageMode = creationMode==='visual'||creationMode==='art';
   const [generation, setGeneration] = useState({ discipline: '', subjectId: '', topic: '', count: 5 });
   const [generated, setGenerated] = useState(null);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [generationError, setGenerationError] = useState('');
   const [generationStatus,setGenerationStatus]=useState('');
-  const busy=generating||saving;
+  const busy=generating||saving||importing;
   const [collectionOpen, setCollectionOpen] = useState(false);
   const resolveManual = useFlashcardSuggestion(form, setForm, !collectionOpen && creationMode === 'manual');
-  const resolveGeneration = useFlashcardSuggestion(generation, setGeneration, !collectionOpen && creationMode !== 'manual' && !busy && !generated);
-  const changeMode=mode=>{if(busy)return;setCreationMode(mode);setGenerated(null);setGenerationError('');};
+  const resolveGeneration = useFlashcardSuggestion(generation, setGeneration, !collectionOpen && !manual && !busy && !generated);
+  const changeMode=mode=>{
+    if (busy || mode===creationMode) return;
+    setCreationMode(mode);
+    if ((mode==='ai'||mode==='visual') && generated && generated.format!==(mode==='ai'?'text':'visual')) setGenerated(null);
+    setGenerationError('');
+  };
+  const switchMethod=()=>changeMode(manual?(imageMode?'visual':'ai'):(imageMode?'art':'manual'));
+  const saveArtwork=async e=>{
+    e.preventDefault();
+    if(busy)return;
+    if(!art.discipline)return toast('Selecione a disciplina.');
+    const assets=artworkAssets(art);
+    if(!assets)return toast('Desenhe ou envie uma imagem para cada lado do cartão.');
+    const title=art.title.trim() || SUBJECT_BY_ID[art.subjectId]?.name || art.discipline;
+    setSaving(true);
+    try {
+      const ok=await addVisualCard({front:title,back:'Resposta de '+title},art.discipline,art.subjectId || null,assets);
+      if(!ok)return toast('Não foi possível salvar. Verifique o espaço do navegador.');
+      setArt(emptyArtwork());
+      toast('Flashcard com imagens criado.');
+    } finally { setSaving(false); }
+  };
   const generate = async e => {
     e.preventDefault();
     if (busy) return;
@@ -5465,7 +5610,7 @@ function Flashcards() {
         ? await addVisualCard(generated.cards[0],generated.discipline,generated.subjectId,generated.faces,generated.autoSubject)
         : addCards(generated.cards,generated.discipline,generated.subjectId,generated.autoSubject);
       if(!ok){setGenerationError('Não foi possível confirmar o salvamento. Verifique o espaço do navegador.');return;}
-      toast(generated.format==='visual'?'Flashcard visual criado.':generated.cards.length===1?'Flashcard criado.':`${generated.cards.length} flashcards criados.`);
+      toast(generated.format==='visual'?'Flashcard com imagens criado.':generated.cards.length===1?'Flashcard criado.':`${generated.cards.length} flashcards criados.`);
       setGenerated(null);setGenerationError('');
     }finally{setSaving(false);}
   };
@@ -5473,7 +5618,9 @@ function Flashcards() {
     if (DISC.includes(discipline) && !busy) {
       if (creationMode === 'manual' && !form.discipline && !form.front && !form.back) {
         setForm(prev => ({ ...prev, discipline }));
-      } else if (creationMode !== 'manual' && !generation.discipline && !generation.topic && !generated) {
+      } else if (creationMode === 'art' && !art.discipline) {
+        setArt(d=>({...d,discipline}));
+      } else if (!manual && !generation.discipline && !generation.topic && !generated) {
         setGeneration(prev => ({ ...prev, discipline }));
       }
     }
@@ -5531,13 +5678,25 @@ function Flashcards() {
             <span class="fc-header-icon">${Icon('layers', 21)}</span>
             <div><h2 id="fc-create-title">Novo flashcard</h2><p>Crie cartões de texto ou imagem para suas revisões.</p></div>
           </div>
-          <div class="tabs flashcard-mode" role="group" aria-label="Modo de criação">
-            <button type="button" class=${'tab'+(creationMode==='ai'?' active':'')} aria-pressed=${creationMode==='ai'} disabled=${busy} onClick=${()=>changeMode('ai')}>${Icon('notebook', 15)}<span>IA · Texto</span></button>
-            <button type="button" class=${'tab'+(creationMode==='visual'?' active':'')} aria-pressed=${creationMode==='visual'} disabled=${busy} onClick=${()=>changeMode('visual')}>${Icon('image', 15)}<span>IA · Visual</span></button>
-            <button type="button" class=${'tab'+(creationMode==='manual'?' active':'')} aria-pressed=${creationMode==='manual'} disabled=${busy} onClick=${()=>changeMode('manual')}>${Icon('pen', 15)}<span>Manual</span></button>
+          <div>
+            <div class="tabs flashcard-mode" role="group" aria-label="Formato do flashcard">
+              <button type="button" class=${'tab'+(!imageMode?' active':'')} aria-pressed=${!imageMode} disabled=${busy} onClick=${()=>changeMode(manual?'manual':'ai')}>${Icon('notebook',15)}<span>${manual?'Manual':'IA'} · Texto</span></button>
+              <button type="button" class=${'tab'+(imageMode?' active':'')} aria-pressed=${imageMode} disabled=${busy} onClick=${()=>changeMode(manual?'art':'visual')}>${Icon('image',15)}<span>${manual?'Manual':'IA'} · Imagem</span></button>
+            </div>
+            <div class="fc-method" role="group" aria-label="Modo de criação">
+              <button type="button" disabled=${busy} aria-label=${manual?'Voltar para IA':'Voltar para Manual'} onClick=${switchMethod}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+              <i class=${manual?'':'on'}></i><i class=${manual?'on':''}></i>
+              <button type="button" disabled=${busy} aria-label=${manual?'Avançar para IA':'Avançar para Manual'} onClick=${switchMethod}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+            </div>
           </div>
         </header>
-        ${creationMode === 'manual' ? html`<form onSubmit=${submit} class="flashcard-form">
+        ${creationMode==='art' ? html`<form onSubmit=${saveArtwork} class="flashcard-form">
+          <${FlashcardDiscipline} value=${art.discipline} disabled=${busy} onChange=${discipline=>setArt(d=>({...d,discipline,subjectId:''}))}/>
+          <${Field} label="Assunto (opcional)" htmlFor="fc-art-subject"><${SubjectSelect} id="fc-art-subject" discipline=${art.discipline||undefined} disabled=${!art.discipline||busy} value=${art.subjectId||null} onChange=${id=>setArt(d=>({...d,subjectId:Number(id)||''}))} placeholder="Selecione um assunto"/><//>
+          <${Field} label="Título (opcional)" htmlFor="fc-art-title"><input id="fc-art-title" class="input" disabled=${busy} value=${art.title} maxLength="120" placeholder="Ex.: Estrutura da célula" onInput=${e=>setArt({...art,title:e.target.value})}/><//>
+          <${ArtEditor} draft=${art} update=${setArt} disabled=${busy} loading=${importing} setLoading=${setImporting}/>
+          <button type="submit" class="btn primary fc-submit" disabled=${busy}>${Icon('plus',16)}${saving?'Salvando…':'Criar flashcard'}</button>
+        </form>` : creationMode === 'manual' ? html`<form onSubmit=${submit} class="flashcard-form">
           <${FlashcardDiscipline} automatic=${form.autoSubject} source=${form.suggestionSource} value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '', autoSubject:false, pinnedDiscipline:v }))}/>
           <${Field} label="Assunto (opcional)" htmlFor="fc-manual-subject"><${SubjectSelect} id="fc-manual-subject" discipline=${form.discipline || undefined} disabled=${!form.discipline} value=${form.subjectId ? Number(form.subjectId) : null} onChange=${v => setForm(f => ({ ...f, subjectId: v || '', autoSubject:false, pinnedDiscipline:f.discipline }))} placeholder="Opcional"/><//>
           <${Field} label="Pergunta / frente" htmlFor="fc-manual-front"><textarea id="fc-manual-front" class="textarea" rows="3" value=${form.front} onInput=${e => setForm(f => ({ ...f, front: e.target.value }))} placeholder="Ex.: O que diferencia mitose de meiose?"/><//>
@@ -5549,17 +5708,17 @@ function Flashcards() {
               <${FlashcardDiscipline} automatic=${generation.autoSubject} source=${generation.suggestionSource} disabled=${busy} value=${generation.discipline} onChange=${v => { setGeneration(f => ({ ...f, discipline: v, subjectId: '', autoSubject:false, pinnedDiscipline:f.topic.trim() ? v : '' })); setGenerated(null); setGenerationError(''); }}/>
               <${Field} label="Assunto do cronograma (opcional)" htmlFor="fc-subject"><${SubjectSelect} id="fc-subject" describedBy="fc-subject-hint" disabled=${!generation.discipline} discipline=${generation.discipline || undefined} value=${generation.subjectId ? Number(generation.subjectId) : null} onChange=${v => { setGeneration(f => ({ ...f, subjectId: v || '', autoSubject:false, pinnedDiscipline:f.discipline })); setGenerated(null); setGenerationError(''); }} placeholder="Selecione um assunto"/><small id="fc-subject-hint" class="fc-field-hint">Vincule a um assunto ou informe um tema livre abaixo.</small><//>
               <${Field} label="Tema ou foco da revisão" htmlFor="fc-topic"><textarea id="fc-topic" class="textarea" aria-describedby="fc-topic-count" value=${generation.topic} maxLength="600" rows="3" onInput=${e => { setGeneration(f => ({ ...f, topic: e.target.value })); setGenerated(null); setGenerationError(''); }} placeholder="Ex.: mitose e meiose, diferenças e fases"/><div class="fc-field-footer"><span id="fc-topic-count" class="fc-count">${generation.topic.length}/600 caracteres</span></div><//>
-              <button class="btn primary fc-submit" type="submit" disabled=${busy}>${generating?html`<span class="fc-spinner" aria-hidden="true"/>`:Icon('layers', 17)}<span>${generating?'Gerando…':creationMode==='visual'?'Gerar flashcard visual':'Gerar flashcards'}</span></button>
+              <button class="btn primary fc-submit" type="submit" disabled=${busy}>${generating?html`<span class="fc-spinner" aria-hidden="true"/>`:Icon('layers', 17)}<span>${generating?'Gerando…':creationMode==='visual'?'Gerar flashcard com imagens':'Gerar flashcards'}</span></button>
             </fieldset>
             ${generating&&html`<p class="fc-generation-status" role="status">${generationStatus}</p>`}
             ${generationError && html`<p class="fc-error" role="alert">${generationError}</p>`}
           </form>
-          ${generated?.format==='visual'?html`<section class="fc-generated" aria-label="Prévia do flashcard visual">
-            <div class="row wrap" style=${{justifyContent:'space-between',alignItems:'center'}}><h3>Flashcard visual</h3><span class="small muted">Confira antes de salvar</span></div>
+          ${generated?.format==='visual'?html`<section class="fc-generated" aria-label="Prévia do flashcard com imagens">
+            <div class="row wrap" style=${{justifyContent:'space-between',alignItems:'center'}}><h3>Flashcard com imagens</h3><span class="small muted">Confira antes de salvar</span></div>
             <div class="fc-visual-preview">${['front','back'].map(side=>html`<figure key=${side}><figcaption>${side==='front'?'Frente · pergunta':'Verso · resposta'}</figcaption>${generated.faces?.[side]?html`<img src=${generated.faces[side]} alt=${generated.cards[0][side]}/>`:html`<div class="fc-visual-pending">Imagem ainda não gerada</div>`}</figure>`)}</div>
             <details class="fc-reference"><summary>Conferir texto de referência</summary><p><strong>Pergunta:</strong> ${generated.cards[0].front}</p><p><strong>Resposta:</strong> ${generated.cards[0].back}</p></details>
             <p class="small muted">A IA pode escrever incorretamente dentro da imagem. Confira o conteúdo e o texto antes de salvar.</p>
-            ${validVisualAssets(generated.faces)?html`<${Btn} variant="primary" icon="check" disabled=${busy} onClick=${saveGenerated}>${saving?'Salvando…':'Salvar flashcard visual'}<//>`:html`<${Btn} variant="primary" disabled=${busy} onClick=${retryVisual}>Gerar imagem que falta<//>`}
+            ${validVisualAssets(generated.faces)?html`<${Btn} variant="primary" icon="check" disabled=${busy} onClick=${saveGenerated}>${saving?'Salvando…':'Salvar flashcard com imagens'}<//>`:html`<${Btn} variant="primary" disabled=${busy} onClick=${retryVisual}>Gerar imagem que falta<//>`}
           </section>`:generated&&html`<section class="fc-generated" aria-label="Prévia dos flashcards gerados">
             <div class="row wrap" style=${{justifyContent:'space-between', alignItems:'center'}}><h3>${generated.cards.length === 1 ? '1 cartão gerado' : `${generated.cards.length} cartões gerados`}</h3><span class="small muted">Confira antes de salvar</span></div>
             ${generated.cards.map((c, i) => html`<div class="fc-preview-card" key=${i}>
