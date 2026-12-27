@@ -5256,9 +5256,9 @@ function Flashcards() {
           </div>
         </header>
         ${creationMode === 'manual' ? html`<form onSubmit=${submit} class="flashcard-form">
+          <${FlashcardDiscipline} value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '' }))}/>
           <${Field} label="Pergunta / frente" htmlFor="fc-manual-front"><textarea id="fc-manual-front" class="textarea" rows="3" value=${form.front} onInput=${e => setForm(f => ({ ...f, front: e.target.value }))} placeholder="Ex.: O que diferencia mitose de meiose?"/><//>
           <${Field} label="Resposta / verso" htmlFor="fc-manual-back"><textarea id="fc-manual-back" class="textarea" rows="3" value=${form.back} onInput=${e => setForm(f => ({ ...f, back: e.target.value }))} placeholder="Ex.: mitose → 2 células iguais (2n); meiose → 4 células com metade do DNA (n)."/><//>
-          <${FlashcardDiscipline} value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '' }))}/>
           <${Field} label="Assunto (opcional)" htmlFor="fc-manual-subject"><${SubjectSelect} id="fc-manual-subject" discipline=${form.discipline || undefined} value=${form.subjectId ? Number(form.subjectId) : null} onChange=${v => setForm(f => ({ ...f, subjectId: v || '' }))} placeholder="Opcional"/><//>
           <${Btn} type="submit" variant="primary" icon="plus">Criar flashcard<//>
         </form>` : html`
