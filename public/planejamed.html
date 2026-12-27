@@ -3157,10 +3157,110 @@ function flashcardRecord(card,discipline,subjectId,id) {
 function newFlashcardId() {
   return 'f'+(typeof crypto!=='undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2));
 }
+// Os exemplos locais e os títulos do cronograma são os vizinhos do classificador TF-IDF.
+const subjectVocabulary = {
+  'As quatro operações e Expressões numéricas': 'adição soma somar subtração multiplicação divisão sinalpositivo',
+  'Frações e Dízimas periódicas': 'numerador denominador fração',
+  'Equações do segundo grau e Equações biquadradas': 'bhaskara discriminante delta',
+  'Triângulo retângulo: relações métricas': 'pitágoras hipotenusa catetos',
+  'Porcentagem': 'percentual porcento',
+  'Estatística: Médias, Medidas de tendência central e de dispersão': 'mediana moda variância desvio padrão',
+  'Função do segundo grau (quadrática)': 'parábola vértice',
+  'Membrana plasmática: Transporte passivo e transporte ativo': 'osmose difusão',
+  'Modelos atômicos': 'dalton thomson rutherford bohr',
+  'Movimento uniforme': 'mru',
+  'Movimento variado': 'mruv muv aceleração',
+  'Leis de Newton': 'inércia ação reação força resultante',
+  'Revolução Francesa': 'bastilha jacobinos girondinos',
+};
+const subjectStopWords = new Set('que quem quando onde por para qual quais como uma uns das dos nos nas sao ser tem sua seu com sem esse essa isso entre sobre explique defina cite exemplo exemplos diferenca significa geral visao introducao'.split(' '));
+function subjectTerms(text, discipline) {
+  const normalized = text.slice(0,4000).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const terms = (normalized.match(/[a-z0-9]+/g) || [])
+    .filter(t => t.length >= 3 && !subjectStopWords.has(t))
+    .map(t => t.replace(/oes$/, 'ao').replace(/ais$/, 'al').replace(/([aeiou])s$/, '$1'));
+  if (discipline === 'Português') {
+    for (const [,word] of normalized.matchAll(/\bpalavra\s+["'“]?(que|se)\b/g)) terms.push('palavra'+word);
+  }
+  if (discipline === 'Matemática') {
+    if (normalized.includes('%')) terms.push('porcento');
+    if (normalized.includes('+')) terms.push('sinalpositivo');
+  }
+  return new Set(terms);
+}
+function buildSubjectClassifier(discipline, cards) {
+  const candidates = SUBJECTS.filter(s => s.discipline === discipline);
+  const byId = new Map(candidates.map(s => [s.id, s]));
+  const samples = candidates.map(s => ({id:s.id, terms:subjectTerms(s.name,discipline), title:true}));
+  for (const s of candidates) {
+    if (subjectVocabulary[s.name]) samples.push({id:s.id, terms:subjectTerms(subjectVocabulary[s.name],discipline)});
+  }
+  for (const c of cards) {
+    if (c.discipline === discipline && byId.has(c.subjectId) && !c.autoSubject) {
+      samples.push({id:c.subjectId, example:true, terms:subjectTerms(c.front+' '+c.back,discipline)});
+    }
+  }
+  const frequency = new Map();
+  for (const sample of samples) for (const term of sample.terms) {
+    frequency.set(term,(frequency.get(term)||0)+1);
+  }
+  const weight = term => Math.log(1 + samples.length / frequency.get(term)) ** 2;
+  const norm = terms => Math.sqrt([...terms].reduce((sum,t) => sum+weight(t),0));
+  for (const sample of samples) sample.norm = norm(sample.terms);
+  return card => {
+    const question = subjectTerms(card.front,discipline);
+    const words = new Set([...question, ...subjectTerms(card.back,discipline)]);
+    const known = [...words].filter(t => frequency.has(t));
+    if (!known.length) return null;
+    const length = norm(known);
+    const scores = new Map();
+    for (const sample of samples) {
+      const hits = known.filter(t => sample.terms.has(t));
+      if (!hits.length) continue;
+      const distinct = hits.some(t => frequency.get(t) === 1);
+      if (hits.length === 1 && (sample.example || (!distinct && sample.terms.size > 1))) continue;
+      const similarity = norm(hits) ** 2 / (length * sample.norm);
+      const score = hits.length === 1 && distinct && sample.title ? Math.max(similarity,.58) : similarity;
+      const relevance = hits.some(t => question.has(t)) ? 1.15 : 1;
+      scores.set(sample.id,Math.max(scores.get(sample.id)||0,score * relevance));
+    }
+    const [best, second] = [...scores.entries()].sort((a,b) => b[1]-a[1]);
+    if (!best || best[1] < .4 || best[1] - (second?.[1] || 0) < .12) return null;
+    return best[0];
+  };
+}
+function classifySavedFlashcards(records) {
+  if (!records.length || records[0].subjectId != null) return;
+  const discipline = records[0].discipline;
+  setTimeout(() => {
+    try {
+      const current = getState().flashcards;
+      const classify = buildSubjectClassifier(discipline,current);
+      const pending = new Map(records.map(c => [c.id,c]));
+      let changed = false;
+      const flashcards = current.map(card => {
+        const original = pending.get(card.id);
+        if (!original || card.subjectId != null || card.discipline !== discipline ||
+            card.front !== original.front || card.back !== original.back) return card;
+        const subjectId = classify(card);
+        if (subjectId == null || SUBJECT_BY_ID[subjectId]?.discipline !== discipline) return card;
+        changed = true;
+        return {...card,subjectId,autoSubject:true};
+      });
+      // Uma gravação em outra aba tem prioridade sobre a sugestão assíncrona.
+      if (changed && localStorage.getItem(LS_PREFIX+'flashcards') === JSON.stringify(current)) {
+        commitStoredPatch({flashcards});
+      }
+    } catch {
+      console.warn('[PlanejaMed] Não foi possível associar o assunto automaticamente.');
+    }
+  },0);
+}
 function addCards(cards, discipline, subjectId) {
   if (!Array.isArray(cards) || cards.length < 1 || cards.length > 10 || cards.some(c=>!validFlashcard(c,discipline,subjectId))) return false;
   const prefix=newFlashcardId(),records=cards.map((c,i)=>flashcardRecord(c,discipline,subjectId,prefix+'-'+i));
   if (!commitStoredPatch({flashcards:[...getState().flashcards,...records]})) return false;
+  classifySavedFlashcards(records);
   logEvent('flashcards', records.length === 1 ? 'Flashcard criado' : `${records.length} flashcards criados`);
   return true;
 }
@@ -3218,6 +3318,7 @@ async function addVisualCard(card,discipline,subjectId,assets) {
       await removeVisualAssets([assetId]);
       return false;
     }
+    classifySavedFlashcards([record]);
     logEvent('flashcards','Flashcard visual criado');
     return true;
   } catch(e){return false;}
@@ -5259,9 +5360,9 @@ function Flashcards() {
         </header>
         ${creationMode === 'manual' ? html`<form onSubmit=${submit} class="flashcard-form">
           <${FlashcardDiscipline} value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '' }))}/>
+          <${Field} label="Assunto (opcional)" htmlFor="fc-manual-subject"><${SubjectSelect} id="fc-manual-subject" discipline=${form.discipline || undefined} disabled=${!form.discipline} value=${form.subjectId ? Number(form.subjectId) : null} onChange=${v => setForm(f => ({ ...f, subjectId: v || '' }))} placeholder="Opcional"/><//>
           <${Field} label="Pergunta / frente" htmlFor="fc-manual-front"><textarea id="fc-manual-front" class="textarea" rows="3" value=${form.front} onInput=${e => setForm(f => ({ ...f, front: e.target.value }))} placeholder="Ex.: O que diferencia mitose de meiose?"/><//>
           <${Field} label="Resposta / verso" htmlFor="fc-manual-back"><textarea id="fc-manual-back" class="textarea" rows="3" value=${form.back} onInput=${e => setForm(f => ({ ...f, back: e.target.value }))} placeholder="Ex.: mitose → 2 células iguais (2n); meiose → 4 células com metade do DNA (n)."/><//>
-          <${Field} label="Assunto (opcional)" htmlFor="fc-manual-subject"><${SubjectSelect} id="fc-manual-subject" discipline=${form.discipline || undefined} value=${form.subjectId ? Number(form.subjectId) : null} onChange=${v => setForm(f => ({ ...f, subjectId: v || '' }))} placeholder="Opcional"/><//>
           <${Btn} type="submit" variant="primary" icon="plus">Criar flashcard<//>
         </form>` : html`
           <form onSubmit=${generate} class="flashcard-form" aria-busy=${busy}>
