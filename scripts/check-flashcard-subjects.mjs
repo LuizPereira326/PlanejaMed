@@ -82,3 +82,4 @@ assert.ok(queryFor({...blank,front:'a'.repeat(900),back:'b'.repeat(900)},example
 run('suggestionCache').set(JSON.stringify(query),run('SUBJECT_BY_ID[266]'))
 assert.equal((await run('suggestFlashcard')(gravity,examples,new AbortController())).subjectId,266)
 console.log('✓ Gravidade, busca sem candidatos, limite de texto, cache e validação de IDs')
+assert.equal(infer({...blank,topic:'como as plantas produzem seu próprio alimento usando luz solar?'},examples).subjectId,80)

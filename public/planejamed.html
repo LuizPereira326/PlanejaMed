@@ -3222,6 +3222,8 @@ function buildSubjectClassifier(discipline, cards) {
   for (const s of candidates) {
     if (subjectVocabulary[s.name]) samples.push({id:s.id, terms:subjectTerms(subjectVocabulary[s.name],discipline)});
   }
+  // Exemplos contextuais precisam de mais de uma correspondência.
+  if (byId.has(80)) samples.push({id:80,example:true,terms:subjectTerms('plantas alimento clorofila glicose luz solar',discipline)});
   const dictionary = new Set(samples.flatMap(sample => [...sample.terms]).filter(t => t.length >= 6));
   for (const c of cards) {
     if (!c.autoSubject && byId.has(c.subjectId) && byId.get(c.subjectId).discipline === c.discipline) {
@@ -3338,8 +3340,8 @@ async function suggestFlashcard(draft,cards,controller) {
   const query = flashcardQuery(draft,cards);
   if (!query) return inferFlashcardFields(draft,cards);
   const key = JSON.stringify(query);
-  if (suggestionCache.has(key)) return applyFlashcardSubject(draft,suggestionCache.get(key));
-  const timeout = setTimeout(() => controller.abort(),6500);
+  if (suggestionCache.has(key)) return {...applyFlashcardSubject(draft,suggestionCache.get(key)),suggestionSource:'Mentor'};
+  const timeout = setTimeout(() => controller.abort(),11000);
   try {
     const response = await fetch('/api/mentor/classify-flashcard',{
       method:'POST',headers:{'Content-Type':'application/json'},body:key,signal:controller.signal
@@ -3348,9 +3350,10 @@ async function suggestFlashcard(draft,cards,controller) {
     const subject = decodeSuggestion(await response.json(),query,cards);
     if (suggestionCache.size >= 80) suggestionCache.delete(suggestionCache.keys().next().value);
     suggestionCache.set(key,subject);
-    return applyFlashcardSubject(draft,subject);
+    return {...applyFlashcardSubject(draft,subject),suggestionSource:'Mentor'};
   } catch {
-    return inferFlashcardFields(draft,cards);
+    const local = inferFlashcardFields(draft,cards);
+    return {...local, suggestionSource:'local'};
   } finally { clearTimeout(timeout); }
 }
 
@@ -5318,7 +5321,7 @@ function VisualStudyCard({card,flipped,onFlip}) {
 
 const isAndroid = navigator.userAgentData?.platform === 'Android' || /\bAndroid\b/i.test(navigator.userAgent);
 
-function FlashcardDiscipline({ value, onChange, automatic, disabled = false }) {
+function FlashcardDiscipline({ value, onChange, automatic, source, disabled = false }) {
   const position = DISC.indexOf(value) + 1;
   const choose = next => {
     if (!disabled && (automatic || next !== value)) onChange(next);
@@ -5326,7 +5329,7 @@ function FlashcardDiscipline({ value, onChange, automatic, disabled = false }) {
   return html`<div class="lib-browser fc-subjects" role="group" aria-label="Disciplina" style=${{'--disc':value ? discColor(value) : 'var(--muted)'}}>
     <div class="fc-subject-heading">
       <span>Disciplina</span>
-      <span class="fc-subject-position" aria-live="polite">${position ? `${position} de ${DISC.length}` : `${DISC.length} matérias`}</span>
+      <span class="fc-subject-position" title=${automatic && source ? (source === 'Mentor' ? 'Sugestão do Mentor' : 'Sugestão local') : undefined} aria-live="polite">${position ? `${position} de ${DISC.length}` : `${DISC.length} matérias`}</span>
     </div>
     <${LibrarySwitcher} label="Disciplinas" showLabel=${false} items=${DISC} value=${value} renderItem=${subjectTab} showArrows=${!isAndroid} onChange=${choose}/>
   </div>`;
@@ -5535,7 +5538,7 @@ function Flashcards() {
           </div>
         </header>
         ${creationMode === 'manual' ? html`<form onSubmit=${submit} class="flashcard-form">
-          <${FlashcardDiscipline} automatic=${form.autoSubject} value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '', autoSubject:false, pinnedDiscipline:v }))}/>
+          <${FlashcardDiscipline} automatic=${form.autoSubject} source=${form.suggestionSource} value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '', autoSubject:false, pinnedDiscipline:v }))}/>
           <${Field} label="Assunto (opcional)" htmlFor="fc-manual-subject"><${SubjectSelect} id="fc-manual-subject" discipline=${form.discipline || undefined} disabled=${!form.discipline} value=${form.subjectId ? Number(form.subjectId) : null} onChange=${v => setForm(f => ({ ...f, subjectId: v || '', autoSubject:false, pinnedDiscipline:f.discipline }))} placeholder="Opcional"/><//>
           <${Field} label="Pergunta / frente" htmlFor="fc-manual-front"><textarea id="fc-manual-front" class="textarea" rows="3" value=${form.front} onInput=${e => setForm(f => ({ ...f, front: e.target.value }))} placeholder="Ex.: O que diferencia mitose de meiose?"/><//>
           <${Field} label="Resposta / verso" htmlFor="fc-manual-back"><textarea id="fc-manual-back" class="textarea" rows="3" value=${form.back} onInput=${e => setForm(f => ({ ...f, back: e.target.value }))} placeholder="Ex.: mitose → 2 células iguais (2n); meiose → 4 células com metade do DNA (n)."/><//>
@@ -5543,7 +5546,7 @@ function Flashcards() {
         </form>` : html`
           <form onSubmit=${generate} class="flashcard-form" aria-busy=${busy}>
             <fieldset disabled=${busy} class="flashcard-generation-fields">
-              <${FlashcardDiscipline} automatic=${generation.autoSubject} disabled=${busy} value=${generation.discipline} onChange=${v => { setGeneration(f => ({ ...f, discipline: v, subjectId: '', autoSubject:false, pinnedDiscipline:f.topic.trim() ? v : '' })); setGenerated(null); setGenerationError(''); }}/>
+              <${FlashcardDiscipline} automatic=${generation.autoSubject} source=${generation.suggestionSource} disabled=${busy} value=${generation.discipline} onChange=${v => { setGeneration(f => ({ ...f, discipline: v, subjectId: '', autoSubject:false, pinnedDiscipline:f.topic.trim() ? v : '' })); setGenerated(null); setGenerationError(''); }}/>
               <${Field} label="Assunto do cronograma (opcional)" htmlFor="fc-subject"><${SubjectSelect} id="fc-subject" describedBy="fc-subject-hint" disabled=${!generation.discipline} discipline=${generation.discipline || undefined} value=${generation.subjectId ? Number(generation.subjectId) : null} onChange=${v => { setGeneration(f => ({ ...f, subjectId: v || '', autoSubject:false, pinnedDiscipline:f.discipline })); setGenerated(null); setGenerationError(''); }} placeholder="Selecione um assunto"/><small id="fc-subject-hint" class="fc-field-hint">Vincule a um assunto ou informe um tema livre abaixo.</small><//>
               <${Field} label="Tema ou foco da revisão" htmlFor="fc-topic"><textarea id="fc-topic" class="textarea" aria-describedby="fc-topic-count" value=${generation.topic} maxLength="600" rows="3" onInput=${e => { setGeneration(f => ({ ...f, topic: e.target.value })); setGenerated(null); setGenerationError(''); }} placeholder="Ex.: mitose e meiose, diferenças e fases"/><div class="fc-field-footer"><span id="fc-topic-count" class="fc-count">${generation.topic.length}/600 caracteres</span></div><//>
               <button class="btn primary fc-submit" type="submit" disabled=${busy}>${generating?html`<span class="fc-spinner" aria-hidden="true"/>`:Icon('layers', 17)}<span>${generating?'Gerando…':creationMode==='visual'?'Gerar flashcard visual':'Gerar flashcards'}</span></button>
