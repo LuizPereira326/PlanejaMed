@@ -19,17 +19,61 @@ const messages:Record<SyncState,string>={
   conflict:'Este aparelho e a nuvem têm alterações diferentes. Escolha a versão que deseja manter para esta conta.',
 }
 
+function RegistrationNames(){
+  const [fullName,setFullName]=useState('')
+  const [manual,setManual]=useState<string|null>(null)
+  const [suggestion,setSuggestion]=useState({first:'',nickname:''})
+  const first=fullName.trim().split(/\s+/)[0]
+  const automatic=suggestion.first===first?suggestion.nickname:first
+  useEffect(()=>{
+    if(manual!==null||first.length<2||first.length>40)return
+    const controller=new AbortController()
+    const timer=setTimeout(async()=>{
+      try{
+        const response=await fetch('/api/nickname',{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({firstName:first}),signal:controller.signal,
+        })
+        const result=await response.json()
+        if(!controller.signal.aborted&&result?.nickname)setSuggestion({first,nickname:result.nickname})
+      }catch{
+        // O primeiro nome continua disponível sem depender da IA.
+      }
+    },800)
+    return ()=>{clearTimeout(timer);controller.abort()}
+  },[first,manual])
+  return <>
+    <label>Nome completo<input name="full_name" autoComplete="name" required maxLength={100}
+      pattern={'.*\\S.*'} value={fullName} onChange={e=>setFullName(e.target.value)}/></label>
+    <label>Como deseja ser chamado?
+      <input name="nickname" autoComplete="nickname" required maxLength={40} pattern={'.*\\S.*'}
+        placeholder="Seu apelido" value={manual??automatic.slice(0,40)}
+        onChange={e=>setManual(e.target.value)} aria-describedby="nickname-help"/>
+      <small id="nickname-help" style={{display:'block',marginTop:5,fontWeight:400,fontSize:12}}>
+        {manual===null?'A IA sugere um apelido com seu primeiro nome. Você pode editar.':'Use o nome que preferir.'}
+      </small>
+    </label>
+  </>
+}
+
+function shareNickname(session:Session|null){
+  const nickname=session?.user.user_metadata?.nickname
+  Object.assign(window,{pmNickname:typeof nickname==='string'?nickname.trim():''})
+  window.dispatchEvent(new Event('pm-nickname'))
+}
+
 function ProfileOverview({session,onUpdate,close,logout}:{close:()=>void;logout:ReactNode;session:Session;onUpdate:(next:Session)=>void}){
   const user=session.user
   const metadata=user.user_metadata
   const value=(key:string)=>typeof metadata[key]==='string'?metadata[key] as string:''
   const [name,setName]=useState(()=>value('full_name')||value('name'))
+  const [nickname,setNickname]=useState(()=>value('nickname'))
   const [gender,setGender]=useState(()=>value('profile_gender'))
   const [birth,setBirth]=useState(()=>value('profile_birth_date'))
   const [editing,setEditing]=useState(false)
   const [saving,setSaving]=useState(false)
   const [feedback,setFeedback]=useState('')
-  const display=name.trim()||user.email?.split('@')[0]||'Usuário'
+  const display=nickname.trim()||name.trim()||user.email?.split('@')[0]||'Usuário'
   const parts=display.split(/\s+/)
   const initials=(parts[0][0]+(parts.length>1?parts[parts.length-1][0]:'')).toUpperCase()
   async function save(event:FormEvent<HTMLFormElement>){
@@ -37,7 +81,7 @@ function ProfileOverview({session,onUpdate,close,logout}:{close:()=>void;logout:
     if(!client||saving)return
     setSaving(true);setFeedback('')
     try{
-      const result=await client.auth.updateUser({data:{full_name:name.trim(),profile_gender:gender.trim(),profile_birth_date:birth}})
+      const result=await client.auth.updateUser({data:{full_name:name.trim(),nickname:nickname.trim(),profile_gender:gender.trim(),profile_birth_date:birth}})
       if(result.error||!result.data.user)throw Error()
       onUpdate({...session,user:result.data.user})
       setEditing(false);setFeedback('Perfil atualizado.')
@@ -74,12 +118,13 @@ function ProfileOverview({session,onUpdate,close,logout}:{close:()=>void;logout:
         </div>:
     <form className="pm-details" onSubmit={save}>
       <div className="pm-rows">
-      <label><UserRound size={16}/>Nome completo{editing?<input required maxLength={100} pattern=".*\\S.*" autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/>:<strong>{name||'Não informado'}</strong>}</label>
+      <label><UserRound size={16}/>Nome completo{editing?<input required maxLength={100} pattern={'.*\\S.*'} autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/>:<strong>{name||'Não informado'}</strong>}</label>
+      <label><ContactRound size={16}/>Como deseja ser chamado?{editing?<input maxLength={40} autoComplete="nickname" value={nickname} onChange={e=>setNickname(e.target.value)}/>:<strong>{nickname||'Não informado'}</strong>}</label>
       <label><ContactRound size={16}/>Gênero{editing?<input maxLength={60} placeholder="Opcional" value={gender} onChange={e=>setGender(e.target.value)}/>:<strong>{gender||'Não informado'}</strong>}</label>
       <label><CalendarDays size={16}/>Data de nascimento{editing?<input type="date" autoComplete="bday" max={new Date().toLocaleDateString('sv-SE')} value={birth} onChange={e=>setBirth(e.target.value)}/>:<strong>{birth?birth.split('-').reverse().join('/'):'Não informada'}</strong>}</label>
       </div>
       {editing?<div className="pm-actions">
-        <button type="button" disabled={saving} onClick={()=>{setName(value('full_name')||value('name'));setGender(value('profile_gender'));setBirth(value('profile_birth_date'));setEditing(false);setFeedback('')}}>Cancelar</button>
+        <button type="button" disabled={saving} onClick={()=>{setName(value('full_name')||value('name'));setNickname(value('nickname'));setGender(value('profile_gender'));setBirth(value('profile_birth_date'));setEditing(false);setFeedback('')}}>Cancelar</button>
         <button className="primary" disabled={saving}>{saving?'Salvando…':'Salvar'}</button>
       </div>:<button type="button" className="primary" onClick={()=>{setEditing(true);setFeedback('')}}><Pencil size={15}/>Editar perfil</button>}
       {feedback&&<span role="status">{feedback}</span>}
@@ -124,6 +169,7 @@ export default function CloudAccount({children}:{children:ReactNode}){
       }
       window.pmEmail=current?.user.email||''
       if(configured)window.pmAccount=(mode?:string)=>{setMaintenance(mode==='sync');setNotice('');setOpen(true)}
+      shareNickname(current)
       setSession(current)
       if(client){
         const {data}=client.auth.onAuthStateChange((event,next)=>{
@@ -202,7 +248,10 @@ export default function CloudAccount({children}:{children:ReactNode}){
     const credentials={email:String(data.get('email')).trim(),password:String(data.get('password'))}
     setPending(true);setNotice('')
     try{
-      const result=register?await client.auth.signUp({...credentials,options:{emailRedirectTo:location.origin}}):await client.auth.signInWithPassword(credentials)
+      const result=register?await client.auth.signUp({...credentials,options:{
+        emailRedirectTo:location.origin,
+        data:{full_name:String(data.get('full_name')).trim(),nickname:String(data.get('nickname')).trim()},
+      }}):await client.auth.signInWithPassword(credentials)
       if(result.error){setNotice(result.error.status===429?'Muitas tentativas. Aguarde e tente de novo.':register?'Confira o e-mail e a senha e tente novamente.':'Verifique o e-mail, a confirmação da conta e a senha.');return}
       if(result.data.session)location.reload()
       else {setRegister(false);setNotice('Confira seu e-mail para confirmar o cadastro. Depois, entre aqui.')}
@@ -231,7 +280,7 @@ export default function CloudAccount({children}:{children:ReactNode}){
             <button onClick={()=>choose(false)}>Manter a versão da nuvem</button>
           </>}
           {state==='newer'&&<button className="primary" onClick={()=>location.reload()}>Atualizar dados</button>}
-        </fieldset>:open&&<ProfileOverview session={session} onUpdate={setSession} close={()=>setOpen(false)} logout={<fieldset disabled={pending}>
+        </fieldset>:open&&<ProfileOverview session={session} onUpdate={next=>{shareNickname(next);setSession(next)}} close={()=>setOpen(false)} logout={<fieldset disabled={pending}>
           <button aria-label="Sair da conta" className="pm-signout" onClick={async()=>{
             await run.current(false)
             const result=await client?.auth.signOut({scope:'local'})
@@ -245,6 +294,7 @@ export default function CloudAccount({children}:{children:ReactNode}){
         <h2>{register?'Criar conta':'Entrar no PlanejaMed'}</h2>
         
         <form onSubmit={auth}>
+          {register&&open&&<RegistrationNames/>}
           <label>E-mail<input type="email" name="email" autoComplete="email" required/></label>
           <label>Senha<input type="password" name="password" autoComplete={register?'new-password':'current-password'} minLength={register?8:1} placeholder={register?'Pelo menos 8 caracteres':''} required/></label>
           {notice&&<p role="status">{notice}</p>}

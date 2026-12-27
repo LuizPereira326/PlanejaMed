@@ -2419,6 +2419,13 @@ function setState(patch) {
   persist(patch);
   listeners.forEach(l => l());
 }
+function subscribeNickname(update) {
+  cacheHost.addEventListener('pm-nickname', update);
+  return () => cacheHost.removeEventListener('pm-nickname', update);
+}
+function useNickname() {
+  return useSyncExternalStore(subscribeNickname, () => cacheHost.pmNickname || '');
+}
 function useStore() { return useSyncExternalStore(store.subscribe, store.get, store.get); }
 const store = {
   get: () => state,
@@ -4209,7 +4216,7 @@ function Dashboard({ navigate }) {
   const ds = useMemo(() => discStats(s), [s]);
   const today = todayISO();
   const day = useMemo(() => buildDay(s, today), [s]);
-  const name = s.settings.name;
+  const name = useNickname() || s.settings.name;
   const [hour, setHour] = useState(() => new Date().getHours());
   useEffect(() => {
     const update = () => setHour(new Date().getHours());
@@ -6550,10 +6557,11 @@ function App() {
           ${Icon('moon', 18)}${Icon('sun', 18)}
         </button>`;
   const email=cacheHost.pmEmail||'';
-  const profileName=String(s.settings.name||'').trim()||email.split('@')[0]||(cacheHost.pmAccount?'Visitante':'Perfil local');
+  const preferredName=useNickname()||String(s.settings.name||'').trim();
+  const profileName=preferredName||email.split('@')[0]||(cacheHost.pmAccount?'Visitante':'Perfil local');
   const words=profileName.split(/\s+/);
   const initials=(words[0][0]+(words.length>1?words.at(-1)[0]:'')).toLocaleUpperCase('pt-BR');
-  const profileDetail=email?(s.settings.name?.trim()?email:'Conta PlanejaMed'):(cacheHost.pmAccount?'Entrar ou criar conta':'Configurações');
+  const profileDetail=email?(preferredName?email:'Conta PlanejaMed'):(cacheHost.pmAccount?'Entrar ou criar conta':'Configurações');
   const sidebarContent = html`<${React.Fragment}>
       <div class="brand">
         <div class="brand-symbol" aria-hidden="true"></div>
