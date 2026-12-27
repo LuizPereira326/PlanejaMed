@@ -1845,7 +1845,16 @@ html[data-theme="dark"] .fc-deck { background:color-mix(in srgb,var(--subject-co
 .fc-subjects.lib-browser > .lib-switcher .lib-arrow { margin-bottom:5px; }
 .fc-subjects.lib-browser > .lib-switcher .lib-choice { padding-inline:8px; }
 .fc-subjects .lib-rail { gap:2px; }
-.fc-subjects .lib-switcher-label { margin-left:4px; }
+.fc-subject-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-bottom:8px; font-size:13px; font-weight:650; color:var(--text);
+}
+.fc-subject-position {
+  display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:999px;
+  background:color-mix(in srgb,var(--disc) 12%,var(--surface));
+  color:color-mix(in srgb,var(--disc) 24%,var(--text));
+  font-size:12px; line-height:18px; font-weight:600; font-variant-numeric:tabular-nums;
+}
 .fc-subjects .lib-arrow:focus-visible { outline-offset:-2px; }
 @container flashcard-create (max-width:340px) {
   .fc-subjects.lib-browser > .lib-switcher { gap:3px; }
@@ -4454,7 +4463,7 @@ function subjectTab(name) {
   return html`<span class="lib-subject-caption"><svg class="lib-subject-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${SUBJECT_SYMBOLS[name]}/></svg>${name}</span>`;
 }
 
-function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel, showArrows = false}) {
+function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel, showArrows = false, showLabel = true}) {
   const rail=useRef(null);
   const index=items.indexOf(value);
   useEffect(() => {
@@ -4463,7 +4472,7 @@ function LibrarySwitcher({label, items, value, onChange, renderItem = unitLabel,
   },[value]);
   return html`<div class="lib-switcher" aria-label=${label}>
     ${showArrows && html`<button type="button" class="btn sm lib-arrow" aria-label=${label+' anterior'} disabled=${index<=0} onClick=${()=>onChange(items[index-1])}>${Icon('arrowR', 18, {transform:'rotate(180deg)'})}</button>`}
-    <div class="lib-switcher-main"><div class="lib-switcher-label small muted">${label} · ${index < 0 ? 'Selecione uma disciplina' : `${index+1}/${items.length}`}</div>
+    <div class="lib-switcher-main">${showLabel && html`<div class="lib-switcher-label small muted">${label} · ${index+1}/${items.length}</div>`}
       <${LibrarySwipeArea} items=${items} value=${value} onChange=${onChange}>
         <div class="lib-rail" ref=${rail}>
           ${items.map(item=>html`<button key=${item} type="button" class=${'tab lib-choice'+(item===value?' active':'')} aria-pressed=${item===value} onClick=${()=>onChange(item)}>${renderItem(item)}</button>`)}
@@ -5037,11 +5046,16 @@ function VisualStudyCard({card,flipped,onFlip}) {
 }
 
 function FlashcardDiscipline({ value, onChange, disabled = false }) {
+  const position = DISC.indexOf(value) + 1;
   const choose = next => {
     if (!disabled && next !== value) onChange(next);
   };
   return html`<div class="lib-browser fc-subjects" role="group" aria-label="Disciplina" style=${{'--disc':value ? discColor(value) : 'var(--muted)'}}>
-    <${LibrarySwitcher} label="Disciplinas" items=${DISC} value=${value} renderItem=${subjectTab} showArrows=${true} onChange=${choose}/>
+    <div class="fc-subject-heading">
+      <span>Disciplina</span>
+      <span class="fc-subject-position" aria-live="polite">${position ? `${position} de ${DISC.length}` : `${DISC.length} matérias`}</span>
+    </div>
+    <${LibrarySwitcher} label="Disciplinas" showLabel=${false} items=${DISC} value=${value} renderItem=${subjectTab} showArrows=${true} onChange=${choose}/>
   </div>`;
 }
 
