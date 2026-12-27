@@ -1031,25 +1031,29 @@ html:has(.study-shell),body:has(.study-shell) { margin:0;overflow:hidden;overscr
 }
 
 .mentor-guide {
-  display:flex; align-items:center; flex-wrap:wrap; gap:6px 9px;
-  margin:0 0 14px; font-size:13px; font-weight:500; color:var(--study-muted);
+  margin:0 0 12px; padding:2px 0 2px 24px; border-left:1px solid var(--study-line);
+  font-size:15px; line-height:1.55; font-weight:400; color:#707477;
 }
-.mentor-guide svg { color:var(--study-teal); }
-.mentor-guide .guide-icon {
-  position:relative; display:grid; place-items:center; width:30px; height:30px;
-  border-radius:9px; background:var(--study-tint);
+.study-shell[data-theme="dark"] .mentor-guide { color:#acb3b5; }
+div.mentor-guide, .mentor-guide summary {
+  display:flex; align-items:center; gap:10px; list-style:none;
 }
+.mentor-guide svg { flex:none; }
+.mentor-guide summary { width:fit-content; cursor:pointer; }
+.mentor-guide summary::-webkit-details-marker { display:none; }
+.mentor-guide summary:is(:hover,:focus-visible) { color:var(--study-ink); }
 .mentor-guide code {
-  font: 12px/1.5 ui-monospace,Consolas,monospace; overflow-wrap:anywhere; min-width:0;
-  padding:2px 7px; border:1px solid var(--study-line); border-radius:6px;
-  background:var(--study-surface); color:var(--study-ink);
+  display:block; margin:4px 0 0 25px; overflow-wrap:anywhere;
+  font:13px/1.5 ui-monospace,Consolas,monospace;
 }
-.mentor-guide[data-reading=true] .guide-label { color:var(--study-teal); }
 @media (prefers-reduced-motion:no-preference) {
-  .mentor-guide[data-reading=true] .guide-icon::after {
-    content:""; position:absolute; inset:7px 5px auto; height:2px;
-    background:var(--study-teal); box-shadow:0 0 5px var(--study-teal);
-    border-radius:2px; animation:guide-scan 1s ease-in-out infinite alternate;
+  .mentor-guide[data-reading=true] span {
+    background:linear-gradient(105deg,currentColor 36%,var(--study-ink) 50%,currentColor 64%) 100% 0/250% 100%;
+    background-clip:text; -webkit-text-fill-color:transparent;
+    animation:guide-reading 2s linear infinite;
   }
-  @keyframes guide-scan { from { transform:translateY(0); } to { transform:translateY(14px); } }
+  @keyframes guide-reading { to { background-position:0 0; } }
+}
+@media (max-width:600px) {
+  .mentor-guide { padding-left:14px; font-size:14px; }
 }

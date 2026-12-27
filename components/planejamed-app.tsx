@@ -6,7 +6,7 @@ import { MentorSidePanel,shortcuts,type Shortcut,type ReviewPreview } from './me
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { FileCode2, ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, Settings, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
+import { SquareTerminal, ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, Settings, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
 import { pendingTestFrom, type PendingTest, appendLessonFollowUp, emptyHistory, restorePlannerHistory, removeConversation, upsertConversation, HISTORY_KEY, type Conversation, type MentorHistory, type SaveResult } from '@/lib/mentor-history'
 import { hasOverdueReminder, suggestOverdueRecovery, type ScheduleProposal } from '@/lib/mentor-schedule'
 import type { MentorContext, MentorLesson } from '@/lib/mentor-context'
@@ -427,13 +427,14 @@ function guideActivity(message: UIMessage, streaming: boolean) {
 
 function GuideActivity({activity}: {activity: NonNullable<ReturnType<typeof guideActivity>>}) {
   const { names, reading } = activity
-  const label = names.length === 2 ? (reading ? 'Lendo 2 arquivos' : '2 arquivos lidos') : (reading ? 'Lendo arquivo' : 'Arquivo lido')
-  return <div className="mentor-guide" data-reading={reading} role="status" aria-atomic="true">
-    <span className="guide-icon" aria-hidden="true"><FileCode2 size={18}/></span>
-    <span className="guide-label">{label}</span>
+  const subject = names.length === 2 ? 'dois guias do Mentor' : 'um guia do Mentor'
+  const label = reading ? 'Consultando ' + subject : names.length === 2 ? 'Dois guias consultados' : 'Um guia consultado'
+  const line = <><SquareTerminal size={15} strokeWidth={1.5} aria-hidden="true"/><span role="status">{label}</span></>
+  if (!names.length) return <div className="mentor-guide" data-reading={reading}>{line}</div>
+  return <details className="mentor-guide" data-reading={reading}>
+    <summary title="Ver arquivos consultados">{line}</summary>
     {names.map(name => <code key={name}>{name}</code>)}
-    {!reading && <CheckCircle2 size={14} aria-hidden="true"/>}
-  </div>
+  </details>
 }
 
 type ConversationProps = {panel:Shortcut|null;togglePanel:(option:Shortcut)=>void;initialBusy:boolean;previewInitial:(p:InitialPreferences)=>Promise<InitialPlanResponse>;approveInitial:(p:InitialProposal)=>Promise<InitialPlanResponse>;updateSaveResult:(id:string,result:SaveResult)=>void; replanRequest:ReplanRequest|null;clearReplan:()=>void;saveSchedule:(proposal:ScheduleProposal)=>Promise<void>;openSchedule:()=>void;deferTest:(test:PendingTest)=>void;id:string;initial?:Conversation;context:MentorContext|null;lesson:MentorLesson|null;lessonBusy:boolean;lessonFeedback:LessonResult|null;onLessonCommand:(command:LessonCommand)=>Promise<LessonResult>;saveFinish:(action:PreparedFinish)=>Promise<LessonResult|undefined>;requestContext:()=>Promise<MentorContext|null>;onMessages:(id:string,messages:UIMessage[])=>void;onBusy:(busy:boolean)=>void;saveResults:Record<string,SaveResult>;saveQuestions:(action:PreparedQuestions)=>void;openPerformance:()=>void }
