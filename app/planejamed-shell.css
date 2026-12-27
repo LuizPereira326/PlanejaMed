@@ -1030,13 +1030,28 @@ html:has(.study-shell),body:has(.study-shell) { margin:0;overflow:hidden;overscr
   html[data-cursor="rosa"] [role="tab"], html[data-cursor="rosa"] [onclick] { cursor: url("/cursors/rose-crystal/pointer.svg") 12 2, pointer !important; }
 }
 
-.mentor-terminal {
-  display:flex; align-items:center; gap:10px; margin:0 0 16px;
-  font-size:14px; font-weight:500; line-height:1.5; color:var(--study-muted);
-  overflow-wrap:anywhere;
+.mentor-messages {
+  --terminal-space:clamp(14px,3vw,36px);
+  margin-inline-start:calc(-1 * var(--terminal-space));
+  padding-inline-start:calc(14px + var(--terminal-space));
 }
+@media (max-width:720px) {
+  .mentor-messages { --terminal-space:8px; padding-inline-start:14px; }
+}
+.mentor-terminal {
+  display:flex; align-items:center; margin:0 0 16px calc(-1 * var(--terminal-space));
+  font-size:14px; font-weight:500; line-height:1.5; color:var(--study-muted);
+  white-space:nowrap;
+}
+/* A margem cede primeiro. Só o texto rola quando a linha inteira já foi ocupada. */
+.mentor-terminal::before { content:""; flex:0 1 var(--terminal-space); min-width:0; }
 .mentor-terminal > span:last-child {
-  min-width:0; white-space:normal; overflow-wrap:anywhere; line-height:1.55;
+  flex:none; max-width:calc(100% - 35px); margin-left:10px; line-height:1.55;
+  overflow-x:auto; white-space:nowrap; scrollbar-width:thin;
+  overscroll-behavior-x:contain;
+}
+@media (max-width:720px) {
+  .mentor-terminal { font-size:13px; }
 }
 .mentor-terminal > span:first-child {
   flex:none; display:grid; place-items:center; width:25px; height:25px;
