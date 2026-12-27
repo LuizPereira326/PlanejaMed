@@ -6,7 +6,7 @@ import { MentorSidePanel,shortcuts,type Shortcut,type ReviewPreview } from './me
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { SquareTerminal, ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, Settings, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, Settings, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
 import { pendingTestFrom, type PendingTest, appendLessonFollowUp, emptyHistory, restorePlannerHistory, removeConversation, upsertConversation, HISTORY_KEY, type Conversation, type MentorHistory, type SaveResult } from '@/lib/mentor-history'
 import { hasOverdueReminder, suggestOverdueRecovery, type ScheduleProposal } from '@/lib/mentor-schedule'
 import type { MentorContext, MentorLesson } from '@/lib/mentor-context'
@@ -425,34 +425,17 @@ function guideActivity(message: UIMessage, streaming: boolean) {
   return { names, reading }
 }
 
-const guideTopics: Record<string,string> = {
-  'procrastinacao.md':'procrastinação',
-  'motivacao.md':'motivação',
-  'planejamento.md':'planejamento',
-  'revisoes.md':'revisões',
-  'tecnicas-de-estudo.md':'técnicas de estudo',
-  'dificuldade-aprendizado.md':'dificuldades de aprendizagem',
-  'simulados.md':'simulados',
-}
-
 function GuideActivity({activity}: {activity: NonNullable<ReturnType<typeof guideActivity>>}) {
   const { names, reading } = activity
-  const topics = names.map(name => guideTopics[name] ?? name.slice(0,-3).replace(/[-_]+/g,' ')).join(' e ')
-  const label = reading ? 'Consultando guias…' : names.length === 1 ? 'Guia' : 'Guias'
-  const line = <>
-    <span className="guide-symbol" aria-hidden="true"><SquareTerminal size={16} strokeWidth={1.7}/></span>
-    <span className="guide-description" role="status">
-      <span className="guide-state">{label}</span>
-      {topics && <span className="guide-topics">{topics.charAt(0).toLocaleUpperCase('pt-BR') + topics.slice(1)}</span>}
-    </span>
-  </>
-  if (!names.length) return <div className="mentor-guide" data-reading={reading}>{line}</div>
-  return <details className="mentor-guide" data-reading={reading}>
-    <summary>{line}<ChevronDown className="guide-toggle" size={15} aria-hidden="true"/></summary>
-    <div className="guide-files">
-      {names.map(name => <code key={name}><BookOpen size={14} aria-hidden="true"/>{name}</code>)}
-    </div>
-  </details>
+  return <div className="mentor-terminal" role="status" aria-atomic="true"
+    aria-label={names.length ? 'Arquivos lidos pelo Mentor: ' + names.join(', ') : 'Preparando leitura'}>
+    <code aria-hidden="true">
+      <span className="terminal-prompt">mentor<span>:~</span>$</span>
+      <span className="terminal-command">cat</span>
+      {names.map(name => <span key={name}>{name}</span>)}
+      {reading && <span className="terminal-caret"/>}
+    </code>
+  </div>
 }
 
 type ConversationProps = {panel:Shortcut|null;togglePanel:(option:Shortcut)=>void;initialBusy:boolean;previewInitial:(p:InitialPreferences)=>Promise<InitialPlanResponse>;approveInitial:(p:InitialProposal)=>Promise<InitialPlanResponse>;updateSaveResult:(id:string,result:SaveResult)=>void; replanRequest:ReplanRequest|null;clearReplan:()=>void;saveSchedule:(proposal:ScheduleProposal)=>Promise<void>;openSchedule:()=>void;deferTest:(test:PendingTest)=>void;id:string;initial?:Conversation;context:MentorContext|null;lesson:MentorLesson|null;lessonBusy:boolean;lessonFeedback:LessonResult|null;onLessonCommand:(command:LessonCommand)=>Promise<LessonResult>;saveFinish:(action:PreparedFinish)=>Promise<LessonResult|undefined>;requestContext:()=>Promise<MentorContext|null>;onMessages:(id:string,messages:UIMessage[])=>void;onBusy:(busy:boolean)=>void;saveResults:Record<string,SaveResult>;saveQuestions:(action:PreparedQuestions)=>void;openPerformance:()=>void }
