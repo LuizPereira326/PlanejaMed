@@ -3,7 +3,7 @@ import { databaseFor,equal,imageIds,replaceCache,snapshot,validateSnapshot,type 
 
 type Copy = {version:string;payload:Snapshot}
 type Faces = {front:string;back:string}
-type State = 'saved'|'offline'|'import'|'conflict'|'newer'|'waiting'|'busy'|'error'
+type State = 'saved'|'offline'|'conflict'|'newer'|'waiting'|'busy'|'error'
 export type SyncState = State
 const validFaces = (v:Faces)=>[v?.front,v?.back].every(s=>typeof s==='string' && s.length<=5400000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s))
 
@@ -53,13 +53,13 @@ export function studyCloud(client:SupabaseClient,uid:string){
     base=remote
     return 'saved'
   }
-  async function push(payload:Snapshot,prior?:Copy,source=uid):Promise<State>{
+  async function push(payload:Snapshot,prior?:Copy):Promise<State>{
     validateSnapshot(payload)
     const old=new Set(imageIds(prior?.payload||{}))
     const ids=imageIds(payload)
     for(const id of ids){
       if(old.has(id))continue
-      const pair=await record<Faces>(databaseFor(source),'faces',id)
+      const pair=await record<Faces>(databaseFor(uid),'faces',id)
       if(!pair||!validFaces(pair))throw Error('Imagem local ausente')
       const {error}=await bucket.upload(path(id),new Blob([JSON.stringify(pair)],{type:'application/json'}))
       if(error){
@@ -69,7 +69,6 @@ export function studyCloud(client:SupabaseClient,uid:string){
         const saved=JSON.parse(await remote.data.text())
         if(saved.front!==pair.front||saved.back!==pair.back)throw error
       }
-      if(source!==uid)await record(databaseFor(uid),'faces',id,pair)
     }
     const table=client.from('pm_study')
     const query=prior?table.update({payload}).eq('user_id',uid).eq('version',prior.version):table.insert({user_id:uid,payload})
@@ -82,32 +81,33 @@ export function studyCloud(client:SupabaseClient,uid:string){
     }
     const saved=(data||incoming) as Copy
     if(!equal(saved.payload,payload))throw Error('Falha na confirmação')
-    if(source!==uid)replaceCache(localStorage,uid,payload)
     await checkpoint(saved)
     base=saved
     const removed=[...old].filter(id=>!ids.includes(id)).map(path)
     if(removed.length)await bucket.remove(removed)
     return 'saved'
   }
-  async function start():Promise<State>{
-    base=await checkpoint()
+  async function start(mounted=false):Promise<State>{
+    const previous=await checkpoint()
     const here=local()
     const remote=await fetchCopy()
     if(!remote){
-      if(base)throw Error('Cópia remota indisponível')
+      if(previous)throw Error('Cópia remota indisponível')
       if(Object.keys(here).length)return push(here)
-      if(Object.keys(snapshot(localStorage,'')).length)return 'import'
       return push({})
     }
     if(equal(remote.payload,here))return pull(remote,here)
-    if(base?.version===remote.version)return push(here,base)
-    if(base?!equal(here,base.payload):Object.keys(here).length>0){
+    if(!Object.keys(here).length && Object.keys(remote.payload).length){
+      return mounted?'newer':pull(remote,here)
+    }
+    if(previous?.version===remote.version)return push(here,previous)
+    if(previous?!equal(here,previous.payload):Object.keys(here).length>0){
       incoming=remote;rejected=here;return 'conflict'
     }
-    return pull(remote,here)
+    return mounted?'newer':pull(remote,here)
   }
   async function sync(check=false):Promise<State>{
-    if(!base)return 'error'
+    if(!base)return start(true)
     const here=local()
     if(!equal(here,base.payload))return push(here,base)
     if(check){
@@ -117,7 +117,7 @@ export function studyCloud(client:SupabaseClient,uid:string){
     }
     return 'saved'
   }
-  return {start,sync,hasCache:()=>!!base, importGuest:(include:boolean)=>push(include?snapshot(localStorage,''):{},undefined,''),
+  return {start,sync,
     async resolve(keepLocal:boolean){
       if(!incoming||!rejected)throw Error('Reabra a conta')
       const here=local()
