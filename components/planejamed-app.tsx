@@ -6,7 +6,7 @@ import { MentorSidePanel,shortcuts,type Shortcut,type ReviewPreview } from './me
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, Settings, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
+import { Terminal, ArrowUp, ArrowUpRight, ChartNoAxesColumn, PanelLeft, SquarePen, Sparkles, Settings, BookOpen, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ExternalLink, History, MessageCircle, Plus, Square, Target, Timer, Trash2, X } from 'lucide-react'
 import { pendingTestFrom, type PendingTest, appendLessonFollowUp, emptyHistory, restorePlannerHistory, removeConversation, upsertConversation, HISTORY_KEY, type Conversation, type MentorHistory, type SaveResult } from '@/lib/mentor-history'
 import { hasOverdueReminder, suggestOverdueRecovery, type ScheduleProposal } from '@/lib/mentor-schedule'
 import type { MentorContext, MentorLesson } from '@/lib/mentor-context'
@@ -422,19 +422,16 @@ function guideActivity(message: UIMessage, streaming: boolean) {
   const pending = part.state === 'input-streaming' || part.state === 'input-available'
   const reading = streaming && !message.parts.slice(index+1).some(p => p.type === 'text' && p.text.trim())
   if (!names.length && !(reading && pending)) return null
-  return { names, reading }
+  const description = (part.input as { atividade?: unknown } | undefined)?.atividade
+  const activity = typeof description === 'string' ? description.replace(/\s+/g,' ').trim().slice(0,120) : ''
+  if (!activity && !reading) return null
+  return { activity, reading }
 }
 
 function GuideActivity({activity}: {activity: NonNullable<ReturnType<typeof guideActivity>>}) {
-  const { names, reading } = activity
-  return <div className="mentor-terminal" role="status" aria-atomic="true"
-    aria-label={names.length ? 'Arquivos lidos pelo Mentor: ' + names.join(', ') : 'Preparando leitura'}>
-    <code aria-hidden="true">
-      <span className="terminal-prompt">mentor<span>:~</span>$</span>
-      <span className="terminal-command">cat</span>
-      {names.map(name => <span key={name}>{name}</span>)}
-      {reading && <span className="terminal-caret"/>}
-    </code>
+  return <div className="mentor-terminal" role="status" aria-atomic="true" data-reading={activity.reading}>
+    <span aria-hidden="true"><Terminal size={16} strokeWidth={2.5}/></span>
+    <span>{activity.activity || '…'}</span>
   </div>
 }
 

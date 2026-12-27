@@ -140,9 +140,11 @@ PLANEJAMENTO INICIAL:
       tools: {
         consultarGuias: tool({
           description: 'Antes de orientar sobre um problema abaixo, consulte o guia pertinente pelo sentido da conversa. Escolha até dois em uma chamada. Dispense em saudações, perguntas de conteúdo e ações simples. Aplique sem citar arquivos.\n'+(catalog?.description ?? ''),
-          inputSchema: jsonSchema<{ ids: string[] }>({
-            type:'object', additionalProperties:false, required:['ids'],
-            properties:{ ids:{type:'array',minItems:1,maxItems:2,items:{type:'string',enum:guideIds}} },
+          inputSchema: jsonSchema<{ atividade: string; ids: string[] }>({
+            type:'object', additionalProperties:false, required:['atividade','ids'],
+            properties:{
+              atividade:{type:'string',minLength:1,maxLength:120,description:'Escreva uma frase pública em português começando com “Acessando o terminal e ”. Complete em gerúndio com a ação de consulta e o foco concreto do pedido atual. Terminal é a interface interna do Mentor. Descreva apenas a busca de orientação nos materiais, sem nomes de arquivos, dados pessoais, raciocínio interno, comandos ou ações no aparelho do aluno. Texto simples e breve.'},
+              ids:{type:'array',minItems:1,maxItems:2,items:{type:'string',enum:guideIds}} },
           }),
           execute: async ({ids}) => {
             if (consulted || !Array.isArray(ids) || ids.length > 2) return { files: [] as string[] }
@@ -151,7 +153,7 @@ PLANEJAMENTO INICIAL:
             guideText = catalog?.read(ids, name => files.push(name)) ?? ''
             return { files }
           },
-          // O texto fica nesta requisição. O chat recebe só os nomes realmente lidos.
+          // O texto fica nesta requisição. O resultado inclui apenas os nomes lidos.
           toModelOutput: ({output}) => ({
             type: 'text' as const,
             value: (output.files.length && guideText) || 'Sem guia disponível. Responda conforme as instruções do Mentor.',
