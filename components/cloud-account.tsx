@@ -13,10 +13,9 @@ const getClient=()=>createClient(url!,key!,{auth:{detectSessionInUrl:true}})
 let client:ReturnType<typeof getClient>|undefined
 const messages:Record<SyncState,string>={
   saved:'Estudos sincronizados',offline:'Sem conexão. As alterações ficam neste navegador até a reconexão.',
-  busy:'Sincronizando…',waiting:'Alterações pendentes',error:'Não foi possível sincronizar. A cópia local foi preservada. Confira a conexão e o espaço disponível.',
-  newer:'Há uma atualização em outro aparelho. Reabra o PlanejaMed para receber os dados.',
+  busy:'Sincronizando…',waiting:'Salvando…',error:'Não foi possível sincronizar. A cópia local foi preservada. Confira a conexão e o espaço disponível.',
+  newer:'Há uma versão mais recente na nuvem.',
   conflict:'Este aparelho e a nuvem têm alterações diferentes. Escolha a versão que deseja manter para esta conta.',
-  import:'Há estudos neste navegador. Quer copiar o progresso, as conversas, o foco e os flashcards locais para esta conta? A cópia original continuará no modo local.'
 }
 
 export default function CloudAccount({children}:{children:ReactNode}){
@@ -62,13 +61,13 @@ export default function CloudAccount({children}:{children:ReactNode}){
       }
       if(!current||!client){setReady(true);return}
       const engine=studyCloud(client,uid)
-      sync.current=engine
       let initial:SyncState
       try { initial=await engine.start() }
       catch { initial=navigator.onLine?'error':'offline' }
       if(!active)return
       setState(initial)
-      if(initial==='conflict'||initial==='import'||(!engine.hasCache()&&initial!=='saved')){setOpen(true);return}
+      sync.current=engine
+      stopped=initial==='conflict'||initial==='newer'
       setReady(true)
       run.current=async(check)=>{
         if(!active||stopped)return
@@ -81,7 +80,6 @@ export default function CloudAccount({children}:{children:ReactNode}){
           setState(result)
           if(result==='conflict'||result==='newer'){
             stopped=true
-            setOpen(true)
           }
         }catch{setState(navigator.onLine?'error':'offline')}
         finally{
@@ -105,7 +103,16 @@ export default function CloudAccount({children}:{children:ReactNode}){
     window.addEventListener('storage',otherTab)
     window.addEventListener('focus',check)
     document.addEventListener('visibilitychange',visibility)
-    start().catch(()=>{if(active){setState('error');setOpen(true)}})
+    start().catch(()=>{
+      if(!active)return
+      window.pmPrefix=prefixFor('')
+      window.pmDatabase=databaseFor('')
+      window.pmCache=scopedStorage(localStorage,'')
+      window.pmEmail=''
+      if(configured)window.pmAccount=()=>setOpen(true)
+      setState('error')
+      setReady(true)
+    })
     return ()=>{
       active=false;unsubscribe();clearInterval(poll);clearTimeout(timer)
       window.removeEventListener('pm-cache-change',changed)
@@ -134,25 +141,23 @@ export default function CloudAccount({children}:{children:ReactNode}){
     if(!sync.current||pending)return
     setPending(true)
     try {
-      const result=state==='import'?await sync.current.importGuest(local):await sync.current.resolve(local)
+      const result=await sync.current.resolve(local)
       if(result==='saved')location.reload()
       else setState(result)
-    }catch{setState('error')}
+    }catch{setNotice('Falha ao sincronizar. Tente novamente.')}
     finally{setPending(false)}
   }
-  const mandatory=!ready||state==='conflict'
   return <>
     {!ready&&!open&&slow&&<p role="status" style={{textAlign:'center',padding:32}}>Abrindo seus estudos…</p>}
     {ready&&children}
-    {session && ready && !open && state!=='saved' && state!=='waiting' && <button className="pm-cloud-warning" onClick={()=>setOpen(true)}>{messages[state]}</button>}
-    <dialog ref={modal} className="pm-cloud" onCancel={e=>{if(mandatory)e.preventDefault();else setOpen(false)}}>
-      <div className="pm-cloud-head"><strong>PlanejaMed</strong>{!mandatory&&<button aria-label="Fechar" onClick={()=>setOpen(false)}>×</button>}</div>
-      {session?<><h2>Seus estudos</h2><p>{session.user.email}</p><p role="status">{messages[state]}</p>
+    <dialog ref={modal} className="pm-cloud" onCancel={()=>setOpen(false)}>
+      <div className="pm-cloud-head"><strong>PlanejaMed</strong><button aria-label="Fechar" onClick={()=>setOpen(false)}>×</button></div>
+      {session?<><h2>Minha conta</h2><p>{session.user.email}</p><p role="status">{messages[state]}</p>
         <fieldset disabled={pending}>
-          {state==='import'||state==='conflict'?<>
-            <button className="primary" onClick={()=>choose(true)}>{state==='import'?'Copiar meus estudos':'Manter este aparelho'}</button>
-            <button onClick={()=>choose(false)}>{state==='import'?'Começar com a conta vazia':'Manter a versão da nuvem'}</button>
-          </>:!ready||state==='newer'?<button className="primary" onClick={()=>location.reload()}>Reabrir</button>:
+          {state==='conflict'?<>
+            <button className="primary" onClick={()=>choose(true)}>Manter este aparelho</button>
+            <button onClick={()=>choose(false)}>Manter a versão da nuvem</button>
+          </>:state==='newer'?<button className="primary" onClick={()=>location.reload()}>Atualizar dados</button>:
           <button className="primary" onClick={()=>run.current(true)}>Sincronizar agora</button>}
           <button onClick={async()=>{
             await run.current(false)
@@ -161,9 +166,9 @@ export default function CloudAccount({children}:{children:ReactNode}){
             location.reload()
           }}>Sair da conta</button>
           {notice&&<p role="status">{notice}</p>}
-        </fieldset></>:!ready?<><p>{messages[state]}</p><button onClick={()=>location.reload()}>Tentar novamente</button></>:<>
+        </fieldset></>:<>
         <h2>{register?'Criar conta':'Entrar no PlanejaMed'}</h2>
-        <p>Sincronize seus estudos entre aparelhos. No primeiro acesso, você escolhe se quer copiar os dados locais para uma conta vazia.</p>
+        <p>Sincronize seus estudos entre aparelhos.</p>
         <form onSubmit={auth}>
           <label>E-mail<input type="email" name="email" autoComplete="email" required/></label>
           <label>Senha<input type="password" name="password" autoComplete={register?'new-password':'current-password'} minLength={register?8:1} placeholder={register?'Pelo menos 8 caracteres':''} required/></label>
