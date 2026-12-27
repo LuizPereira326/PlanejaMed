@@ -1990,19 +1990,6 @@ html[data-theme="dark"] .fc-deck { background:color-mix(in srgb,var(--subject-co
 .cfg-pane .cfg-note{font-size:12px}
 @container(max-width:850px){.cfg-pane{grid-column:1/-1}}
 @container(max-width:420px){.cfg-pane .cfg-fields{grid-template-columns:1fr}.cfg-pane .cfg-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.cfg-pane .cfg-seg-btn{font-size:11px;gap:4px}}
-.dashboard-heading .pm-lia{position:absolute;bottom:-1px;right:clamp(12px,4%,65px);width:clamp(106px,17%,165px);max-height:98%;pointer-events:none}
-.dashboard-heading .dashboard-heading-mark{position:absolute;right:22%;top:17%;width:42px;margin:0}
-.dashboard-heading{grid-template-columns:minmax(0,1fr) 26%}
-@media(max-width:960px){.dashboard-heading .dashboard-heading-mark{display:none}.dashboard-heading{grid-template-columns:minmax(0,1fr) 105px}}
-@media(max-width:540px){.dashboard-heading .pm-lia{right:2px;width:25%}.dashboard-heading{grid-template-columns:minmax(0,1fr) 22%;gap:6px;padding:18px 14px}.dashboard-heading h1{font-size:clamp(22px,6.3vw,29px)}}
-@media(prefers-reduced-motion:no-preference){
-.lia-head{transform-origin:88px 125px;animation:lia-nod 6s ease-in-out infinite}
-.lia-eyes{transform-origin:85px 91px;animation:lia-blink 4.8s infinite}
-.lia-stars{animation:lia-shine 3s ease-in-out infinite alternate}
-@keyframes lia-nod{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(2px) rotate(2deg)}}
-@keyframes lia-blink{0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.06)}}
-@keyframes lia-shine{from{opacity:.48}to{opacity:1}}
-}
 </style>
 </head>
 <body>
@@ -4282,37 +4269,6 @@ function Dashboard({ navigate }) {
           <circle cx="183" cy="145" r="1.3"/><circle cx="308" cy="185" r="1.5"/><circle cx="475" cy="29" r="1.1"/><circle cx="222" cy="46" r="1.4"/><circle cx="144" cy="83" r=".9"/>
         </g>
       </svg>
-      <svg class="pm-lia" viewBox="0 0 180 172" aria-hidden="true" fill="none" stroke="#202038" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
-  <g fill="#ffdf82" stroke="none" class="lia-stars"><path d="M16 62q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11M157 26q1 9 8 10-7 1-8 10-1-9-8-10 7-1 8-10M163 105q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7"/></g>
-  <path fill="#302339" d="M37 78Q23 23 85 23q61-5 57 56c-4 28 24 39 4 64l-105 6C10 130 38 108 37 78Z"/>
-  <path fill="#fffdf6" d="M22 178q3-34 20-40l31-11h35l29 11q18 7 21 40"/>
-  <path fill="#118878" d="m61 132 26 43 32-43-20-8H74Z"/>
-  <path fill="#f2b080" d="M75 112v17l13 16 16-16v-18"/>
-  <path fill="#cb7257" stroke="none" d="M76 121v8l4 5 23-6v-9"/>
-  <path fill="#e1edee" d="M72 125l-15 6-5 19 12 1-6 7 19 17h9Zm34 0 15 6 5 19-12 1 6 7-19 17h-9Z"/>
-  <path strokeWidth="4" d="M68 130q-18 0-19 27m60-27q22 0 21 29"/>
-  <circle cx="130" cy="161" r="9" fill="#96dad2"/><circle cx="130" cy="161" r="4" fill="#fff"/>
-  <path d="M38 172q-4-16 11-16t10 16" strokeWidth="3"/>
-  <g class="lia-head">
-    <path fill="#372941" d="M91 30C78 2 125-4 135 18q9 19-15 31Z"/>
-    <path stroke="#66455d" strokeWidth="4" d="M104 14q13-7 22 5"/>
-    <path stroke="#64d9bc" strokeWidth="7" d="M94 25q23 0 32 16"/>
-    <path fill="#ffbf8f" d="M43 81c-18-11-18 20 3 20q7 24 42 26 36-2 43-26c20 0 20-32 3-20L122 47 61 43Z"/>
-    <path fill="#372941" d="M44 98C18 53 44 20 86 20q57-2 56 50l-10 23q-3-23-17-30-12-6-18-19-14 28-47 30Z"/>
-    <path fill="#49334e" stroke="none" d="M40 61Q46 22 93 26 76 46 40 61"/>
-    <path stroke="#85556a" strokeWidth="3" d="M52 47q6-7 14-10m6-3 5-2"/>
-    <path d="M54 77q7-5 15-3m31-1q9-3 15 2" strokeWidth="3"/>
-    <g class="lia-eyes" fill="#392335">
-      <ellipse cx="63" cy="91" rx="7" ry="10"/><ellipse cx="106" cy="91" rx="7" ry="10"/>
-      <path d="M53 82q2 3 6 1m51 0q4 2 6-2" strokeWidth="3"/>
-      <g stroke="none" fill="#fff"><circle cx="61" cy="87" r="3"/><circle cx="104" cy="87" r="3"/></g>
-      <path stroke="#b56c46" strokeWidth="3" d="M61 97h4m39 0h4"/>
-    </g>
-    <g fill="#ef886d" stroke="none"><ellipse cx="53" cy="104" rx="9" ry="4"/><ellipse cx="116" cy="104" rx="9" ry="4"/></g>
-    <path d="M77 108q8 4 16-1-7 15-16 1Z" fill="#b94c50"/>
-    <path fill="#ffdd74" d="m126 44 4 7 8 1-6 6 1 8-7-4-8 4 2-8-6-6 8-1Z"/>
-  </g>
-</svg>
       <div class="dashboard-heading-copy">
         <p class="dashboard-date">${Icon('calendar', 15)} ${dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</p>
         <h1>${greet}${name ? ', ' + name : ''}</h1>
