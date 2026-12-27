@@ -33,14 +33,28 @@ export async function POST(request: Request) {
     const { data: reserved, error: quotaError } = await supabase.rpc('pm_reserve_visual_image')
     if (quotaError) return Response.json({ error: 'Não foi possível verificar a cota de imagens.' }, { status: 503 })
     if (!reserved) return Response.json({ error: 'Cota diária de 10 imagens atingida.' }, { status: 429 })
-    const upstream = await fetch('https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(account) + '/ai/run/@cf/black-forest-labs/flux-1-schnell', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + apiToken, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: visualFlashcardPrompt(input).slice(0, 2048), steps: 4 }),
-      signal: request.signal,
-      cache: 'no-store',
-    })
-    if (!upstream.ok) return Response.json({ error: 'A Cloudflare não conseguiu gerar a imagem. Verifique os créditos e tente novamente.' }, { status: 503 })
+    let upstream: Response | undefined
+    for (let attempt = 0; attempt < 3; attempt++) {
+      upstream = await fetch('https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(account) + '/ai/run/@cf/black-forest-labs/flux-1-schnell', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + apiToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: visualFlashcardPrompt(input).slice(0, 2048), steps: 4 }),
+        signal: request.signal,
+        cache: 'no-store',
+      })
+      if (upstream.ok || ![429, 500, 502, 503, 504].includes(upstream.status) || attempt === 2) break
+      await upstream.body?.cancel()
+      await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1) ** 2))
+    }
+    if (!upstream?.ok) {
+      console.error('[PlanejaMed] Cloudflare image status:', upstream?.status ?? 'unknown')
+      const message = upstream?.status === 429
+        ? 'A Cloudflare atingiu um limite de uso. Aguarde e tente novamente.'
+        : upstream?.status === 401 || upstream?.status === 403
+          ? 'A Cloudflare recusou o acesso ao modelo. Verifique a configuração da API.'
+          : 'A Cloudflare está indisponível. Tente gerar esta imagem novamente.'
+      return Response.json({ error: message }, { status: 503 })
+    }
     const result: { success?: boolean; result?: { image?: string } } = await upstream.json()
     const encoded = result.result?.image
     if (!result.success || typeof encoded !== 'string' || encoded.length > 5_333_336 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
