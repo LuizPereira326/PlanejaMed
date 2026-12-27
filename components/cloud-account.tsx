@@ -46,6 +46,11 @@ export default function CloudAccount({children}:{children:ReactNode}){
       window.pmPrefix=prefixFor(uid)
       window.pmDatabase=databaseFor(uid)
       window.pmCache=scopedStorage(localStorage,uid)
+      window.pmAccessToken=async()=>{
+        if(!client)return null
+        const {data,error}=await client.auth.getSession()
+        return error?null:data.session?.access_token??null
+      }
       window.pmEmail=current?.user.email||''
       if(configured)window.pmAccount=()=>setOpen(true)
       setSession(current)
