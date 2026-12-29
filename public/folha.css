@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Playwrite BR";
+  src: url("/fonts/playwrite-br-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 400;
+  font-display: swap;
+}
+
 /* A pauta, a margem e o texto pertencem à própria página, inclusive durante a rolagem. */
 .notebook {
   --sheet: #fffefa;
@@ -90,14 +98,18 @@ html[data-theme="dark"] .notebook {
 .notebook-sheet .notebook-text {
   display: block;
   margin: 0;
-  padding: 12px 12px 14px calc(var(--gutter) + 12px);
-  font: 16px/28px "Segoe UI", Arial, sans-serif;
+  padding: 10px 12px 16px calc(var(--gutter) + 12px);
+  font: 350 16px/28px "Playwrite BR", "Segoe UI", Arial, sans-serif;
   color: var(--ink);
   white-space: pre-wrap;
   overflow-wrap: break-word;
   tab-size: 4;
   letter-spacing: normal;
   text-align: left;
+}
+.notebook-sheet[data-font="system"] .notebook-text {
+  padding-block: 12px 14px;
+  font: 16px/28px "Segoe UI", Arial, sans-serif;
 }
 .notebook-sheet textarea.notebook-text, .notebook-ink {
   position: absolute;

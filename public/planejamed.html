@@ -3692,6 +3692,11 @@ function reviewCard(id, gotIt) {
 function hasHandwriting(ink) {
   return Number.isFinite(ink?.width) && ink.width > 0 && Array.isArray(ink.strokes) && ink.strokes.length > 0;
 }
+// A fonte altera as quebras de linha e a posição das palavras sob os traços antigos.
+function notebookFont(body, ink) {
+  if (!hasHandwriting(ink)) return 'playwrite-br';
+  return ink.font || (body.trim() ? 'system' : 'playwrite-br');
+}
 function validHandwriting(ink) {
   return ink == null || (hasHandwriting(ink) && ink.strokes.every(points =>
     Array.isArray(points) && points.length >= 2 && points.length % 2 === 0 &&
@@ -6191,7 +6196,7 @@ function RuledSheet({ body, ink, writing, onText, onStroke, label = 'Conteúdo d
   }
   return html`<div ref=${scroll} class="notebook-scroll">
     <div class="notebook-size">
-      <div ref=${sheet} class=${'notebook-sheet' + (writing ? ' is-writing' : '')}>
+      <div ref=${sheet} data-font=${notebookFont(body, ink)} class=${'notebook-sheet' + (writing ? ' is-writing' : '')}>
         <div ref=${lines} class="notebook-text" aria-hidden=${!readOnly} style=${readOnly ? undefined : { visibility: 'hidden' }}>${body + '\u200b'}</div>
         ${!readOnly && html`<textarea ref=${input} class="notebook-text" aria-label=${label} readOnly=${writing} tabIndex=${writing ? -1 : 0}
           value=${body} onInput=${e => onText(e.target.value)}></textarea>`}
@@ -6253,22 +6258,23 @@ function NotebookEditor({ value, onChange, onSave, subject, openOnMount, saveLab
   const tab = useNotebookTab(openOnMount);
   const dialog = useRef(null);
   const strokes = hasHandwriting(ink) ? ink.strokes : [];
+  const font = notebookFont(body, ink);
   useEffect(() => { if (tab.local) dialog.current.showModal(); }, [tab.local]);
   useEffect(() => setError(''), [body, ink]);
   function write(width, points) {
     setUndone([]);
-    onChange({ ink: { width, strokes: [...strokes, points] } });
+    onChange({ ink: { width, font, strokes: [...strokes, points] } });
   }
   function undo() {
     if (!strokes.length) return;
-    setUndone([...undone, { width: ink.width, points: strokes.at(-1) }]);
+    setUndone([...undone, { width: ink.width, font, points: strokes.at(-1) }]);
     onChange({ ink: strokes.length === 1 ? null : { ...ink, strokes: strokes.slice(0, -1) } });
   }
   function redo() {
     if (!undone.length) return;
-    const { width, points } = undone.at(-1);
+    const { width, font, points } = undone.at(-1);
     setUndone(undone.slice(0, -1));
-    onChange({ ink: { width, strokes: [...strokes, points] } });
+    onChange({ ink: { width, font, strokes: [...strokes, points] } });
   }
   function save() {
     const message = onSave();
@@ -6302,7 +6308,7 @@ function NotebookEditor({ value, onChange, onSave, subject, openOnMount, saveLab
     </div>
     ${full && error && html`<p class="notebook-error" role="alert">${error}</p>`}
     <${RuledSheet} body=${body} ink=${ink} writing=${writing} label=${subject ? 'Anotações pessoais' : 'Conteúdo da anotação'}
-      onText=${body => onChange({ body })} onStroke=${write}/>
+      onText=${body => onChange(ink && !ink.font ? { body, ink: { ...ink, font } } : { body })} onStroke=${write}/>
   </section>`;
   return html`<${React.Fragment}>
     ${editor(false)}

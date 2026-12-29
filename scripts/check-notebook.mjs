@@ -14,13 +14,17 @@ vm.runInThisContext(scripts[1])
 vm.runInThisContext(scripts[2].split('/* ---------- montagem ---------- */')[0])
 const {
   getState, loadAll, saveNotebookEntry, saveSubjectNote, deleteNote, updateSubject,
-  penPath, inkBottom, buildMentorContext, importAll, SUBJECTS,
+  penPath, inkBottom, notebookFont, buildMentorContext, importAll, SUBJECTS,
 } = vm.runInThisContext(`({
   getState, loadAll, saveNotebookEntry, saveSubjectNote, deleteNote, updateSubject,
-  penPath, inkBottom, buildMentorContext, importAll, SUBJECTS,
+  penPath, inkBottom, notebookFont, buildMentorContext, importAll, SUBJECTS,
 })`)
 
 const ink = { width: 421, strokes: [[40, 10], [52.5, 35, 60, 64.5, 72, 51]] }
+assert.equal(notebookFont('Revisão', null), 'playwrite-br')
+assert.equal(notebookFont('', ink), 'playwrite-br')
+assert.equal(notebookFont('Revisão', ink), 'system')
+assert.equal(notebookFont('Revisão', { ...ink, font: 'playwrite-br' }), 'playwrite-br')
 const subjectId = SUBJECTS[0].id
 const original = { title: 'Fórmulas', discipline: SUBJECTS[0].discipline, subjectId, body: '  \n' }
 assert.ok(saveNotebookEntry(original))
