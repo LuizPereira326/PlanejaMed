@@ -2419,7 +2419,7 @@ function defaults() {
     questions: [],  // {id, date, discipline, subjectId, count, hits}
     essays: {},     // temaId -> {planned, done, text, c1..c5, comments, updatedAt}
     flashcards: [], // {id, front, back, discipline, subjectId, box, createdAt, lastReview, nextReview}
-    notes: [],      // {id, discipline, subjectId, title, body, ink?, updatedAt}
+    notes: [],      // {id, discipline, subjectId, title, body, marks?, ink?, updatedAt}
     activity: [],   // {ts, type, text}
     meta: { createdAt: new Date().toISOString(), app: 'PlanejaMed 2026', schema: 1 },
   };
@@ -3698,7 +3698,9 @@ function notebookFont(body, ink) {
   return ink.font || (body.trim() ? 'system' : 'playwrite-br');
 }
 function validHandwriting(ink) {
-  return ink == null || (hasHandwriting(ink) && ink.strokes.every(points =>
+  return ink == null || (hasHandwriting(ink) &&
+    (ink.pens == null || (Array.isArray(ink.pens) && ink.pens.length === ink.strokes.length && ink.pens.every(validPen))) &&
+    ink.strokes.every(points =>
     Array.isArray(points) && points.length >= 2 && points.length % 2 === 0 &&
     points.every((n, i) => Number.isFinite(n) && n >= 0 && (i % 2 || n <= ink.width))));
 }
@@ -3721,13 +3723,82 @@ function penPath(points) {
   }
   return path + 'L' + points[last] + ' ' + points[last + 1];
 }
-function noteContent({ body, ink }) {
-  return { body, ink: hasHandwriting(ink) ? ink : null };
+// Os intervalos apontam para o texto puro. A quebra final representa o estilo
+// do último parágrafo no editor, sem acrescentar uma linha ao texto salvo.
+const NOTE_COLORS = { blue: 'Azul', graphite: 'Grafite', red: 'Vermelho', green: 'Verde', purple: 'Roxo' };
+const NOTE_HIGHLIGHTS = { yellow: 'Amarelo', mint: 'Menta', rose: 'Rosa', sky: 'Celeste', lilac: 'Lilás' };
+const NOTE_FORMATS = {
+  bold: [true], italic: [true], underline: [true], strike: [true],
+  color: Object.keys(NOTE_COLORS), background: Object.keys(NOTE_HIGHLIGHTS),
+  font: ['cursive', 'print', 'serif'], size: ['small', 'large'],
+  list: ['ordered', 'bullet', 'checked', 'unchecked'], align: ['center', 'right'],
+};
+function noteStyleAllowed(name, value) {
+  return Object.hasOwn(NOTE_FORMATS, name) && NOTE_FORMATS[name].includes(value);
+}
+function validNoteMarks(body, marks) {
+  if (marks == null) return true;
+  if (!Array.isArray(marks) || typeof body !== 'string') return false;
+  let end = 0;
+  return marks.every(mark => {
+    const { at, length, attrs } = mark || {};
+    if (!Number.isInteger(at) || at < end || !Number.isInteger(length) || length < 1 ||
+        !attrs || typeof attrs !== 'object' || Array.isArray(attrs)) return false;
+    end = at + length;
+    return end <= body.length + 1 && Object.entries(attrs).every(([k, v]) => noteStyleAllowed(k, v));
+  });
+}
+function noteToDelta(body, marks) {
+  const text = body + '\n';
+  const ops = [];
+  let end = 0;
+  if (marks && validNoteMarks(body, marks)) {
+    for (const { at, length, attrs } of marks) {
+      if (at > end) ops.push({ insert: text.slice(end, at) });
+      end = at + length;
+      ops.push({ insert: text.slice(at, end), attributes: attrs });
+    }
+  }
+  if (end < text.length) ops.push({ insert: text.slice(end) });
+  return { ops };
+}
+function noteFromDelta({ ops }) {
+  let text = '';
+  const marks = [];
+  for (const { insert, attributes } of ops) {
+    if (typeof insert !== 'string' || !insert) continue;
+    if (attributes) {
+      const attrs = Object.fromEntries(Object.entries(attributes).filter(([k,v]) => noteStyleAllowed(k, v)));
+      if (Object.keys(attrs).length) marks.push({ at: text.length, length: insert.length, attrs });
+    }
+    text += insert;
+  }
+  return { body: text.endsWith('\n') ? text.slice(0, -1) : text, marks: marks.length ? marks : null };
+}
+const DEFAULT_PEN = { color: 'blue', weight: 2 };
+const PEN_WEIGHTS = [1, 2, 4];
+function validPen(pen) {
+  return !!pen && Object.hasOwn(NOTE_COLORS, pen.color) && PEN_WEIGHTS.includes(pen.weight);
+}
+function addStroke(value, width, points, pen) {
+  const { body, ink } = value;
+  const strokes = ink?.strokes || [];
+  const pens = ink?.pens || strokes.map(() => DEFAULT_PEN);
+  return { width, font: notebookFont(body, ink), strokes: [...strokes, points], pens: [...pens, pen] };
+}
+function removeStrokes(ink, indices) {
+  const keep = (_, index) => !indices.has(index);
+  const strokes = ink.strokes.filter(keep);
+  if (!strokes.length) return null;
+  return { ...ink, strokes, ...(ink.pens && { pens: ink.pens.filter(keep) }) };
+}
+function noteContent({ body, ink, marks }) {
+  return { body, ink: hasHandwriting(ink) ? ink : null, marks: marks?.length ? marks : null };
 }
 function saveNotebookEntry(draft, id) {
-  const { body, ink } = noteContent(draft);
+  const { body, ink, marks } = noteContent(draft);
   if (!body.trim() && !ink) return 'Digite ou escreva à mão antes de salvar.';
-  const entry = { body, ink, title: draft.title.trim() || 'Anotação sem título', updatedAt: new Date().toISOString() };
+  const entry = { body, ink, marks, title: draft.title.trim() || 'Anotação sem título', updatedAt: new Date().toISOString() };
   const current = getState().notes;
   if (id && !current.some(n => n.id === id)) return 'Esta anotação não está mais no caderno.';
   const notes = id
@@ -3736,9 +3807,9 @@ function saveNotebookEntry(draft, id) {
   if (!commitStoredPatch({ notes })) return 'Não foi possível salvar. Libere espaço no navegador e tente de novo.';
 }
 function saveSubjectNote(id, draft) {
-  const { body, ink } = noteContent(draft);
+  const { body, ink, marks } = noteContent(draft);
   const s = getState();
-  const subjects = { ...s.subjects, [id]: { ...subjState(s, id), note: body, noteInk: ink } };
+  const subjects = { ...s.subjects, [id]: { ...subjState(s, id), note: body, noteInk: ink, noteMarks: marks } };
   if (!commitStoredPatch({ subjects })) return 'Não foi possível salvar. Libere espaço no navegador e tente de novo.';
 }
 function deleteNote(id) {
@@ -3767,6 +3838,10 @@ async function importAll(text) {
   if ((patch.notes && (!Array.isArray(patch.notes) || patch.notes.some(n => !validHandwriting(n?.ink)))) ||
       Object.values(patch.subjects || {}).some(s => !validHandwriting(s?.noteInk))) {
     throw Error('O backup contém uma anotação manuscrita inválida.');
+  }
+  if (patch.notes?.some(n => !validNoteMarks(n?.body, n?.marks)) ||
+      Object.values(patch.subjects || {}).some(s => !validNoteMarks(s?.note, s?.noteMarks))) {
+    throw Error('O backup contém formatação de texto inválida.');
   }
   const previousIds=getState().flashcards.map(c=>c.visualAssetId).filter(Boolean), newAssets={};
   if(patch.flashcards){
@@ -3870,6 +3945,20 @@ const ICONS = {
   language: html`<path d="M2 5h12M8 2v3m4 0C11 11 7 15 3 17M5 9c1 2 3 4 6 6m1 6 5-12 5 12m-8-4h6"/>`,
   openBook: html`<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>`,
   brush: html`<path d="M9 13 19 3a1.5 1.5 0 0 1 2 2l-9 11M3 21c3-3 0-6 5-7a4 4 0 0 1 3 6c-2 2-5 1-8 1Z"/>`,
+  nbBold: html`<path stroke-width="2.7" d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 1 1 0 8H7z"/>`,
+  nbItalic: html`<path d="M11 4h8M5 20h8M15 4 9 20"/>`,
+  nbUnderline: html`<path d="M6 3v8a6 6 0 0 0 12 0V3M4 21h16"/>`,
+  nbStrike: html`<path d="M17.5 6c-1-3-10-4-10.5 1-.1 1.3.5 2 1.3 2.5M4 12h16M7 18c1.8 3.6 10 3.7 10-1.2q0-2-2.2-3.2"/>`,
+  nbColor: html`<path d="m5 19 7-16 7 16M8 13h8"/>`,
+  nbMarker: html`<path d="m15 3-10 10 6 6L21 9M5 13l-1 5 2 2 5-1M4 18l-2 3h4M10 8l6 6"/>`,
+  nbBullet: html`<path d="M9 6h12M9 12h12M9 18h12"/><path stroke-width="3.2" d="M4 6h.01M4 12h.01M4 18h.01"/>`,
+  nbNumber: html`<path d="M10 6h11M10 12h11M10 18h11"/><path stroke-width="1.7" d="m3 5 2-1v5m-2 6a1.7 1.7 0 1 1 3 1L3 20h4"/>`,
+  nbLeft: html`<path d="M4 5h16M4 10h10M4 15h16M4 20h10"/>`,
+  nbCenter: html`<path d="M4 5h16M7 10h10M4 15h16M7 20h10"/>`,
+  nbRight: html`<path d="M4 5h16M10 10h10M4 15h16M10 20h10"/>`,
+  nbClear: html`<path d="M4 5h15M12 5 7 20m7-6 7 7m0-7-7 7"/>`,
+  nbEraser: html`<path d="m3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3ZM8 8l8 8m-5 5h10"/>`,
+  nbMore: html`<path stroke-width="3.6" d="M5 12h.01M12 12h.01M19 12h.01"/>`,
   keyboard: html`<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M9 15.5h6"/>`,
   external: html`<path d="M14 3h7v7M21 3l-10 10M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>`,
   redo: html`<path d="m16 4 5 5-5 5M21 9H10a6 6 0 0 0 0 12h3"/>`,
@@ -5093,8 +5182,8 @@ const SubjectDetail = ({ id, onClose, navigate }) => {
   const logs = s.questions.filter(q => q.subjectId === id).slice().reverse();
   const revs = Object.entries(s.reviews).filter(([, r]) => r.subjectId === id).map(([, r]) => r).sort((a, b) => a.stage - b.stage);
   const acc = accuracy(st.questions, st.hits);
-  const [note, setNote] = useState({ body: st.note || '', ink: st.noteInk });
-  useEffect(() => setNote({ body: st.note || '', ink: st.noteInk }), [id]);
+  const [note, setNote] = useState({ body: st.note || '', ink: st.noteInk, marks: st.noteMarks });
+  useEffect(() => setNote({ body: st.note || '', ink: st.noteInk, marks: st.noteMarks }), [id]);
 
   function saveNote() {
     const error = saveSubjectNote(id, note);
@@ -6122,18 +6211,101 @@ function Flashcards() {
 }
 
 /* ---------------- folha de caderno ---------------- */
-const WrittenLine = memo(({ points }) => html`<path d=${penPath(points)}/>`);
+const WrittenLine = memo(({ points, pen, index, erase }) => {
+  const { color, weight } = validPen(pen) ? pen : DEFAULT_PEN;
+  const path = penPath(points);
+  return html`<g>
+    <path class=${'pen-' + color} stroke-width=${weight} d=${path}/>
+    ${erase && html`<path data-stroke=${index} stroke="transparent" stroke-width="20" d=${path}/>`}
+  </g>`;
+});
 
-function RuledSheet({ body, ink, writing, onText, onStroke, label = 'Conteúdo da anotação' }) {
+// Renderiza a prévia sem carregar um editor para cada anotação nem guardar HTML.
+function NotebookText({ body, marks }) {
+  const paragraphs = [];
+  let spans = [];
+  for (const { insert, attributes: style = {} } of noteToDelta(body, marks).ops) {
+    const classes = Object.entries(style).map(([name, value]) =>
+      'ql-' + name + (value === true ? '' : '-' + value)).join(' ');
+    insert.split('\n').forEach((text, index) => {
+      if (index) {
+        const number = style.list === 'ordered' && paragraphs.at(-1)?.number ? paragraphs.at(-1).number + 1 : 1;
+        paragraphs.push({ spans, align: style.align, list: style.list, number: style.list === 'ordered' ? number : null });
+        spans = [];
+      }
+      if (text) spans.push(html`<span key=${spans.length} class=${classes}>${text}</span>`);
+    });
+  }
+  return html`<div class="notebook-text"><div class="ql-editor">
+    ${paragraphs.map(({ spans, align, list, number }, index) => html`<p key=${index} class=${align && 'ql-align-' + align} data-list=${list}>
+      ${list && html`<span class="ql-ui">${number ? number + '.' : ''}</span>`}${spans.length ? spans : html`<br/>`}
+    </p>`)}
+  </div></div>`;
+}
+
+function EditableNote({ body, marks, writing, controls, label, onState, onText }) {
+  const host = useRef(null);
+  const latest = useRef();
+  const shown = useRef({});
+  const [attempt, retry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  latest.current = { body, marks, writing, onText };
+  useEffect(() => {
+    let disposed = false;
+    const node = host.current;
+    function changed(delta) {
+      const patch = noteFromDelta(delta);
+      shown.current = patch;
+      latest.current.onText(patch);
+    }
+    import('/folha-texto.js')
+      .then(module => module.openTextEditor(node, NOTE_FORMATS, label, changed, onState))
+      .then(api => {
+        if (!api || disposed) return api?.dispose();
+        controls.current = api;
+        const current = latest.current;
+        shown.current = current;
+        api.start(noteToDelta(current.body, current.marks));
+        api.enable(!current.writing);
+        setReady(true);
+      })
+      .catch(error => {
+        if (!disposed) {
+          console.error('Falha ao abrir o editor do caderno', error);
+          setFailed(true);
+        }
+      });
+    return () => {
+      disposed = true;
+      controls.current?.dispose();
+      controls.current = null;
+    };
+  }, [attempt]);
+  React.useLayoutEffect(() => {
+    if (!controls.current || (shown.current.body === body && shown.current.marks === marks)) return;
+    shown.current = { body, marks };
+    controls.current.show(noteToDelta(body, marks));
+  }, [body, marks]);
+  React.useLayoutEffect(() => { controls.current?.enable(!writing); }, [writing]);
+  return html`<${React.Fragment}>
+    <div ref=${host} class="notebook-text" hidden=${!ready}></div>
+    ${!ready && !failed && !body && !writing && html`<span class="notebook-loading" role="status">Abrindo editor…</span>`}
+    ${failed && html`<div role="alert" class="notebook-failed">
+      Editor indisponível. <button type="button" onClick=${() => { setFailed(false); retry(n => n + 1); }}>Tentar novamente</button>
+    </div>`}
+    ${!ready && html`<${NotebookText} body=${body} marks=${marks}/>`}
+  <//>`;
+}
+
+function RuledSheet({ body, marks, ink, writing, onText, onStroke, onErase, penStyle, erasing, controls, onState, label }) {
   const scroll = useRef(null), sheet = useRef(null), pen = useRef(null), active = useRef(null);
-  const input = useRef(null), lines = useRef(null);
   const readOnly = !onText;
   const width = hasHandwriting(ink) ? ink.width : 0;
   const bottom = useMemo(() => inkBottom(ink), [ink]);
   useEffect(() => {
     if (!writing) return;
     const surface = pen.current.ownerSVGElement;
-    // Impede que o navegador interprete o traço como rolagem e ignore o toque seguinte.
     const keepPen = event => { if (event.cancelable) event.preventDefault(); };
     surface.addEventListener('touchstart', keepPen, { passive: false });
     return () => surface.removeEventListener('touchstart', keepPen);
@@ -6142,27 +6314,33 @@ function RuledSheet({ body, ink, writing, onText, onStroke, label = 'Conteúdo d
     const viewport = scroll.current, page = sheet.current;
     const fit = () => {
       if (!viewport.clientWidth) return;
-      // Em telas muito estreitas, preserve a leitura e permita rolar só o papel.
       const scale = width ? Math.max(14 / 16, viewport.clientWidth / width) : 1;
       page.parentElement.style.width = width ? width * scale + 'px' : '100%';
       page.style.width = width ? width + 'px' : '100%';
       page.style.transform = 'scale(' + scale + ')';
+      const heading = viewport.previousElementSibling;
+      if (heading) {
+        const gutter = width && Math.max(30, Math.min(width * 0.08, 60)) * scale;
+        heading.style.setProperty('--gutter', gutter ? gutter + 'px' : '');
+      }
       const fill = readOnly ? 82 : viewport.clientHeight / scale;
       page.style.minHeight = Math.max(fill, bottom + (readOnly ? 12 : 84)) + 'px';
       page.parentElement.style.height = page.getBoundingClientRect().height + 'px';
-      // Ao inserir uma linha, o navegador tenta revelar o cursor antes de a folha crescer.
-      const field = input.current;
-      if (field && field === field.ownerDocument.activeElement && field.selectionEnd === field.value.length) {
-        const extra = lines.current.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
-        if (extra > 0) viewport.scrollTop += Math.ceil(extra);
-      }
+      // A seleção pode estar na última linha quando o papel cresce ou o teclado abre.
+      const doc = page.ownerDocument;
+      if (writing || readOnly || !page.contains(doc.activeElement)) return;
+      const selection = doc.getSelection();
+      if (!selection?.isCollapsed || !selection.rangeCount) return;
+      const caret = selection.getRangeAt(0).getBoundingClientRect();
+      const extra = caret.bottom - viewport.getBoundingClientRect().bottom;
+      if (extra > 0) viewport.scrollTop += Math.ceil(extra) + 8;
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(viewport);
     observer.observe(page);
     return () => observer.disconnect();
-  }, [width, bottom, readOnly]);
+  }, [width, bottom, readOnly, writing]);
 
   function trace(e) {
     const stroke = active.current;
@@ -6170,12 +6348,20 @@ function RuledSheet({ body, ink, writing, onText, onStroke, label = 'Conteúdo d
     const { points, scale, bounds } = stroke;
     const events = e.nativeEvent.getCoalescedEvents?.();
     for (const sample of events?.length ? events : [e]) {
+      if (stroke.erased) {
+        const target = sheet.current.ownerDocument.elementFromPoint(sample.clientX, sample.clientY);
+        if (target?.hasAttribute('data-stroke') && sheet.current.contains(target)) {
+          stroke.erased.add(Number(target.dataset.stroke));
+          target.parentNode.style.visibility = 'hidden';
+        }
+        continue;
+      }
       const x = Math.round(Math.max(0, Math.min(bounds.width, sample.clientX - bounds.left)) * scale * 2) / 2;
       const y = Math.round(Math.max(0, Math.min(bounds.height, sample.clientY - bounds.top)) * scale * 2) / 2;
       if (points.length && Math.hypot(x - points.at(-2), y - points.at(-1)) < 1) continue;
       points.push(x, y);
     }
-    pen.current.setAttribute('d', penPath(points));
+    if (points.length) pen.current.setAttribute('d', penPath(points));
   }
   function start(e) {
     if (!writing || !e.isPrimary || e.button !== 0 || active.current) return;
@@ -6183,7 +6369,8 @@ function RuledSheet({ body, ink, writing, onText, onStroke, label = 'Conteúdo d
     const bounds = e.currentTarget.getBoundingClientRect();
     const pageWidth = width || sheet.current.offsetWidth;
     e.currentTarget.setPointerCapture(e.pointerId);
-    active.current = { id: e.pointerId, points: [], bounds, width: pageWidth, scale: pageWidth / bounds.width };
+    active.current = { id: e.pointerId, points: [], bounds, width: pageWidth,
+      scale: pageWidth / bounds.width, erased: erasing ? new Set() : null };
     trace(e);
   }
   function finish(e) {
@@ -6192,19 +6379,25 @@ function RuledSheet({ body, ink, writing, onText, onStroke, label = 'Conteúdo d
     if (e.type === 'pointerup') trace(e);
     active.current = null;
     pen.current.removeAttribute('d');
+    if (stroke.erased?.size) {
+      for (const group of e.currentTarget.querySelectorAll('g')) group.style.visibility = '';
+      onErase(stroke.erased);
+    }
     if (stroke.points.length) onStroke(stroke.width, stroke.points);
   }
   return html`<div ref=${scroll} class="notebook-scroll">
     <div class="notebook-size">
       <div ref=${sheet} data-font=${notebookFont(body, ink)} class=${'notebook-sheet' + (writing ? ' is-writing' : '')}>
-        <div ref=${lines} class="notebook-text" aria-hidden=${!readOnly} style=${readOnly ? undefined : { visibility: 'hidden' }}>${body + '\u200b'}</div>
-        ${!readOnly && html`<textarea ref=${input} class="notebook-text" aria-label=${label} readOnly=${writing} tabIndex=${writing ? -1 : 0}
-          value=${body} onInput=${e => onText(e.target.value)}></textarea>`}
-        <svg class="notebook-ink" role=${width ? 'img' : undefined} aria-label=${width ? 'Escrita à mão' : undefined}
-          aria-hidden=${!width} onPointerDown=${start} onPointerMove=${trace} onPointerUp=${finish}
+        ${readOnly ? html`<${NotebookText} body=${body} marks=${marks}/>`
+          : html`<${EditableNote} body=${body} marks=${marks} writing=${writing} label=${label}
+              controls=${controls} onState=${onState} onText=${onText}/>`}
+        <svg class=${'notebook-ink' + (erasing ? ' is-erasing' : '')} role=${width ? 'img' : undefined}
+          aria-label=${width ? 'Escrita à mão' : undefined} aria-hidden=${!width}
+          onPointerDown=${start} onPointerMove=${trace} onPointerUp=${finish}
           onPointerCancel=${finish} onLostPointerCapture=${finish}>
-          ${width ? ink.strokes.map((points, i) => html`<${WrittenLine} key=${i} points=${points}/>`) : null}
-          <path ref=${pen}/>
+          ${width ? ink.strokes.map((points, i) => html`<${WrittenLine} key=${i} points=${points} index=${i}
+            pen=${ink.pens?.[i]} erase=${erasing}/>`) : null}
+          <path ref=${pen} class=${'pen-' + (penStyle?.color || 'blue')} stroke-width=${penStyle?.weight}/>
         </svg>
       </div>
     </div>
@@ -6250,66 +6443,225 @@ function useNotebookTab(openOnMount) {
   return { host, local, open, close };
 }
 
+function NotebookTools({ writing, setWriting, baseFont, controls, textState, open, canUndo, canRedo, undo, redo, pen, setPen, erasing, setErasing }) {
+  const [menu, setMenu] = useState('');
+  const bar = useRef(null);
+  const trigger = useRef(null);
+  const active = textState?.active || {};
+  useEffect(() => {
+    if (!menu) return;
+    const doc = bar.current.ownerDocument;
+    function outside(e) {
+      if (!bar.current?.contains(e.target)) setMenu('');
+    }
+    function escape(e) {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setMenu('');
+      trigger.current?.focus({ preventScroll: true });
+    }
+    doc.addEventListener('pointerdown', outside, true);
+    doc.addEventListener('focusin', outside);
+    doc.addEventListener('keydown', escape, true);
+    return () => {
+      doc.removeEventListener('pointerdown', outside, true);
+      doc.removeEventListener('focusin', outside);
+      doc.removeEventListener('keydown', escape, true);
+    };
+  }, [menu]);
+  useEffect(() => setMenu(''), [writing]);
+  function run(name, value) {
+    setMenu('');
+    controls.current?.command(name, value);
+  }
+  function action(label, content, click, cls = '', pressed, disabled = false) {
+    return html`<button type="button" class=${cls} title=${label} aria-label=${label}
+      aria-pressed=${pressed} disabled=${disabled} onClick=${() => { setMenu(''); click(); }}>${content}</button>`;
+  }
+  function toggle(name, label, icon, value = true, cls = '') {
+    const pressed = active[name] === value;
+    return action(label, Icon(icon, 18), () => run(name, pressed ? false : value), cls, pressed);
+  }
+  function dropdown(id, label, content, cls = '') {
+    return html`<button type="button" title=${label} aria-label=${label} class=${cls} aria-expanded=${menu === id}
+      onClick=${e => { trigger.current = e.currentTarget; setMenu(menu === id ? '' : id); }}>${content}</button>`;
+  }
+  function palette(colors, selected, change, highlight = false) {
+    return html`<div class="nb-swatches">
+      ${Object.entries(colors).map(([id, label]) => html`<button key=${id} type="button" title=${label} aria-label=${label}
+        aria-pressed=${selected === id} onClick=${() => { change(id); setMenu(''); }}>
+        <i class=${(highlight ? 'marker-' : 'pen-') + id}>${selected === id && Icon('check', 14)}</i>
+      </button>`)}
+    </div>`;
+  }
+  function choices(name, options) {
+    return html`<div class="nb-choices">${options.map(([value, label]) =>
+      html`<button type="button" key=${label} aria-pressed=${(active[name] || false) === value}
+        class=${'choice-' + (value || name)} onClick=${() => run(name, value)}>${label}</button>`)}
+    </div>`;
+  }
+  const separator = html`<span class="nb-divider" aria-hidden="true"/>`;
+  const penMode = enabled => {
+    ReactDOM.flushSync(() => { setWriting(enabled); setErasing(false); });
+    if (!enabled) controls.current?.focus();
+  };
+  const keyboard = html`<${React.Fragment}>${Icon('keyboard', 18)}<span>Teclado</span><//>`;
+  const hand = html`<${React.Fragment}>${Icon('pen', 17)}<span>À mão</span><//>`;
+  return html`<div ref=${bar} class="notebook-tools" role="group" aria-label="Ferramentas da folha"
+    onMouseDown=${e => e.preventDefault()}>
+    <div class="nb-modes" role="group" aria-label="Modo de escrita">
+      ${action('Teclado', keyboard, () => penMode(false), '', !writing)}
+      ${action('À mão', hand, () => penMode(true), '', writing)}
+    </div>
+    <div class="nb-history">
+      ${action(writing ? 'Desfazer traço' : 'Desfazer', Icon('undo', 18), writing ? undo : () => run('undo'),
+        'notebook-undo', undefined, writing ? !canUndo : !textState?.undo)}
+      ${action(writing ? 'Refazer traço' : 'Refazer', Icon('redo', 18), writing ? redo : () => run('redo'),
+        '', undefined, writing ? !canRedo : !textState?.redo)}
+      ${open && action('Abrir folha em nova aba', Icon('external', 18), open, 'notebook-open')}
+    </div>
+    ${writing ? html`<div class="nb-tools-row nb-pen" role="group" aria-label="Caneta">
+      ${palette(NOTE_COLORS, erasing ? '' : pen.color, color => { setPen({ ...pen, color }); setErasing(false); })}
+      ${separator}
+      ${dropdown('weight', 'Espessura da caneta', html`<i class="nb-stroke" style=${{ height: pen.weight + 'px' }}/><span>${Icon('chevD', 12)}</span>`, 'nb-weight')}
+      ${action('Borracha de traços', Icon('nbEraser', 19), () => setErasing(!erasing), '', erasing)}
+    </div>` : html`<div class="nb-tools-row" role="group" aria-label="Formatação de texto" aria-busy=${!textState}>
+      ${dropdown('type', 'Fonte e tamanho', html`<span>Aa</span>${Icon('chevD', 12)}`, 'nb-type')}
+      ${separator}
+      ${toggle('bold', 'Negrito', 'nbBold')}
+      ${toggle('italic', 'Itálico', 'nbItalic')}
+      ${toggle('underline', 'Sublinhado', 'nbUnderline')}
+      ${separator}
+      ${dropdown('color', 'Cor do texto', html`${Icon('nbColor', 18)}<i class=${'pen-' + (active.color || 'blue')}/>`, 'nb-tint')}
+      ${dropdown('highlight', 'Marca-texto', html`${Icon('nbMarker', 18)}<i class=${'marker-' + (active.background || 'yellow')}/>`, 'nb-tint')}
+      <div class="nb-wide">
+        ${separator}
+        ${toggle('list', 'Lista com marcadores', 'nbBullet', 'bullet')}
+        ${toggle('list', 'Lista numerada', 'nbNumber', 'ordered')}
+      </div>
+      ${dropdown('more', 'Mais opções de formatação', Icon('nbMore', 19))}
+    </div>`}
+    ${menu && html`<div class=${'nb-menu is-' + menu} role="group" aria-label=${trigger.current?.title}>
+      ${menu === 'type' && html`<${React.Fragment}>
+        <b>Fonte</b>
+        ${choices('font', [[baseFont === 'system' ? 'cursive' : false,'Cursiva'], [baseFont === 'system' ? false : 'print','De forma'], ['serif','Serifada']])}
+        <b>Tamanho</b>
+        ${choices('size', [['small','Pequeno'], [false,'Normal'], ['large','Grande']])}
+      <//>`}
+      ${menu === 'color' && html`<${React.Fragment}>
+        <b>Cor do texto</b>
+        ${palette(NOTE_COLORS, active.color || 'blue', color => run('color', color === 'blue' ? false : color))}
+      <//>`}
+      ${menu === 'highlight' && html`<${React.Fragment}>
+        <b>Marca-texto</b>
+        ${palette(NOTE_HIGHLIGHTS, active.background, color => run('background', color), true)}
+        ${action('Remover destaque', html`${Icon('nbEraser', 16)} Remover destaque`, () => run('background', false), 'nb-clear')}
+      <//>`}
+      ${menu === 'weight' && html`<${React.Fragment}>
+        <b>Espessura da caneta</b>
+        <div class="nb-choices">${PEN_WEIGHTS.map((weight, i) =>
+          html`<button key=${weight} type="button" aria-pressed=${!erasing && pen.weight === weight}
+            onClick=${() => { setErasing(false); setPen({ ...pen, weight }); setMenu(''); }}>
+            <i class="nb-stroke" style=${{ height: weight + 'px' }}/>${['Fina','Média','Grossa'][i]}
+          </button>`)}
+        </div>
+      <//>`}
+      ${menu === 'more' && html`<${React.Fragment}>
+        <b>Alinhamento</b>
+        <div class="nb-choices">
+          ${action('Alinhar à esquerda', Icon('nbLeft',18), () => run('align', false), '', !active.align)}
+          ${toggle('align', 'Centralizar', 'nbCenter', 'center')}
+          ${toggle('align', 'Alinhar à direita', 'nbRight', 'right')}
+        </div>
+        <b>Listas</b>
+        <div class="nb-choices">
+          ${toggle('list', 'Lista com marcadores', 'nbBullet', 'bullet')}
+          ${toggle('list', 'Lista numerada', 'nbNumber', 'ordered')}
+          ${action('Lista de tarefas', Icon('checklist', 18), () => run('list', ['checked','unchecked'].includes(active.list) ? false : 'unchecked'),
+            '', ['checked','unchecked'].includes(active.list))}
+        </div>
+        <div class="nb-extras">
+          ${action('Tachado', html`${Icon('nbStrike', 16)} Tachado`, () => run('strike', !active.strike), '', !!active.strike)}
+          ${action('Limpar formatação', html`${Icon('nbClear', 16)} Limpar formato`, () => run('clean'))}
+        </div>
+      <//>`}
+    </div>`}
+  </div>`;
+}
+
+function NotebookView({ value, onChange, subject, full, close, open, save, saveLabel, error,
+  writing, setWriting, pen, setPen, erasing, setErasing, onStroke, onErase, undo, redo, canUndo, canRedo }) {
+  const controls = useRef(null);
+  const [textState, setTextState] = useState(null);
+  const { body, ink, marks } = value;
+  const label = subject ? 'Anotações pessoais' : 'Conteúdo da anotação';
+  function type(patch) {
+    if (ink && !ink.font) patch.ink = { ...ink, font: notebookFont(body, ink) };
+    onChange(patch);
+  }
+  return html`<section class=${full ? 'notebook notebook-full' : 'notebook'} aria-label="Folha de caderno">
+    ${full && html`<header class="notebook-header">
+      <button type="button" class="notebook-back" onClick=${close}>${Icon('chevL', 18)} Voltar</button>
+      <span class="notebook-name">${Icon('notebook', 18)} Caderno de anotações</span>
+      <button type="button" class="notebook-save" onClick=${save}>${Icon('check', 17)}${saveLabel}</button>
+    </header>`}
+    <${NotebookTools} baseFont=${notebookFont(body, ink)} controls=${controls} textState=${textState} writing=${writing} setWriting=${setWriting}
+      pen=${pen} setPen=${setPen} erasing=${erasing} setErasing=${setErasing} open=${!full && open}
+      canUndo=${canUndo} canRedo=${canRedo} undo=${undo} redo=${redo}/>
+    ${full && error && html`<p class="notebook-error" role="alert">${error}</p>`}
+    <div class="notebook-paper">
+      ${full && html`<div class="notebook-heading">
+        ${subject ? html`<h1 class="notebook-title">${subject}</h1>` : html`<input class="notebook-title"
+          aria-label="Título da anotação" value=${value.title} placeholder="Título da anotação"
+          onInput=${e => onChange({ title: e.target.value })}/>`}
+        <span class="notebook-ribbon" aria-hidden="true"></span>
+      </div>`}
+      <${RuledSheet} body=${body} ink=${ink} marks=${marks} writing=${writing} label=${label}
+        controls=${controls} onState=${setTextState} onText=${type} onStroke=${onStroke}
+        onErase=${onErase} erasing=${writing && erasing} penStyle=${pen}/>
+    </div>
+  </section>`;
+}
+
 function NotebookEditor({ value, onChange, onSave, subject, openOnMount, saveLabel = 'Salvar' }) {
   const { body, ink } = value;
   const [writing, setWriting] = useState(false);
+  const [pen, setPen] = useState(DEFAULT_PEN);
+  const [erasing, setErasing] = useState(false);
   const [undone, setUndone] = useState([]);
   const [error, setError] = useState('');
+  const previous = useRef([]);
   const tab = useNotebookTab(openOnMount);
   const dialog = useRef(null);
-  const strokes = hasHandwriting(ink) ? ink.strokes : [];
-  const font = notebookFont(body, ink);
   useEffect(() => { if (tab.local) dialog.current.showModal(); }, [tab.local]);
   useEffect(() => setError(''), [body, ink]);
-  function write(width, points) {
+  function write(next) {
+    previous.current = [...previous.current.slice(-79), ink || null];
     setUndone([]);
-    onChange({ ink: { width, font, strokes: [...strokes, points] } });
+    onChange({ ink: next });
   }
   function undo() {
-    if (!strokes.length) return;
-    setUndone([...undone, { width: ink.width, font, points: strokes.at(-1) }]);
-    onChange({ ink: strokes.length === 1 ? null : { ...ink, strokes: strokes.slice(0, -1) } });
+    if (!hasHandwriting(ink) && !previous.current.length) return;
+    setUndone([...undone, ink || null]);
+    onChange({ ink: previous.current.length ? previous.current.pop() : removeStrokes(ink, new Set([ink.strokes.length - 1])) });
   }
   function redo() {
     if (!undone.length) return;
-    const { width, font, points } = undone.at(-1);
+    previous.current.push(ink || null);
     setUndone(undone.slice(0, -1));
-    onChange({ ink: { width, font, strokes: [...strokes, points] } });
+    onChange({ ink: undone.at(-1) });
   }
   function save() {
     const message = onSave();
     if (message) return setError(message);
     tab.close();
   }
-  const editor = full => html`<section class=${full ? 'notebook notebook-full' : 'notebook'} aria-label="Folha de caderno">
-    ${full && html`<div class="notebook-header">
-      <button type="button" class="notebook-back" onClick=${tab.close}>${Icon('chevL')} Voltar</button>
-      ${subject ? html`<h1 class="notebook-title">${subject}</h1>` : html`<input class="notebook-title" aria-label="Título da anotação"
-        value=${value.title} placeholder="Título da anotação" onInput=${e => onChange({ title: e.target.value })}/>`}
-      <button type="button" class="notebook-save" onClick=${save}>${Icon('check')}${saveLabel}</button>
-    </div>`}
-    <div class="notebook-tools" role="group" aria-label="Modo de escrita">
-      <button type="button" aria-pressed=${!writing} title="Escrever com o teclado"
-        onClick=${e => {
-          ReactDOM.flushSync(() => setWriting(false));
-          e.currentTarget.closest('.notebook').querySelector('textarea').focus({ preventScroll: true });
-        }}>
-        ${Icon('keyboard', 17)}<span>Teclado</span>
-      </button>
-      <button type="button" aria-pressed=${writing} title="Escrever à mão com mouse, dedo ou caneta" onClick=${() => setWriting(true)}>
-        ${Icon('pen', 16)}<span>À mão</span>
-      </button>
-      ${(writing || strokes.length || undone.length) ? html`<${React.Fragment}>
-        <button type="button" class="notebook-undo" title="Desfazer traço" aria-label="Desfazer traço" disabled=${!strokes.length} onClick=${undo}>${Icon('undo')}</button>
-        <button type="button" title="Refazer traço" aria-label="Refazer traço" disabled=${!undone.length} onClick=${redo}>${Icon('redo')}</button>
-      <//>` : null}
-      ${!full && html`<button type="button" class="notebook-open" title="Abrir folha em nova aba" aria-label="Abrir folha em nova aba"
-        onClick=${() => { setError(''); tab.open(); }}>${Icon('external', 18)}</button>`}
-    </div>
-    ${full && error && html`<p class="notebook-error" role="alert">${error}</p>`}
-    <${RuledSheet} body=${body} ink=${ink} writing=${writing} label=${subject ? 'Anotações pessoais' : 'Conteúdo da anotação'}
-      onText=${body => onChange(ink && !ink.font ? { body, ink: { ...ink, font } } : { body })} onStroke=${write}/>
-  </section>`;
+  const editor = full => html`<${NotebookView} full=${full} value=${value} onChange=${onChange} subject=${subject}
+    close=${tab.close} open=${() => { setError(''); tab.open(); }} save=${save} saveLabel=${saveLabel} error=${error}
+    writing=${writing} setWriting=${setWriting} pen=${pen} setPen=${setPen} erasing=${erasing} setErasing=${setErasing}
+    onStroke=${(width, points) => write(addStroke(value, width, points, pen))}
+    onErase=${indices => write(removeStrokes(ink, indices))}
+    undo=${undo} redo=${redo} canUndo=${previous.current.length > 0 || hasHandwriting(ink)} canRedo=${!!undone.length}/>`;
   return html`<${React.Fragment}>
     ${editor(false)}
     ${tab.host && ReactDOM.createPortal(editor(true), tab.host)}
@@ -6318,11 +6670,11 @@ function NotebookEditor({ value, onChange, onSave, subject, openOnMount, saveLab
 }
 
 const NotebookPreview = memo(({ note }) => html`<div class="notebook notebook-preview">
-  <${RuledSheet} body=${note.body} ink=${note.ink}/>
+  <${RuledSheet} body=${note.body} marks=${note.marks} ink=${note.ink}/>
 </div>`);
 
 /* ---------------- anotações ---------------- */
-const newNote = () => ({ title: '', discipline: '', subjectId: '', body: '', ink: null });
+const newNote = () => ({ title: '', discipline: '', subjectId: '', body: '', ink: null, marks: null });
 function Anotacoes() {
   const s = useStore();
   const [form, setForm] = useState(newNote);

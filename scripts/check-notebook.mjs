@@ -15,9 +15,11 @@ vm.runInThisContext(scripts[2].split('/* ---------- montagem ---------- */')[0])
 const {
   getState, loadAll, saveNotebookEntry, saveSubjectNote, deleteNote, updateSubject,
   penPath, inkBottom, notebookFont, buildMentorContext, importAll, SUBJECTS,
+  noteFromDelta, noteToDelta, validNoteMarks, addStroke, removeStrokes,
 } = vm.runInThisContext(`({
   getState, loadAll, saveNotebookEntry, saveSubjectNote, deleteNote, updateSubject,
   penPath, inkBottom, notebookFont, buildMentorContext, importAll, SUBJECTS,
+  noteFromDelta, noteToDelta, validNoteMarks, addStroke, removeStrokes,
 })`)
 
 const ink = { width: 421, strokes: [[40, 10], [52.5, 35, 60, 64.5, 72, 51]] }
@@ -25,6 +27,25 @@ assert.equal(notebookFont('Revisão', null), 'playwrite-br')
 assert.equal(notebookFont('', ink), 'playwrite-br')
 assert.equal(notebookFont('Revisão', ink), 'system')
 assert.equal(notebookFont('Revisão', { ...ink, font: 'playwrite-br' }), 'playwrite-br')
+const rich = noteFromDelta({ ops: [
+  { insert: '📝 ' },
+  { insert: 'Energia', attributes: { bold: true, color: 'red', background: 'yellow' } },
+  { insert: '\n', attributes: { align: 'center' } },
+  { insert: 'Revisão', attributes: { underline: true, size: 'large', font: 'serif' } },
+  { insert: '\n', attributes: { list: 'checked' } },
+] })
+assert.equal(rich.body, '📝 Energia\nRevisão')
+assert.equal(rich.marks[0].at, 3)
+assert.deepEqual(noteFromDelta(noteToDelta(rich.body, rich.marks)), rich)
+assert.deepEqual(noteFromDelta(noteToDelta('Água\n\n')), { body: 'Água\n\n', marks: null })
+assert.equal(noteFromDelta({ ops: [{ insert: 'oi\n', attributes: { link: 'exemplo' } }] }).marks, null)
+const pen = { color: 'green', weight: 4 }
+const annotated = addStroke({ body: rich.body, ink }, ink.width, [90, 50, 150, 50], pen)
+assert.equal(annotated.font, 'system')
+assert.equal(annotated.pens[0].color, 'blue')
+assert.deepEqual(removeStrokes(annotated, new Set([0, 1])).pens, [pen])
+assert.equal(removeStrokes(annotated, new Set([0, 1, 2])), null)
+assert.equal(ink.strokes.length, 2)
 const subjectId = SUBJECTS[0].id
 const original = { title: 'Fórmulas', discipline: SUBJECTS[0].discipline, subjectId, body: '  \n' }
 assert.ok(saveNotebookEntry(original))
@@ -79,3 +100,27 @@ assert.equal(loadAll().subjects[subjectId].noteInk, null)
 deleteNote(saved.id)
 assert.equal(loadAll().notes.length, 0)
 console.log('✓ Compatibilidade com texto antigo, restauração do backup, limpeza e exclusão')
+
+const draft = { ...original, ...rich, ink: annotated }
+assert.equal(saveNotebookEntry(draft), undefined)
+assert.equal(saveSubjectNote(subjectId, draft), undefined)
+const formatted = loadAll()
+const backup = snapshot(localStorage, '')
+validateSnapshot(backup)
+assert.deepEqual(JSON.parse(backup['planejamed.notes'])[0].marks, rich.marks)
+assert.deepEqual(JSON.parse(backup['planejamed.subjects'])[subjectId].noteMarks, rich.marks)
+assert.doesNotMatch(JSON.stringify(buildMentorContext(getState())), /noteMarks|📝 Energia/)
+assert.equal(saveNotebookEntry({ ...draft, marks: null }, formatted.notes[0].id), undefined)
+assert.equal(loadAll().notes[0].marks, null)
+await restore({ notes: formatted.notes, subjects: formatted.subjects })
+assert.deepEqual(loadAll().notes, formatted.notes)
+assert.deepEqual(loadAll().subjects[subjectId].noteMarks, rich.marks)
+for (const marks of [[null], [{ at: 0, length: 55, attrs: { bold: true } }],
+  [{ at: 0, length: 2, attrs: { color: 'invalid' } }], [rich.marks[0], rich.marks[0]]]) {
+  assert.equal(validNoteMarks(draft.body, marks), false)
+  await assert.rejects(restore({ notes: [{ ...draft, marks }] }), /formatação de texto inválida/)
+  await assert.rejects(restore({ subjects: { [subjectId]: { note: rich.body, noteMarks: marks } } }), /formatação de texto inválida/)
+}
+await assert.rejects(restore({ notes: [{ ...draft, ink: { ...ink, pens: [pen] } }] }), /manuscrita inválida/)
+assert.deepEqual(loadAll().notes, formatted.notes)
+console.log('✓ Formatação, listas, canetas, borracha, cache e validação dos dados do caderno')
