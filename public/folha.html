@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Folha do caderno · PlanejaMed</title>
+  <link rel="icon" href="/icon.svg"/>
+  <link rel="stylesheet" href="/planejamed-design.css"/>
+  <link rel="stylesheet" href="/folha.css"/>
+</head>
+<body class="notebook-tab">
+  <main id="notebook-page"></main>
+  <p class="notebook-link"><a href="/#/anotacoes">Voltar ao Caderno de Anotações</a></p>
+  <script>
+    // O rascunho fica na aba de origem, sem dados pessoais no endereço da folha.
+    window.addEventListener('pageshow', () => window.opener?.postMessage('planejamed:folha', location.origin));
+  </script>
+</body>
+</html>

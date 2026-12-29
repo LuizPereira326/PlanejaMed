@@ -1,0 +1,206 @@
+/* A pauta, a margem e o texto pertencem à própria página, inclusive durante a rolagem. */
+.notebook {
+  --sheet: #fffefa;
+  --rule: #bcd7f0;
+  --margin: #ed969d;
+  --ink: #1a3560;
+  --pen: #224caa;
+  --holes: #e2e7e8;
+  min-width: 0;
+  container-type: inline-size;
+}
+html[data-theme="dark"] .notebook {
+  --sheet: #172433;
+  --rule: #334d69;
+  --margin: #b2697c;
+  --ink: #e1edff;
+  --pen: #93c0ff;
+  --holes: #0e1720;
+}
+.notebook *, .notebook-tab * { box-sizing: border-box; }
+.notebook-tools, .notebook-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.notebook-tools { margin-bottom: 7px; }
+.notebook-tools button, .notebook-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 7px;
+  font: 600 13px/1.2 "Inter", "Segoe UI", system-ui, sans-serif;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.notebook-tools button:disabled { opacity: .38; cursor: default; }
+.notebook-tools button:hover:not(:disabled), .notebook-header button:hover { background: var(--surface2); }
+.notebook-tools button[aria-pressed="true"], .notebook-tools button[aria-pressed="true"]:hover {
+  color: var(--accent-hi);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.notebook-tools .notebook-open { margin-left: auto; color: var(--accent-hi); }
+.notebook-tools .notebook-undo { margin-left: 4px; }
+.notebook-tools button:focus-visible, .notebook-header button:focus-visible, .notebook-title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.notebook-scroll {
+  height: 210px;
+  overflow: auto;
+  scroll-padding-block: 14px;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  background: var(--sheet);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+.notebook-scroll:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.notebook-size { overflow: clip; }
+.notebook-sheet {
+  --gutter: clamp(30px, 8%, 60px);
+  position: relative;
+  transform-origin: top left;
+  background:
+    linear-gradient(90deg, transparent var(--gutter), var(--margin) var(--gutter) calc(var(--gutter) + 1px), transparent 0),
+    linear-gradient(var(--sheet) 6px, transparent 6px),
+    linear-gradient(transparent 27px, var(--rule) 27px) 0 6px / 100% 28px,
+    var(--sheet);
+}
+.notebook-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--gutter);
+  background: radial-gradient(circle, var(--holes) 3px, #85949f88 3.6px, var(--sheet) 4.4px, transparent 5px) center -4px / 100% 56px;
+  z-index: 1;
+  pointer-events: none;
+}
+.notebook-sheet.is-writing::before { pointer-events: auto; touch-action: pan-x pan-y; }
+.notebook-sheet .notebook-text {
+  display: block;
+  margin: 0;
+  padding: 12px 12px 14px calc(var(--gutter) + 12px);
+  font: 16px/28px "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  tab-size: 4;
+  letter-spacing: normal;
+  text-align: left;
+}
+.notebook-sheet textarea.notebook-text, .notebook-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+}
+.notebook-sheet textarea.notebook-text:focus-visible { outline: none; }
+.notebook-ink {
+  display: block;
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.is-writing .notebook-ink {
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: url("/cursors/lapis-cursor.svg") 6 6, crosshair !important;
+}
+.notebook-preview { margin-top: 10px; }
+.notebook-preview .notebook-scroll { height: auto; max-height: 380px; }
+.notebook-preview .notebook-sheet { min-height: 82px; }
+.notebook-tab { margin: 0; color: var(--text); background: var(--bg); }
+#notebook-page:not(:empty) + .notebook-link { display: none; }
+.notebook-link { text-align: center; padding: 2rem; }
+.notebook-link a { color: var(--accent-hi); }
+dialog.notebook-dialog {
+  position: fixed;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+.notebook-full {
+  width: min(100%, 900px);
+  height: 100dvh;
+  margin: auto;
+  padding: clamp(12px, 3vw, 30px) clamp(12px, 3vw, 28px);
+  display: flex;
+  flex-direction: column;
+}
+.notebook-header { gap: 12px; margin-bottom: 14px; }
+.notebook-header .notebook-back { padding-inline: 4px; color: var(--accent-hi); }
+.notebook-header .notebook-save {
+  padding: 0 16px;
+  min-height: 40px;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.notebook-header .notebook-save:hover { background: var(--accent-hi); }
+.notebook-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 0;
+  border: none;
+  color: var(--text);
+  background: none;
+  font: 650 clamp(21px, 3vw, 30px)/1.25 var(--font-title);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.notebook-title::placeholder { color: var(--muted); }
+.notebook-error { color: var(--bad, #b32d39); font-size: 13px; margin: 0; }
+.notebook-full .notebook-error { margin-bottom: 8px; }
+html[data-theme="dark"] .notebook-error { color: #ffacac; }
+.notes-page .note-actions { flex-shrink: 0; }
+.notes-page .note-date { line-height: 1.45; }
+.notebook-full .notebook-scroll { flex: 1; min-height: 0; box-shadow: var(--shadow); }
+.notebook-full .notebook-tools { margin-bottom: 12px; }
+@media (pointer: coarse) {
+  .notebook-tools button, .notebook-header button { min-height: 42px; min-width: 40px; }
+  .note-form .btn.primary { min-height: 42px; }
+}
+@container (max-width: 345px) {
+  .notebook-tools { gap: 2px; }
+  .notebook-tools button { padding-inline: 5px; gap: 4px; font-size: 12px; }
+  .notebook-tools .notebook-undo { margin-left: 0; }
+}
+@container (max-width: 275px) {
+  .notebook-tools button[aria-pressed] svg { display: none; }
+  .notebook-tools button[aria-pressed] { padding-inline: 6px; }
+}
+@media (max-width: 760px) {
+  .app:has(.notes-page) .toast-wrap { bottom: auto; top: 68px; max-width: calc(100% - 36px); pointer-events: none; }
+}
+@media (max-width: 600px) {
+  .notebook-header { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .notebook-header .notebook-back { justify-self: start; }
+  .notebook-title { grid-column: 1/-1; grid-row: 2; width: 100%; }
+}

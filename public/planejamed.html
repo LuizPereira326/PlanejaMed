@@ -1124,13 +1124,6 @@ html:not([data-theme="dark"]):has(.dashboard-kpis-top) {--bg:#eef2f1}
 .note-form { border-radius: 14px; }
 .note-form .card-title { margin-bottom: 14px; }
 .note-form .field > label { font-size: 12.5px; font-weight: 650; color: var(--text); }
-.note-form .textarea {
-  min-height: 152px; line-height: 27px; resize: none;
-  background:
-    repeating-linear-gradient(180deg, transparent 0 26px, color-mix(in srgb, var(--text) 6%, transparent) 26px 27px),
-    var(--surface);
-  background-attachment: local;
-}
 /* grupos por disciplina — sem moldura, a hierarquia é do rótulo */
 .note-group { display: grid; gap: 10px; min-width: 0; }
 .note-group-title { display: flex; align-items: center; gap: 9px; padding: 0 2px 2px; font-size: 13.5px; font-weight: 650; color: var(--text); }
@@ -1160,11 +1153,6 @@ html:not([data-theme="dark"]):has(.dashboard-kpis-top) {--bg:#eef2f1}
   color: color-mix(in srgb, var(--note-color) 60%, var(--text));
   background: color-mix(in srgb, var(--note-color) 10%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--note-color) 20%, transparent);
-}
-.note-body {
-  margin: 0 0 10px; font-size: 13.5px; line-height: 27px; color: var(--text);
-  white-space: pre-wrap; overflow-wrap: anywhere;
-  background: repeating-linear-gradient(180deg, transparent 0 26px, var(--paper-rule) 26px 27px);
 }
 .note-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 7px; border-top: 1px solid var(--border); }
 .note-date { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -2038,6 +2026,7 @@ html[data-theme="dark"] .fc-deck { background:color-mix(in srgb,var(--subject-co
 @keyframes lia-hello{0%,16%,100%{transform:rotate(0)}4%,12%{transform:rotate(15deg)}8%{transform:rotate(-6deg)}}
 }
 </style>
+<link rel="stylesheet" href="/folha.css"/>
 </head>
 <body>
 <noscript><div style="padding:40px;font-family:sans-serif">O PlanejaMed 2026 precisa de JavaScript habilitado.</div></noscript>
@@ -2421,7 +2410,7 @@ const DEFAULT_SETTINGS = {
 function defaults() {
   return {
     settings: { ...DEFAULT_SETTINGS },
-    subjects: {},   // id -> {status, startedAt, completedAt, seconds, questions, hits, note}
+    subjects: {},   // id -> {status, startedAt, completedAt, seconds, questions, hits, note, noteInk?}
     reviews: {},    // id -> {subjectId, stage, due, status, doneAt, createdAt}
     plan: {},       // dateISO -> {done:{idx:true}, skip:{idx:true}, subj:{idx:id}, revised:{idx:true}, paused:true?, retake:true?, retakeSubjects?:[ids], codes?:[códigos do grid]}
     sessions: [],   // {id, date, subjectId, discipline, label, seconds, at}
@@ -2430,7 +2419,7 @@ function defaults() {
     questions: [],  // {id, date, discipline, subjectId, count, hits}
     essays: {},     // temaId -> {planned, done, text, c1..c5, comments, updatedAt}
     flashcards: [], // {id, front, back, discipline, subjectId, box, createdAt, lastReview, nextReview}
-    notes: [],      // {id, discipline, subjectId, title, body, updatedAt}
+    notes: [],      // {id, discipline, subjectId, title, body, ink?, updatedAt}
     activity: [],   // {ts, type, text}
     meta: { createdAt: new Date().toISOString(), app: 'PlanejaMed 2026', schema: 1 },
   };
@@ -3698,12 +3687,59 @@ function reviewCard(id, gotIt) {
 }
 
 /* ---------- anotações ---------- */
-function addNote(note) {
-  const notes = [...getState().notes, { ...note, id: `n${Date.now()}`, updatedAt: new Date().toISOString() }];
-  setState({ notes });
+// A primeira linha manuscrita fixa a largura da pauta. Assim uma palavra e
+// seu sublinhado têm a mesma escala na folha pequena, na outra aba e na leitura.
+function hasHandwriting(ink) {
+  return Number.isFinite(ink?.width) && ink.width > 0 && Array.isArray(ink.strokes) && ink.strokes.length > 0;
 }
-function updateNote(id, patch) { setState({ notes: getState().notes.map(n => n.id === id ? { ...n, ...patch, updatedAt: new Date().toISOString() } : n) }); }
-function deleteNote(id) { setState({ notes: getState().notes.filter(n => n.id !== id) }); }
+function validHandwriting(ink) {
+  return ink == null || (hasHandwriting(ink) && ink.strokes.every(points =>
+    Array.isArray(points) && points.length >= 2 && points.length % 2 === 0 &&
+    points.every((n, i) => Number.isFinite(n) && n >= 0 && (i % 2 || n <= ink.width))));
+}
+function inkBottom(ink) {
+  let bottom = 0;
+  if (hasHandwriting(ink)) {
+    for (const stroke of ink.strokes) {
+      for (let i = 1; i < stroke.length; i += 2) bottom = Math.max(bottom, stroke[i]);
+    }
+  }
+  return bottom;
+}
+function penPath(points) {
+  const last = points.length - 2;
+  let path = 'M' + points[0] + ' ' + points[1];
+  if (!last) return path + 'l.01 0';
+  for (let i = 2; i < last; i += 2) {
+    const x = points[i], y = points[i + 1];
+    path += 'Q' + x + ' ' + y + ' ' + (x + points[i + 2]) / 2 + ' ' + (y + points[i + 3]) / 2;
+  }
+  return path + 'L' + points[last] + ' ' + points[last + 1];
+}
+function noteContent({ body, ink }) {
+  return { body, ink: hasHandwriting(ink) ? ink : null };
+}
+function saveNotebookEntry(draft, id) {
+  const { body, ink } = noteContent(draft);
+  if (!body.trim() && !ink) return 'Digite ou escreva à mão antes de salvar.';
+  const entry = { body, ink, title: draft.title.trim() || 'Anotação sem título', updatedAt: new Date().toISOString() };
+  const current = getState().notes;
+  if (id && !current.some(n => n.id === id)) return 'Esta anotação não está mais no caderno.';
+  const notes = id
+    ? current.map(n => n.id === id ? { ...n, ...entry } : n)
+    : [...current, { ...entry, id: `n${Date.now()}`, discipline: draft.discipline || 'Geral', subjectId: draft.subjectId || null }];
+  if (!commitStoredPatch({ notes })) return 'Não foi possível salvar. Libere espaço no navegador e tente de novo.';
+}
+function saveSubjectNote(id, draft) {
+  const { body, ink } = noteContent(draft);
+  const s = getState();
+  const subjects = { ...s.subjects, [id]: { ...subjState(s, id), note: body, noteInk: ink } };
+  if (!commitStoredPatch({ subjects })) return 'Não foi possível salvar. Libere espaço no navegador e tente de novo.';
+}
+function deleteNote(id) {
+  const notes = getState().notes.filter(n => n.id !== id);
+  if (!commitStoredPatch({ notes })) toast('Não foi possível excluir a anotação.');
+}
 
 /* ---------- configurações / backup ---------- */
 function updateSettings(patch) { setState({ settings: { ...getState().settings, ...patch } }); }
@@ -3723,6 +3759,10 @@ async function importAll(text) {
   if(!p||p.app!=='PlanejaMed 2026'||!p.data)throw Error('Arquivo de backup inválido.');
   const patch={};
   SLICES.forEach(k=>{if(p.data[k]!=null)patch[k]=p.data[k];});
+  if ((patch.notes && (!Array.isArray(patch.notes) || patch.notes.some(n => !validHandwriting(n?.ink)))) ||
+      Object.values(patch.subjects || {}).some(s => !validHandwriting(s?.noteInk))) {
+    throw Error('O backup contém uma anotação manuscrita inválida.');
+  }
   const previousIds=getState().flashcards.map(c=>c.visualAssetId).filter(Boolean), newAssets={};
   if(patch.flashcards){
     if(!Array.isArray(patch.flashcards))throw Error('Lista de flashcards inválida.');
@@ -3825,6 +3865,9 @@ const ICONS = {
   language: html`<path d="M2 5h12M8 2v3m4 0C11 11 7 15 3 17M5 9c1 2 3 4 6 6m1 6 5-12 5 12m-8-4h6"/>`,
   openBook: html`<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>`,
   brush: html`<path d="M9 13 19 3a1.5 1.5 0 0 1 2 2l-9 11M3 21c3-3 0-6 5-7a4 4 0 0 1 3 6c-2 2-5 1-8 1Z"/>`,
+  keyboard: html`<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M9 15.5h6"/>`,
+  external: html`<path d="M14 3h7v7M21 3l-10 10M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>`,
+  redo: html`<path d="m16 4 5 5-5 5M21 9H10a6 6 0 0 0 0 12h3"/>`,
   undo: html`<path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3"/>`,
   dashboard: html`<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>`,
   calendar: html`<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M8 2v4M16 2v4M3 9.5h18"/>`,
@@ -5045,10 +5088,14 @@ const SubjectDetail = ({ id, onClose, navigate }) => {
   const logs = s.questions.filter(q => q.subjectId === id).slice().reverse();
   const revs = Object.entries(s.reviews).filter(([, r]) => r.subjectId === id).map(([, r]) => r).sort((a, b) => a.stage - b.stage);
   const acc = accuracy(st.questions, st.hits);
-  const [note, setNote] = useState(st.note || '');
-  useEffect(() => setNote(st.note || ''), [id]);
+  const [note, setNote] = useState({ body: st.note || '', ink: st.noteInk });
+  useEffect(() => setNote({ body: st.note || '', ink: st.noteInk }), [id]);
 
-  const saveNote = () => { updateSubject(id, { note }); toast('Anotação salva.'); };
+  function saveNote() {
+    const error = saveSubjectNote(id, note);
+    if (!error) toast('Anotação salva.');
+    return error;
+  }
 
   return html`
     <${Modal} wide title=${`${x.printed} ${x.name}`} onClose=${onClose} footer=${html`<div class="row" style=${{ width: '100%', justifyContent: 'space-between' }}>
@@ -5094,8 +5141,8 @@ const SubjectDetail = ({ id, onClose, navigate }) => {
 
       <div class="divider"></div>
       <div class="card-title">${Icon('notebook', 13)} Anotações pessoais</div>
-      <textarea class="textarea" value=${note} onInput=${e => setNote(e.target.value)} placeholder="Resumos, dicas, fórmulas, erros comuns…"></textarea>
-      <div style=${{ marginTop: '8px', textAlign: 'right' }}><${Btn} size="sm" icon="check" onClick=${saveNote}>Salvar anotação<//></div>
+      <${NotebookEditor} key=${id} value=${note} subject=${x.name} onChange=${patch => setNote(n => ({ ...n, ...patch }))} onSave=${saveNote}/>
+      <div style=${{ marginTop: '8px', textAlign: 'right' }}><${Btn} size="sm" icon="check" onClick=${() => { const error = saveNote(); if (error) toast(error); }}>Salvar anotação<//></div>
     <//>`;
 };
 
@@ -6069,17 +6116,224 @@ function Flashcards() {
     </div>`}`;
 }
 
+/* ---------------- folha de caderno ---------------- */
+const WrittenLine = memo(({ points }) => html`<path d=${penPath(points)}/>`);
+
+function RuledSheet({ body, ink, writing, onText, onStroke, label = 'Conteúdo da anotação' }) {
+  const scroll = useRef(null), sheet = useRef(null), pen = useRef(null), active = useRef(null);
+  const input = useRef(null), lines = useRef(null);
+  const readOnly = !onText;
+  const width = hasHandwriting(ink) ? ink.width : 0;
+  const bottom = useMemo(() => inkBottom(ink), [ink]);
+  useEffect(() => {
+    if (!writing) return;
+    const surface = pen.current.ownerSVGElement;
+    // Impede que o navegador interprete o traço como rolagem e ignore o toque seguinte.
+    const keepPen = event => { if (event.cancelable) event.preventDefault(); };
+    surface.addEventListener('touchstart', keepPen, { passive: false });
+    return () => surface.removeEventListener('touchstart', keepPen);
+  }, [writing]);
+  React.useLayoutEffect(() => {
+    const viewport = scroll.current, page = sheet.current;
+    const fit = () => {
+      if (!viewport.clientWidth) return;
+      // Em telas muito estreitas, preserve a leitura e permita rolar só o papel.
+      const scale = width ? Math.max(14 / 16, viewport.clientWidth / width) : 1;
+      page.parentElement.style.width = width ? width * scale + 'px' : '100%';
+      page.style.width = width ? width + 'px' : '100%';
+      page.style.transform = 'scale(' + scale + ')';
+      const fill = readOnly ? 82 : viewport.clientHeight / scale;
+      page.style.minHeight = Math.max(fill, bottom + (readOnly ? 12 : 84)) + 'px';
+      page.parentElement.style.height = page.getBoundingClientRect().height + 'px';
+      // Ao inserir uma linha, o navegador tenta revelar o cursor antes de a folha crescer.
+      const field = input.current;
+      if (field && field === field.ownerDocument.activeElement && field.selectionEnd === field.value.length) {
+        const extra = lines.current.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
+        if (extra > 0) viewport.scrollTop += Math.ceil(extra);
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(viewport);
+    observer.observe(page);
+    return () => observer.disconnect();
+  }, [width, bottom, readOnly]);
+
+  function trace(e) {
+    const stroke = active.current;
+    if (!stroke || e.pointerId !== stroke.id) return;
+    const { points, scale, bounds } = stroke;
+    const events = e.nativeEvent.getCoalescedEvents?.();
+    for (const sample of events?.length ? events : [e]) {
+      const x = Math.round(Math.max(0, Math.min(bounds.width, sample.clientX - bounds.left)) * scale * 2) / 2;
+      const y = Math.round(Math.max(0, Math.min(bounds.height, sample.clientY - bounds.top)) * scale * 2) / 2;
+      if (points.length && Math.hypot(x - points.at(-2), y - points.at(-1)) < 1) continue;
+      points.push(x, y);
+    }
+    pen.current.setAttribute('d', penPath(points));
+  }
+  function start(e) {
+    if (!writing || !e.isPrimary || e.button !== 0 || active.current) return;
+    e.preventDefault();
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const pageWidth = width || sheet.current.offsetWidth;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    active.current = { id: e.pointerId, points: [], bounds, width: pageWidth, scale: pageWidth / bounds.width };
+    trace(e);
+  }
+  function finish(e) {
+    const stroke = active.current;
+    if (!stroke || e.pointerId !== stroke.id) return;
+    if (e.type === 'pointerup') trace(e);
+    active.current = null;
+    pen.current.removeAttribute('d');
+    if (stroke.points.length) onStroke(stroke.width, stroke.points);
+  }
+  return html`<div ref=${scroll} class="notebook-scroll">
+    <div class="notebook-size">
+      <div ref=${sheet} class=${'notebook-sheet' + (writing ? ' is-writing' : '')}>
+        <div ref=${lines} class="notebook-text" aria-hidden=${!readOnly} style=${readOnly ? undefined : { visibility: 'hidden' }}>${body + '\u200b'}</div>
+        ${!readOnly && html`<textarea ref=${input} class="notebook-text" aria-label=${label} readOnly=${writing} tabIndex=${writing ? -1 : 0}
+          value=${body} onInput=${e => onText(e.target.value)}></textarea>`}
+        <svg class="notebook-ink" role=${width ? 'img' : undefined} aria-label=${width ? 'Escrita à mão' : undefined}
+          aria-hidden=${!width} onPointerDown=${start} onPointerMove=${trace} onPointerUp=${finish}
+          onPointerCancel=${finish} onLostPointerCapture=${finish}>
+          ${width ? ink.strokes.map((points, i) => html`<${WrittenLine} key=${i} points=${points}/>`) : null}
+          <path ref=${pen}/>
+        </svg>
+      </div>
+    </div>
+  </div>`;
+}
+
+// A nova aba é outra vista do mesmo formulário. Somente o planejador grava a
+// anotação, com a conta certa, sem iniciar outra cópia do cronômetro.
+function useNotebookTab(openOnMount) {
+  const tab = useRef(null);
+  const [host, setHost] = useState(null);
+  const [local, setLocal] = useState(false);
+  useEffect(() => {
+    function ready(e) {
+      if (e.origin !== location.origin || e.data !== 'planejamed:folha' || !tab.current || e.source !== tab.current) return;
+      const doc = tab.current.document;
+      doc.documentElement.dataset.theme = document.documentElement.dataset.theme;
+      doc.documentElement.dataset.cursor = document.documentElement.dataset.cursor;
+      setHost(doc.getElementById('notebook-page'));
+      tab.current.addEventListener('pagehide', () => setHost(null), { once: true });
+    }
+    const close = () => tab.current?.close();
+    window.addEventListener('message', ready);
+    window.addEventListener('pagehide', close);
+    if (openOnMount) open();
+    return () => {
+      window.removeEventListener('message', ready);
+      window.removeEventListener('pagehide', close);
+      close();
+    };
+  }, []);
+  function open() {
+    if (tab.current && !tab.current.closed) return tab.current.focus();
+    tab.current = window.open('/folha.html', '_blank');
+    if (!tab.current) setLocal(true);
+  }
+  function close() {
+    tab.current?.close();
+    tab.current = null;
+    setLocal(false);
+    setHost(null);
+  }
+  return { host, local, open, close };
+}
+
+function NotebookEditor({ value, onChange, onSave, subject, openOnMount, saveLabel = 'Salvar' }) {
+  const { body, ink } = value;
+  const [writing, setWriting] = useState(false);
+  const [undone, setUndone] = useState([]);
+  const [error, setError] = useState('');
+  const tab = useNotebookTab(openOnMount);
+  const dialog = useRef(null);
+  const strokes = hasHandwriting(ink) ? ink.strokes : [];
+  useEffect(() => { if (tab.local) dialog.current.showModal(); }, [tab.local]);
+  useEffect(() => setError(''), [body, ink]);
+  function write(width, points) {
+    setUndone([]);
+    onChange({ ink: { width, strokes: [...strokes, points] } });
+  }
+  function undo() {
+    if (!strokes.length) return;
+    setUndone([...undone, { width: ink.width, points: strokes.at(-1) }]);
+    onChange({ ink: strokes.length === 1 ? null : { ...ink, strokes: strokes.slice(0, -1) } });
+  }
+  function redo() {
+    if (!undone.length) return;
+    const { width, points } = undone.at(-1);
+    setUndone(undone.slice(0, -1));
+    onChange({ ink: { width, strokes: [...strokes, points] } });
+  }
+  function save() {
+    const message = onSave();
+    if (message) return setError(message);
+    tab.close();
+  }
+  const editor = full => html`<section class=${full ? 'notebook notebook-full' : 'notebook'} aria-label="Folha de caderno">
+    ${full && html`<div class="notebook-header">
+      <button type="button" class="notebook-back" onClick=${tab.close}>${Icon('chevL')} Voltar</button>
+      ${subject ? html`<h1 class="notebook-title">${subject}</h1>` : html`<input class="notebook-title" aria-label="Título da anotação"
+        value=${value.title} placeholder="Título da anotação" onInput=${e => onChange({ title: e.target.value })}/>`}
+      <button type="button" class="notebook-save" onClick=${save}>${Icon('check')}${saveLabel}</button>
+    </div>`}
+    <div class="notebook-tools" role="group" aria-label="Modo de escrita">
+      <button type="button" aria-pressed=${!writing} title="Escrever com o teclado"
+        onClick=${e => {
+          ReactDOM.flushSync(() => setWriting(false));
+          e.currentTarget.closest('.notebook').querySelector('textarea').focus({ preventScroll: true });
+        }}>
+        ${Icon('keyboard', 17)}<span>Teclado</span>
+      </button>
+      <button type="button" aria-pressed=${writing} title="Escrever à mão com mouse, dedo ou caneta" onClick=${() => setWriting(true)}>
+        ${Icon('pen', 16)}<span>À mão</span>
+      </button>
+      ${(writing || strokes.length || undone.length) ? html`<${React.Fragment}>
+        <button type="button" class="notebook-undo" title="Desfazer traço" aria-label="Desfazer traço" disabled=${!strokes.length} onClick=${undo}>${Icon('undo')}</button>
+        <button type="button" title="Refazer traço" aria-label="Refazer traço" disabled=${!undone.length} onClick=${redo}>${Icon('redo')}</button>
+      <//>` : null}
+      ${!full && html`<button type="button" class="notebook-open" title="Abrir folha em nova aba" aria-label="Abrir folha em nova aba"
+        onClick=${() => { setError(''); tab.open(); }}>${Icon('external', 18)}</button>`}
+    </div>
+    ${full && error && html`<p class="notebook-error" role="alert">${error}</p>`}
+    <${RuledSheet} body=${body} ink=${ink} writing=${writing} label=${subject ? 'Anotações pessoais' : 'Conteúdo da anotação'}
+      onText=${body => onChange({ body })} onStroke=${write}/>
+  </section>`;
+  return html`<${React.Fragment}>
+    ${editor(false)}
+    ${tab.host && ReactDOM.createPortal(editor(true), tab.host)}
+    ${tab.local && ReactDOM.createPortal(html`<dialog ref=${dialog} aria-label="Folha ampliada" class="notebook-dialog" onClose=${tab.close}>${editor(true)}</dialog>`, document.body)}
+  <//>`;
+}
+
+const NotebookPreview = memo(({ note }) => html`<div class="notebook notebook-preview">
+  <${RuledSheet} body=${note.body} ink=${note.ink}/>
+</div>`);
+
 /* ---------------- anotações ---------------- */
+const newNote = () => ({ title: '', discipline: '', subjectId: '', body: '', ink: null });
 function Anotacoes() {
   const s = useStore();
-  const [form, setForm] = useState({ title: '', discipline: '', subjectId: '', body: '' });
+  const [form, setForm] = useState(newNote);
+  const [formError, setFormError] = useState('');
   const [editing, setEditing] = useState(null);
-  const submit = (e) => {
-    e.preventDefault();
-    if (!form.body.trim()) return toast('Escreva o conteúdo da anotação.');
-    addNote({ title: form.title.trim() || 'Anotação sem título', discipline: form.discipline || 'Geral', subjectId: form.subjectId || null, body: form.body.trim() });
+  const [sheetId, setSheetId] = useState(0);
+  function create() {
+    const error = saveNotebookEntry(form);
+    if (error) return error;
     toast('Anotação criada.');
-    setForm({ title: '', discipline: '', subjectId: '', body: '' });
+    setForm(newNote());
+    setFormError('');
+    setSheetId(id => id + 1);
+  }
+  const submit = e => {
+    e.preventDefault();
+    setFormError(create() || '');
   };
   const byDisc = useMemo(() => {
     const m = {};
@@ -6089,15 +6343,16 @@ function Anotacoes() {
 
   return html`
   <div class="notes-page">
-    <${PanelHeading} path="/anotacoes" title="Caderno de Anotações" description="Suas anotações por disciplina e assunto. Você também pode anotar direto na página de cada assunto."><//>
+    <${PanelHeading} path="/anotacoes" title="Caderno de Anotações" description="Digite ou escreva à mão. Organize suas anotações por disciplina e assunto."><//>
     <div class="grid split-grid" style=${{ gridTemplateColumns: 'minmax(300px, 1fr) minmax(0, 1.4fr)', alignItems: 'start' }}>
       <div class="card card-pad note-form">
         <div class="card-title">${Icon('plus', 13)} Nova anotação</div>
         <form onSubmit=${submit} style=${{ display: 'grid', gap: '10px' }}>
-          <${Field} label="Título"><input class="input" value=${form.title} onInput=${e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Ex.: Fórmulas de evaporação"/><//>
-          <${Field} label="Disciplina"><${DiscSelect} value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '' }))}/><//>
-          <${Field} label="Assunto (opcional)"><${SubjectSelect} discipline=${form.discipline || undefined} value=${form.subjectId ? Number(form.subjectId) : null} onChange=${v => setForm(f => ({ ...f, subjectId: v || '' }))} placeholder="Opcional"/><//>
-          <${Field} label="Conteúdo"><textarea class="textarea" style=${{ minHeight: '130px' }} value=${form.body} onInput=${e => setForm(f => ({ ...f, body: e.target.value }))}/><//>
+          <${Field} label="Título" htmlFor="new-note-title"><input id="new-note-title" class="input" value=${form.title} onInput=${e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Ex.: Fórmulas de evaporação"/><//>
+          <${Field} label="Disciplina" htmlFor="new-note-discipline"><${DiscSelect} id="new-note-discipline" value=${form.discipline} onChange=${v => setForm(f => ({ ...f, discipline: v, subjectId: '' }))}/><//>
+          <${Field} label="Assunto (opcional)" htmlFor="new-note-subject"><${SubjectSelect} id="new-note-subject" discipline=${form.discipline || undefined} value=${form.subjectId ? Number(form.subjectId) : null} onChange=${v => setForm(f => ({ ...f, subjectId: v || '' }))} placeholder="Opcional"/><//>
+          <${NotebookEditor} key=${sheetId} value=${form} onChange=${patch => { setFormError(''); setForm(f => ({ ...f, ...patch })); }} onSave=${create} saveLabel="Criar anotação"/>
+          ${formError && html`<p class="notebook-error" role="alert">${formError}</p>`}
           <${Btn} type="submit" variant="primary" icon="plus">Criar anotação<//>
         </form>
       </div>
@@ -6111,12 +6366,13 @@ function Anotacoes() {
               <div class="note-sheet-main">
                 <h3 class="note-title">${n.title}</h3>
                 ${x && html`<span class="note-subject">${x.printed} ${x.name}</span>`}
-                <div class="note-body">${n.body}</div>
+                <${NotebookPreview} note=${n}/>
               </div>
               <footer class="note-foot">
                 <span class="note-date">atualizada em ${new Date(n.updatedAt).toLocaleString('pt-BR')}</span>
                 <div class="note-actions">
-                  <button class="icon-btn" title="Editar" onClick=${() => setEditing(n)}>${Icon('edit', 15)}</button>
+                  <button class="icon-btn" title="Abrir folha em nova aba" aria-label=${'Abrir ' + n.title + ' em nova aba'} onClick=${() => setEditing({ note: n, expanded: true })}>${Icon('external', 16)}</button>
+                  <button class="icon-btn" title="Editar" onClick=${() => setEditing({ note: n })}>${Icon('edit', 15)}</button>
                   <button class="icon-btn" title="Excluir" onClick=${() => confirmDialog('Excluir anotação?', () => deleteNote(n.id))}>${Icon('trash', 15)}</button>
                 </div>
               </footer>
@@ -6125,20 +6381,26 @@ function Anotacoes() {
         </section>`)}
       </div>
     </div>
-    ${editing && html`<${EditNote} note=${editing} onClose=${() => setEditing(null)}/>`}
+    ${editing && html`<${EditNote} note=${editing.note} expanded=${editing.expanded} onClose=${() => setEditing(null)}/>`}
   </div>`;
 }
 
-const EditNote = ({ note, onClose }) => {
-  const [body, setBody] = useState(note.body);
-  const [title, setTitle] = useState(note.title);
+const EditNote = ({ note, expanded, onClose }) => {
+  const [draft, setDraft] = useState(note);
+  const change = patch => setDraft(previous => ({ ...previous, ...patch }));
+  function save() {
+    const error = saveNotebookEntry(draft, note.id);
+    if (error) return error;
+    toast('Anotação atualizada.');
+    onClose();
+  }
   return html`<${Modal} title="Editar anotação" onClose=${onClose}
     footer=${html`<div class="row" style=${{ width: '100%', justifyContent: 'flex-end' }}>
-      <${Btn} size="sm" variant="primary" icon="check" onClick=${() => { updateNote(note.id, { body, title }); toast('Anotação atualizada.'); onClose(); }}>Salvar<//>
+      <${Btn} size="sm" variant="primary" icon="check" onClick=${() => { const error = save(); if (error) toast(error); }}>Salvar<//>
     </div>`}>
-    <${Field} label="Título"><input class="input" value=${title} onInput=${e => setTitle(e.target.value)}/><//>
+    <${Field} label="Título" htmlFor="edit-note-title"><input id="edit-note-title" class="input" value=${draft.title} onInput=${e => change({ title: e.target.value })}/><//>
     <div style=${{ height: '10px' }}></div>
-    <${Field} label="Conteúdo"><textarea class="textarea" style=${{ minHeight: '160px' }} value=${body} onInput=${e => setBody(e.target.value)}/><//>
+    <${NotebookEditor} value=${draft} onChange=${change} onSave=${save} openOnMount=${expanded}/>
   <//>`;
 };
 
